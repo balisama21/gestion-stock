@@ -1,0 +1,362 @@
+/*
+ * En-tête illustré de la page Ventes (voir VitrineVentes.tsx).
+ *
+ * Deux dispositions :
+ *  - téléphone et tablette : la maquette, le vendeur entouré de ses
+ *    quatre cercles et les trois cartes dessous, sur 560 px au plus ;
+ *  - ordinateur (zone de plus de 860 px) : une bande sur toute la
+ *    largeur, la scène à gauche, les trois cartes empilées à droite, avec
+ *    des textes à la taille du reste de la page.
+ *
+ * Les cotes de la disposition téléphone viennent de la maquette, large
+ * de 940 px et haute de 690 px pour la scène.
+ */
+
+.vitrine-ventes {
+  --vv-vert: #2f9e1b;
+  --vv-vert-fonce: #1f8f2c;
+  --vv-orange: #e9790c;
+  --vv-jaune: #f5a524;
+
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+}
+
+.vv-cadre {
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+/* ── La scène : le vendeur et ses quatre cercles ── */
+
+.vv-scene {
+  position: relative;
+  aspect-ratio: 940 / 690;
+  /* Le bas du vendeur s'arrête net au-dessus des cartes ; les côtés et
+     le haut restent libres pour l'ombre des cercles. */
+  clip-path: inset(-40px -40px 0 -40px);
+}
+
+.vv-personnage {
+  position: absolute;
+  left: 50%;
+  top: calc(10 / 690 * 100%);
+  width: calc(455 / 940 * 100%);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.vv-vendeur {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+.vv-decor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.vv-disque {
+  fill: rgba(47, 158, 27, 0.1);
+}
+.vv-anneau {
+  fill: rgba(47, 158, 27, 0.05);
+  stroke: rgba(47, 158, 27, 0.16);
+  stroke-width: 2;
+}
+.vv-eclats line {
+  stroke: var(--vv-vert-fonce);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.vv-cercle {
+  position: absolute;
+  z-index: 1;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 9999px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.vv-cercle img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Positions mesurées sur la maquette (gauche ou droite, haut, diamètre). */
+.vv-cercle--nouvelle {
+  left: calc(39 / 940 * 100%);
+  top: calc(7 / 690 * 100%);
+  width: calc(255 / 940 * 100%);
+}
+.vv-cercle--encaisser {
+  right: calc(39 / 940 * 100%);
+  top: calc(7 / 690 * 100%);
+  width: calc(255 / 940 * 100%);
+}
+.vv-cercle--factures {
+  left: calc(30 / 940 * 100%);
+  top: calc(322 / 690 * 100%);
+  width: calc(240 / 940 * 100%);
+}
+.vv-cercle--commandes {
+  right: calc(30 / 940 * 100%);
+  top: calc(322 / 690 * 100%);
+  width: calc(240 / 940 * 100%);
+}
+
+.vv-cercle:hover:not(:disabled) {
+  transform: translateY(-3px) scale(1.03);
+  filter: drop-shadow(0 10px 14px rgba(19, 138, 44, 0.25));
+}
+.vv-cercle:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.vv-cercle:focus-visible {
+  outline: 3px solid var(--vv-vert-fonce);
+  outline-offset: 2px;
+}
+/* Un écran auquel la personne n'a pas accès : le cercle pâlit sans disparaître. */
+.vv-cercle:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+
+/* ── Les trois cartes de chiffres ── */
+
+.vv-cartes {
+  display: grid;
+  grid-template-columns: repeat(var(--vv-colonnes, 3), minmax(0, 1fr));
+  gap: clamp(6px, 1.4cqw, 10px);
+  padding: clamp(6px, 1.5cqw, 10px);
+  border-radius: clamp(16px, 3cqw, 22px);
+  background: rgba(47, 158, 27, 0.09);
+}
+
+.vv-carte {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(78px, 18cqw, 112px);
+  padding: clamp(9px, 2.2cqw, 14px) clamp(6px, 1.6cqw, 12px);
+  border: 1px solid rgba(47, 158, 27, 0.12);
+  border-radius: clamp(12px, 2.4cqw, 16px);
+  background: var(--card, #fff);
+  box-shadow: 0 1px 3px rgba(20, 60, 30, 0.06);
+  text-align: center;
+}
+.vv-carte > p {
+  position: relative;
+  z-index: 1;
+}
+
+.vv-titre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: clamp(3px, 1.2cqw, 8px);
+  font-size: clamp(11px, 2.35cqw, 14px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--foreground, #263a32);
+}
+.vv-icone {
+  flex: none;
+  width: clamp(16px, 4cqw, 22px);
+  height: clamp(16px, 4cqw, 22px);
+  color: var(--vv-vert);
+  stroke-width: 2.2;
+}
+
+.vv-valeur {
+  margin-top: clamp(3px, 1cqw, 6px);
+  font-size: clamp(14px, 3.9cqw, 21px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--vv-vert-fonce);
+}
+
+.vv-detail {
+  margin-top: clamp(2px, 0.7cqw, 4px);
+  font-size: clamp(10px, 2cqw, 12px);
+  line-height: 1.25;
+  color: var(--muted-foreground, #5b6660);
+}
+
+/* Un montant ne se coupe jamais entre ses chiffres et sa devise. */
+.vv-insecable {
+  white-space: nowrap;
+}
+
+/* La vague du bas : deux nappes unies, légèrement transparentes. */
+.vv-vague {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 62%;
+  height: 34%;
+  pointer-events: none;
+}
+.vv-carte--ca .vv-vague path {
+  fill: rgba(47, 158, 27, 0.55);
+}
+.vv-carte--ca .vv-vague .vv-vague-fond {
+  fill: rgba(47, 158, 27, 0.16);
+}
+
+.vv-carte--encaisse {
+  background: color-mix(in srgb, var(--vv-vert) 8%, var(--card, #fff));
+}
+
+.vv-carte--reste {
+  background: color-mix(in srgb, var(--vv-jaune) 6%, var(--card, #fff));
+}
+.vv-carte--reste .vv-vague {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+.vv-carte--reste .vv-vague path {
+  fill: rgba(245, 165, 36, 0.6);
+}
+.vv-carte--reste .vv-vague .vv-vague-fond {
+  fill: rgba(245, 165, 36, 0.18);
+}
+/* Il reste de l'argent à recevoir : l'orange de la maquette. */
+.vv-carte--reste.est-du .vv-icone,
+.vv-carte--reste.est-du .vv-valeur {
+  color: var(--vv-orange);
+}
+
+/* Petit téléphone : un très gros montant passe à la ligne plutôt que de
+   déborder de sa carte. */
+@container (max-width: 420px) {
+  .vv-valeur {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vv-titre {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+/* ── Ordinateur : une bande sur toute la largeur ──
+   La scène à gauche, plus petite et plus étalée (560 × 300), les cartes
+   empilées à droite. Le vendeur s'arrête au bord bas de la bande. */
+@container (min-width: 860px) {
+  .vv-cadre {
+    display: grid;
+    grid-template-columns: clamp(440px, 42%, 580px) minmax(0, 1fr);
+    column-gap: clamp(16px, 2.5cqw, 32px);
+    max-width: none;
+    padding: 10px 16px 0 12px;
+    border-radius: 24px;
+    background: rgba(47, 158, 27, 0.05);
+  }
+
+  .vv-scene {
+    aspect-ratio: 560 / 300;
+    align-self: end;
+  }
+  .vv-personnage {
+    top: 4%;
+    width: calc(200 / 560 * 100%);
+  }
+  .vv-cercle--nouvelle,
+  .vv-cercle--encaisser,
+  .vv-cercle--factures,
+  .vv-cercle--commandes {
+    width: calc(128 / 560 * 100%);
+  }
+  .vv-cercle--nouvelle {
+    left: 5%;
+    top: 2%;
+  }
+  .vv-cercle--encaisser {
+    right: 5%;
+    top: 2%;
+  }
+  .vv-cercle--factures {
+    left: 2.5%;
+    top: 53%;
+  }
+  .vv-cercle--commandes {
+    right: 2.5%;
+    top: 53%;
+  }
+
+  /* Les cartes, l'une sous l'autre, chacune en longueur : le titre à
+     gauche, le montant à droite. */
+  .vv-cartes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(var(--vv-colonnes, 3), minmax(0, 1fr));
+    gap: 10px;
+    align-self: stretch;
+    padding: 6px 0 16px;
+    border-radius: 0;
+    background: none;
+  }
+  .vv-carte {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "titre valeur"
+      "detail valeur";
+    align-content: center;
+    align-items: center;
+    column-gap: 16px;
+    min-height: 0;
+    padding: 10px 22px 10px 18px;
+    border-radius: 16px;
+    text-align: left;
+  }
+  .vv-titre {
+    grid-area: titre;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .vv-icone {
+    width: 20px;
+    height: 20px;
+  }
+  .vv-valeur {
+    grid-area: valeur;
+    margin-top: 0;
+    font-size: 21px;
+  }
+  .vv-detail {
+    grid-area: detail;
+    margin-top: 2px;
+    padding-left: 30px;
+    font-size: 12px;
+  }
+  /* Une carte très longue : la vague reste un coin, pas une bande. */
+  .vv-vague {
+    width: clamp(110px, 16%, 190px);
+    height: 70%;
+  }
+}

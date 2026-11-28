@@ -13,11 +13,8 @@ import {
   AlertCircle,
   Search,
   Filter,
-  CheckCircle2,
   Save,
-  Clock,
   XCircle,
-  TrendingUp,
   Edit3,
   Percent,
   Trash2,
@@ -42,7 +39,7 @@ import {
   quantiteEnMots,
 } from "../utils/formulas";
 import { VariantBadge } from "./shared/VariantBadge";
-import { PageHeader, HeaderMetric } from "./shared/PageHeader";
+import { PageHeader } from "./shared/PageHeader";
 import { SelecteurPersonne } from "./shared/SelecteurPersonne";
 import { SelecteurProduit, versProduitAChoisir } from "./shared/SelecteurProduit";
 import { categorieEtSesEnfants, nomsDesCategories } from "../lib/detailsProduit";
@@ -59,8 +56,9 @@ import { FilterBar, FilterField } from "./shared/FilterBar";
 import { DataList, type DataListItem, libelleDuJour } from "./shared/DataList";
 import { VignetteProduit, vignettesParProduit } from "./shared/VignetteProduit";
 import { DateJour, Deux, Marge, Montant, Texte } from "./shared/Cellules";
-import { StatBar, StatCol } from "./shared/StatBar";
+import { StatCol } from "./shared/StatBar";
 import { Modal } from "./shared/Modal";
+import { VitrineVentes } from "./ventes/VitrineVentes";
 import { useInvoicePrefs } from "../lib/invoicePrefs";
 import { exporterPdf, exporterImage, imprimerDocument, nomDeFichier } from "../lib/documentExport";
 import { reprendreApresDeploiement, messageDErreurExport } from "../lib/chunkRecovery";
@@ -244,6 +242,14 @@ interface VentesViewProps {
    * (voir src/lib/permissions.ts).
    */
   visibleFields?: string[] | null;
+  /**
+   * Les raccourcis de l'en-tête illustré : Paiements à recevoir,
+   * Facturation, Commandes. Absents quand la personne n'a pas accès à
+   * l'écran : le cercle reste visible mais pâli.
+   */
+  onEncaisser?: () => void;
+  onVoirFactures?: () => void;
+  onSuivreCommandes?: () => void;
 }
 
 export const VentesView: React.FC<VentesViewProps> = ({
@@ -273,6 +279,9 @@ export const VentesView: React.FC<VentesViewProps> = ({
   onDeleteSale,
   restrictedToOwnSales,
   visibleFields,
+  onEncaisser,
+  onVoirFactures,
+  onSuivreCommandes,
 }) => {
   const { confirmer, modaleConfirmation } = useConfirmation();
   const marque = useMarque();
@@ -1289,66 +1298,19 @@ export const VentesView: React.FC<VentesViewProps> = ({
         module="ventes"
         title="Ventes"
         subtitle="Enregistrez vos ventes et suivez les paiements de vos clients."
-        metric={
-          showMontant ? (
-            <HeaderMetric
-              label="Chiffre d'affaires"
-              value={formatCurrency(totalVentesCA)}
-              hint={showMargeCumulee ? `Marge : +${formatCurrency(totalMarges)}` : undefined}
-              tone="info"
-            />
-          ) : undefined
-        }
-        actions={
-          <button onClick={() => setIsModalOpen(true)} className="app-btn-primary w-full sm:w-auto">
-            <Plus className="w-4 h-4" />
-            Nouvelle vente
-          </button>
-        }
       />
 
-      {/* Indicateurs */}
-      {(showPaiement || showSolde || showMargeCumulee) && (
-        <StatBar
-          className="sm:grid-cols-3 xl:grid-cols-3"
-          items={[
-            ...(showPaiement
-              ? [
-                  {
-                    key: "encaisse",
-                    label: "Encaissé",
-                    value: formatCurrency(totalPayeEncaisse),
-                    hint: "déjà reçu des clients",
-                    icon: <CheckCircle2 className="h-3.5 w-3.5" />,
-                  },
-                ]
-              : []),
-            ...(showSolde
-              ? [
-                  {
-                    key: "solde",
-                    label: "Reste à encaisser",
-                    value: formatCurrency(totalSoldeDuCredit),
-                    hint: "crédits clients en cours",
-                    alert: totalSoldeDuCredit > 0,
-                    icon: <Clock className="h-3.5 w-3.5" />,
-                  },
-                ]
-              : []),
-            ...(showMargeCumulee
-              ? [
-                  {
-                    key: "marge",
-                    label: "Marge",
-                    value: `+${formatCurrency(totalMarges)}`,
-                    hint: "bénéfice brut cumulé",
-                    icon: <TrendingUp className="h-3.5 w-3.5" />,
-                  },
-                ]
-              : []),
-          ]}
-        />
-      )}
+      {/* En-tête illustré : les quatre raccourcis et les chiffres des ventes */}
+      <VitrineVentes
+        onNouvelleVente={() => setIsModalOpen(true)}
+        onEncaisser={onEncaisser}
+        onVoirFactures={onVoirFactures}
+        onSuivreCommandes={onSuivreCommandes}
+        chiffreAffaires={showMontant ? totalVentesCA : undefined}
+        marge={showMargeCumulee ? totalMarges : undefined}
+        encaisse={showPaiement ? totalPayeEncaisse : undefined}
+        resteAEncaisser={showSolde ? totalSoldeDuCredit : undefined}
+      />
 
       {/* Recherche et filtres */}
       <FilterBar
