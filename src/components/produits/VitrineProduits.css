@@ -1,0 +1,274 @@
+/*
+ * En-tête illustré de la page Produits (voir VitrineProduits.tsx).
+ *
+ * Toutes les cotes viennent de l'image recadrée, large de 1190 px :
+ * une valeur « n / 1190 » en pourcentage suit donc l'illustration quelle
+ * que soit la taille de l'écran. Les marges en % se calculent sur la
+ * LARGEUR du conteneur, ce qui permet aussi de caler le bandeau en
+ * hauteur sur l'image.
+ */
+
+.vitrine-produits {
+  --vitrine-vert: #2f9e1b;
+  --vitrine-vert-fonce: #138a2c;
+  --vitrine-rouge: #e3161b;
+  --vitrine-encre: #1b1d1b;
+  /* Un trait fin, et le fond de la page : le bandeau se fond dans l'écran. */
+  --vitrine-trait: 1.5px;
+
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
+}
+
+/* ── L'illustration et ses quatre cercles ── */
+
+.vitrine-scene {
+  position: relative;
+  aspect-ratio: 1190 / 845;
+}
+
+.vitrine-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  pointer-events: none;
+}
+
+.vitrine-cercle {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    box-shadow 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Positions mesurées sur l'image (gauche, haut, diamètre en px). */
+.vitrine-cercle--nouveau {
+  left: calc(89 / 1190 * 100%);
+  top: calc(85 / 845 * 100%);
+  width: calc(285 / 1190 * 100%);
+}
+.vitrine-cercle--importer {
+  left: calc(808 / 1190 * 100%);
+  top: calc(85 / 845 * 100%);
+  width: calc(296 / 1190 * 100%);
+}
+.vitrine-cercle--catalogue {
+  left: calc(36 / 1190 * 100%);
+  top: calc(407 / 845 * 100%);
+  width: calc(276 / 1190 * 100%);
+}
+.vitrine-cercle--reappro {
+  left: calc(870 / 1190 * 100%);
+  top: calc(404 / 845 * 100%);
+  width: calc(284 / 1190 * 100%);
+}
+
+.vitrine-cercle:hover:not(:disabled) {
+  background-color: rgba(47, 158, 27, 0.06);
+  box-shadow:
+    0 0 0 3px rgba(47, 158, 27, 0.35),
+    0 10px 24px -6px rgba(19, 138, 44, 0.35);
+  transform: translateY(-2px);
+}
+.vitrine-cercle:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+.vitrine-cercle:focus-visible {
+  outline: 3px solid var(--vitrine-vert-fonce);
+  outline-offset: 3px;
+}
+
+/* Catalogue / Réapprovisionnement : l'écran affiché est cerclé. */
+.vitrine-cercle.est-choisi {
+  box-shadow:
+    0 0 0 3px var(--vitrine-vert),
+    0 8px 20px -8px rgba(19, 138, 44, 0.45);
+}
+
+/* Un cercle hors d'usage pâlit, sans disparaître de l'illustration. */
+.vitrine-cercle:disabled {
+  cursor: not-allowed;
+  background-color: rgba(255, 255, 255, 0.55);
+}
+
+.vitrine-pastille {
+  position: absolute;
+  top: 4%;
+  right: 4%;
+  min-width: clamp(18px, 5cqw, 30px);
+  height: clamp(18px, 5cqw, 30px);
+  padding-inline: 0.35em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  background: var(--vitrine-vert);
+  color: #fff;
+  font-size: clamp(10px, 2.4cqw, 15px);
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+.vitrine-pastille.est-alerte {
+  background: var(--vitrine-rouge);
+}
+
+/* ── Le bandeau des chiffres ── */
+
+.vitrine-bandeau {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* Le bandeau remonte sur l'image : sa vague passe devant le tablier. */
+  margin-top: calc(-120 / 1190 * 100%);
+  /* Sa hauteur suit celle du contour (et grandit si le texte l'exige). */
+  aspect-ratio: 1190 / 342;
+  /* Haut et bas en % de la largeur, comme sur l'illustration. */
+  padding: calc(75 / 1190 * 100%) calc(64 / 1190 * 100%) calc(62 / 1190 * 100%);
+}
+
+.vitrine-forme {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.vitrine-forme path {
+  fill: var(--color-background, var(--background));
+  stroke: var(--vitrine-vert);
+  stroke-width: var(--vitrine-trait);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.vitrine-forme--haute {
+  display: none;
+}
+
+.vitrine-chiffres {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  color: var(--vitrine-encre);
+}
+.vitrine-chiffres.sans-valeur {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vitrine-chiffre {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content);
+  grid-template-areas:
+    "icone titre"
+    "icone valeur"
+    "detail detail";
+  justify-content: center;
+  align-items: center;
+  column-gap: clamp(6px, 1.6cqw, 11px);
+  padding-inline: clamp(4px, 1.6cqw, 12px);
+  text-align: left;
+}
+
+/* Le filet vert entre deux chiffres. */
+.vitrine-chiffre + .vitrine-chiffre::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4%;
+  bottom: 4%;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--vitrine-vert);
+  opacity: 0.75;
+}
+
+.vitrine-icone {
+  grid-area: icone;
+  width: clamp(22px, 5.4cqw, 36px);
+  height: clamp(22px, 5.4cqw, 36px);
+  color: var(--vitrine-vert-fonce);
+  stroke-width: 1.9;
+}
+
+.vitrine-titre {
+  grid-area: titre;
+  font-size: clamp(11px, 2.3cqw, 15px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.vitrine-valeur {
+  grid-area: valeur;
+  font-size: clamp(16px, 3.9cqw, 25px);
+  white-space: nowrap;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--vitrine-vert-fonce);
+  font-variant-numeric: tabular-nums;
+}
+
+.vitrine-detail {
+  grid-area: detail;
+  margin-top: clamp(2px, 0.8cqw, 6px);
+  font-size: clamp(10px, 1.95cqw, 13px);
+  line-height: 1.25;
+  color: #3a3d3a;
+  text-align: center;
+}
+
+.vitrine-chiffre.est-alerte .vitrine-icone,
+.vitrine-chiffre.est-alerte .vitrine-valeur {
+  color: var(--vitrine-rouge);
+}
+
+/* Téléphone : l'icône passe à côté du titre, le chiffre dessous, pour
+   laisser toute la largeur de la colonne au montant. */
+@container (max-width: 520px) {
+  .vitrine-bandeau {
+    aspect-ratio: 1190 / 442;
+    padding-inline: calc(48 / 1190 * 100%);
+  }
+  .vitrine-forme--large {
+    display: none;
+  }
+  .vitrine-forme--haute {
+    display: block;
+  }
+  .vitrine-chiffre {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 1px;
+    padding-inline: 3px;
+    text-align: center;
+  }
+  /* Un très gros montant passe à la ligne plutôt que de déborder. */
+  .vitrine-valeur {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vitrine-icone {
+    width: 18px;
+    height: 18px;
+    margin-bottom: 1px;
+    stroke-width: 2.1;
+  }
+}
