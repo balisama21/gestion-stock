@@ -893,6 +893,24 @@ function AppInner() {
     if (!visible) setActiveTab("dashboard");
   }, [workspace.memberPermissions, personnalisationAffichee, activeTab]);
 
+  /**
+   * Un raccourci vers un écran, seulement si cette personne peut l'ouvrir
+   * — les mêmes règles que les deux gardes ci-dessus. Sinon `undefined` :
+   * le bouton qui le porte se montre indisponible.
+   */
+  const lienVersOnglet = (onglet: ActiveTab): (() => void) | undefined => {
+    if (moduleMasque(personnalisationAffichee, onglet)) return undefined;
+    if (!ongletDeLaNature(onglet, personnalisationAffichee)) return undefined;
+    const permissions = workspace.memberPermissions;
+    if (
+      permissions !== null &&
+      !visibleNavItems(permissions, personnalisationAffichee).some((i) => i.id === onglet)
+    ) {
+      return undefined;
+    }
+    return () => setActiveTab(onglet);
+  };
+
   // Préférences d'affichage des alertes (Paramètres → Notifications).
   const [notificationPrefs] = useNotificationPrefs();
 
@@ -3211,6 +3229,9 @@ function AppInner() {
                         onDeleteSale={hasVentesAccess ? handleDeleteSale : undefined}
                         restrictedToOwnSales={!hasVentesAccess}
                         visibleFields={ventesVisibleFields}
+                        onEncaisser={lienVersOnglet("paiements")}
+                        onVoirFactures={lienVersOnglet("facturation")}
+                        onSuivreCommandes={lienVersOnglet("commandes")}
                       />
                     )}
                     {vue === "vendeurs" && estBar && workspace.activeStore && (
