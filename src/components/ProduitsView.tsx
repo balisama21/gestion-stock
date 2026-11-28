@@ -7,11 +7,9 @@ import {
   Plus,
   Search,
   AlertTriangle,
-  Layers,
   Filter,
   CheckCircle2,
   Save,
-  DollarSign,
   RefreshCw,
   Pencil,
   Trash2,
@@ -23,12 +21,10 @@ import {
   quantiteEnMots,
 } from "../utils/formulas";
 import { VariantBadge } from "./shared/VariantBadge";
-import { PageHeader } from "./shared/PageHeader";
 import { FilterBar, FilterField, PastilleFiltre } from "./shared/FilterBar";
 import { DataList, type DataListItem } from "./shared/DataList";
 import { VignetteProduit, vignettesParProduit } from "./shared/VignetteProduit";
 import { Deux, Stock, Texte } from "./shared/Cellules";
-import { StatCol } from "./shared/StatBar";
 import { Modal } from "./shared/Modal";
 import { DetailsProduit } from "./produits/DetailsProduit";
 import { ChampPrixAchat, ChoixUnite, PrixDeVenteDuProduit } from "./produits/UniteEtPrix";
@@ -72,6 +68,7 @@ import {
 import { lignesDeReappro, niveauCibleParRegle } from "../lib/reapprovisionnement";
 import type { ProduitARecommander } from "../lib/bonDeCommande";
 import { ReapproVue } from "./produits/ReapproVue";
+import { VitrineProduits } from "./produits/VitrineProduits";
 import { symboleDeSaisie } from "../lib/affichageDevise";
 
 /**
@@ -810,55 +807,20 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <PageHeader
-        icon={<Package className="w-5 h-5 t-success" />}
-        module="produits"
-        title="Produits"
-        subtitle="Vos produits, leurs prix et leur stock disponible."
-        actions={
-          canCreate && (
-            <>
-              {importer}
-              <button
-                onClick={() => setIsAddModalOpen(true)}
-                className="app-btn-primary w-full sm:w-auto"
-              >
-                <Plus className="w-4 h-4" />
-                Nouveau produit
-              </button>
-            </>
-          )
-        }
+      {/* En-tête illustré : actions, écrans et chiffres de la boutique */}
+      <VitrineProduits
+        importer={importer}
+        peutCreer={!!canCreate}
+        onNouveauProduit={() => setIsAddModalOpen(true)}
+        reapproActive={reglagesAlertes.reapproActive}
+        vueReappro={vueReappro}
+        onChoisirVue={setVueReappro}
+        nbSousLeSeuil={nbSousLeSeuil}
+        totalReferences={totalReferences}
+        totalValeurStock={totalValeurStock}
+        montrerValeurStock={showValeurStock}
+        totalAlertesStock={totalAlertesStock}
       />
-
-      {reglagesAlertes.reapproActive && (
-        <div
-          role="tablist"
-          aria-label="Vue"
-          className="flex w-full items-center gap-1 rounded-xl border border-border bg-muted p-1 sm:w-auto sm:inline-flex"
-        >
-          {[
-            { cle: false, label: "Catalogue" },
-            { cle: true, label: `Réapprovisionnement (${nbSousLeSeuil})` },
-          ].map((o) => (
-            <button
-              key={String(o.cle)}
-              type="button"
-              role="tab"
-              aria-selected={vueReappro === o.cle}
-              onClick={() => setVueReappro(o.cle)}
-              className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:flex-none ${
-                vueReappro === o.cle
-                  ? "bg-card text-primary font-semibold shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
-      )}
 
       {reapproVisible && (
         <ReapproVue
@@ -871,40 +833,6 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
 
       {!reapproVisible && (
         <>
-          {/* Indicateurs */}
-          <div className="app-statbar grid-cols-1 sm:grid-cols-3">
-            <StatCol
-              label="Références"
-              value={`${totalReferences}`}
-              hint={`produit${totalReferences > 1 ? "s" : ""} au catalogue`}
-              icon={<Layers className="w-5 h-5" />}
-              tone="success"
-            />
-
-            {showValeurStock && (
-              <StatCol
-                label="Valeur du stock"
-                value={formatCurrency(totalValeurStock)}
-                hint="au prix d'achat"
-                icon={<DollarSign className="w-5 h-5" />}
-                tone="info"
-              />
-            )}
-
-            <StatCol
-              label="Stock bas"
-              value={`${totalAlertesStock}`}
-              hint={
-                totalAlertesStock > 0
-                  ? `produit${totalAlertesStock > 1 ? "s" : ""} sous le seuil ou en rupture`
-                  : "tout est approvisionné"
-              }
-              hintTone={totalAlertesStock > 0 ? "warning" : "neutral"}
-              icon={<AlertTriangle className="w-5 h-5" />}
-              tone={totalAlertesStock > 0 ? "warning" : "neutral"}
-            />
-          </div>
-
           {/* Recherche et filtres */}
           <FilterBar
             searchValue={searchTerm}
