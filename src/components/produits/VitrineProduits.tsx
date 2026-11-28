@@ -137,83 +137,85 @@ export const VitrineProduits: React.FC<VitrineProduitsProps> = ({
     <section className="vitrine-produits" aria-label={titre}>
       <h2 className="sr-only">{titre}</h2>
 
-      <div className="vitrine-scene">
-        <img
-          src={vitrine}
-          alt=""
-          aria-hidden="true"
-          width={1190}
-          height={845}
-          draggable={false}
-          className="vitrine-image"
-        />
-        {cercles.map((c) => (
-          <button
-            key={c.cle}
-            type="button"
-            className={`vitrine-cercle vitrine-cercle--${c.cle}${c.pressed ? " est-choisi" : ""}`}
-            aria-label={c.libelle}
-            aria-pressed={c.pressed}
-            title={c.titre ?? c.libelle}
-            disabled={!c.actif}
-            onClick={c.onClick}
+      <div className="vitrine-cadre">
+        <div className="vitrine-scene">
+          <img
+            src={vitrine}
+            alt=""
+            aria-hidden="true"
+            width={1190}
+            height={845}
+            draggable={false}
+            className="vitrine-image"
+          />
+          {cercles.map((c) => (
+            <button
+              key={c.cle}
+              type="button"
+              className={`vitrine-cercle vitrine-cercle--${c.cle}${c.pressed ? " est-choisi" : ""}`}
+              aria-label={c.libelle}
+              aria-pressed={c.pressed}
+              title={c.titre ?? c.libelle}
+              disabled={!c.actif}
+              onClick={c.onClick}
+            >
+              {c.badge !== undefined && (
+                <span
+                  className={`vitrine-pastille${c.badge > 0 ? " est-alerte" : ""}`}
+                  aria-hidden="true"
+                >
+                  {c.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        <div className="vitrine-bandeau">
+          <svg
+            className="vitrine-forme vitrine-forme--large"
+            viewBox="0 730 1190 342"
+            preserveAspectRatio="none"
+            aria-hidden="true"
           >
-            {c.badge !== undefined && (
-              <span
-                className={`vitrine-pastille${c.badge > 0 ? " est-alerte" : ""}`}
-                aria-hidden="true"
-              >
-                {c.badge}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+            <path d={CONTOUR_LARGE} />
+          </svg>
+          <svg
+            className="vitrine-forme vitrine-forme--haute"
+            viewBox="0 730 1190 442"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path d={CONTOUR_HAUT} />
+          </svg>
 
-      <div className="vitrine-bandeau">
-        <svg
-          className="vitrine-forme vitrine-forme--large"
-          viewBox="0 730 1190 342"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path d={CONTOUR_LARGE} />
-        </svg>
-        <svg
-          className="vitrine-forme vitrine-forme--haute"
-          viewBox="0 730 1190 442"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path d={CONTOUR_HAUT} />
-        </svg>
-
-        <div className={`vitrine-chiffres${montrerValeurStock ? "" : " sans-valeur"}`}>
-          <div className="vitrine-chiffre">
-            <Layers className="vitrine-icone" aria-hidden="true" />
-            <p className="vitrine-titre">Références</p>
-            <p className="vitrine-valeur">{totalReferences}</p>
-            <p className="vitrine-detail">produit{totalReferences > 1 ? "s" : ""} au catalogue</p>
-          </div>
-
-          {montrerValeurStock && (
+          <div className={`vitrine-chiffres${montrerValeurStock ? "" : " sans-valeur"}`}>
             <div className="vitrine-chiffre">
-              <Database className="vitrine-icone" aria-hidden="true" />
-              <p className="vitrine-titre">Valeur du stock</p>
-              <p className="vitrine-valeur">{formatCurrency(totalValeurStock)}</p>
-              <p className="vitrine-detail">au prix d'achat</p>
+              <Layers className="vitrine-icone" aria-hidden="true" />
+              <p className="vitrine-titre">Références</p>
+              <p className="vitrine-valeur">{totalReferences}</p>
+              <p className="vitrine-detail">produit{totalReferences > 1 ? "s" : ""} au catalogue</p>
             </div>
-          )}
 
-          <div className={`vitrine-chiffre${enAlerte ? " est-alerte" : ""}`}>
-            <AlertTriangle className="vitrine-icone" aria-hidden="true" />
-            <p className="vitrine-titre">Stock bas</p>
-            <p className="vitrine-valeur">{totalAlertesStock}</p>
-            <p className="vitrine-detail">
-              {enAlerte
-                ? `produit${totalAlertesStock > 1 ? "s" : ""} sous le seuil ou en rupture`
-                : "tout est approvisionné"}
-            </p>
+            {montrerValeurStock && (
+              <div className="vitrine-chiffre">
+                <Database className="vitrine-icone" aria-hidden="true" />
+                <p className="vitrine-titre">Valeur du stock</p>
+                <p className="vitrine-valeur">{formatCurrency(totalValeurStock)}</p>
+                <p className="vitrine-detail">au prix d'achat</p>
+              </div>
+            )}
+
+            <div className={`vitrine-chiffre${enAlerte ? " est-alerte" : ""}`}>
+              <AlertTriangle className="vitrine-icone" aria-hidden="true" />
+              <p className="vitrine-titre">Stock bas</p>
+              <p className="vitrine-valeur">{totalAlertesStock}</p>
+              <p className="vitrine-detail">
+                {enAlerte
+                  ? `produit${totalAlertesStock > 1 ? "s" : ""} sous le seuil ou en rupture`
+                  : "tout est approvisionné"}
+              </p>
+            </div>
           </div>
         </div>
       </div>
