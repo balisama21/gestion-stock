@@ -81,11 +81,11 @@
   width: calc(284 / 1190 * 100%);
 }
 
+/* Le cercle porte déjà son trait vert dessiné : aucun second trait par
+   dessus (il tomberait à côté et doublerait la ligne), seulement un halo
+   flou et un léger soulèvement. */
 .vitrine-cercle:hover:not(:disabled) {
-  background-color: rgba(47, 158, 27, 0.06);
-  box-shadow:
-    0 0 0 3px rgba(47, 158, 27, 0.35),
-    0 10px 24px -6px rgba(19, 138, 44, 0.35);
+  box-shadow: 0 10px 24px -6px rgba(19, 138, 44, 0.35);
   transform: translateY(-2px);
 }
 .vitrine-cercle:active:not(:disabled) {
@@ -96,11 +96,10 @@
   outline-offset: 3px;
 }
 
-/* Catalogue / Réapprovisionnement : l'écran affiché est cerclé. */
+/* Catalogue / Réapprovisionnement : l'écran affiché baigne dans un halo
+   vert flou, sans trait. */
 .vitrine-cercle.est-choisi {
-  box-shadow:
-    0 0 0 3px var(--vitrine-vert),
-    0 8px 20px -8px rgba(19, 138, 44, 0.45);
+  box-shadow: 0 0 18px 3px rgba(47, 158, 27, 0.35);
 }
 
 /* Un cercle hors d'usage pâlit, sans disparaître de l'illustration. */
