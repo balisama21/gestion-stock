@@ -1,0 +1,330 @@
+/*
+ * En-tête illustré de la page Achats (voir VitrineAchats.tsx).
+ *
+ * Deux dispositions :
+ *  - téléphone et tablette : la phrase centrée, l'acheteur entouré de
+ *    ses quatre boutons sur le fond de la page, puis les trois cartes
+ *    côte à côte sur un bandeau vert menthe ;
+ *  - ordinateur (zone de plus de 860 px) : la phrase à gauche, puis la
+ *    scène à gauche et les cartes empilées à droite, avec des textes à la
+ *    taille du reste de la page.
+ *
+ * Les cotes de la scène viennent de la maquette : 940 px de large,
+ * 621 px de haut.
+ */
+
+.vitrine-achats {
+  --va-vert: #2f9e1b;
+  --va-vert-fonce: #1f8f2c;
+  --va-vert-encre: #0f6b2e;
+  --va-menthe: rgba(47, 158, 27, 0.13);
+
+  container: va / inline-size;
+  position: relative;
+  width: 100%;
+}
+
+/* ── Le panneau : la phrase, la scène et les cartes ──
+   La scène est sur le fond de la page ; seul le bandeau des cartes garde
+   un vert menthe pâle. */
+
+.va-panneau {
+  position: relative;
+}
+
+.va-sous-titre {
+  font-size: clamp(12.5px, 2.9cqw, 15px);
+  line-height: 1.35;
+  text-align: center;
+  color: var(--muted-foreground, #5b6660);
+}
+
+/* ── La scène : l'acheteur et ses quatre boutons ── */
+
+.va-corps {
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+.va-scene {
+  position: relative;
+  aspect-ratio: 940 / 621;
+  margin-top: clamp(8px, 2.4cqw, 16px);
+  /* Le bas de la photo s'arrête net au-dessus des cartes. */
+  clip-path: inset(-40px -40px 0 -40px);
+}
+
+.va-personnage {
+  position: absolute;
+  left: calc(225 / 940 * 100%);
+  top: calc(12 / 621 * 100%);
+  width: calc(475 / 940 * 100%);
+  pointer-events: none;
+}
+.va-personnage img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+/* Le disque vert menthe derrière lui (centre et rayon de la maquette). */
+.va-disque {
+  position: absolute;
+  left: 47.4%;
+  top: 50.6%;
+  width: 111.6%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: rgba(47, 158, 27, 0.12);
+  transform: translate(-50%, -50%);
+}
+
+.va-eclats {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.va-eclats line {
+  stroke: var(--va-vert-fonce);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.va-bouton {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+  aspect-ratio: 1;
+  padding: 0;
+  /* Un cercle blanc cerclé d'un fin trait vert, comme les cercles des
+     pages Ventes et Produits. */
+  border: 2px solid rgba(47, 158, 27, 0.6);
+  border-radius: 9999px;
+  background: var(--card, #fff);
+  box-shadow:
+    0 14px 28px -16px rgba(20, 80, 40, 0.4),
+    0 2px 6px rgba(20, 80, 40, 0.06);
+  color: var(--foreground, #263a32);
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.va-bouton-icone {
+  width: 34%;
+  aspect-ratio: 1;
+  color: var(--va-vert-fonce);
+}
+.va-bouton-icone svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.9;
+}
+.va-bouton-libelle {
+  font-size: clamp(10px, 2.9cqw, 16px);
+  font-weight: 700;
+  line-height: 1.12;
+  text-align: center;
+}
+
+/* Positions mesurées sur la maquette (gauche ou droite, haut, largeur). */
+.va-bouton--haut-gauche {
+  left: calc(82 / 940 * 100%);
+  top: calc(52 / 621 * 100%);
+  width: calc(208 / 940 * 100%);
+}
+.va-bouton--haut-droite {
+  right: calc(85 / 940 * 100%);
+  top: calc(53 / 621 * 100%);
+  width: calc(209 / 940 * 100%);
+}
+.va-bouton--bas-gauche {
+  left: calc(42 / 940 * 100%);
+  top: calc(343 / 621 * 100%);
+  width: calc(196 / 940 * 100%);
+}
+.va-bouton--bas-droite {
+  right: calc(48 / 940 * 100%);
+  top: calc(348 / 621 * 100%);
+  width: calc(206 / 940 * 100%);
+}
+
+.va-bouton:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow:
+    0 18px 30px -14px rgba(20, 80, 40, 0.45),
+    0 2px 6px rgba(20, 80, 40, 0.08);
+}
+.va-bouton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.va-bouton:focus-visible {
+  outline: 3px solid var(--va-vert-fonce);
+  outline-offset: 2px;
+}
+/* Une action indisponible pour cette personne : le bouton pâlit. */
+.va-bouton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+
+/* ── Les chiffres : un seul bandeau blanc, coupé en trois ──
+   Sobre et compact : une petite icône verte et le nom du chiffre, la
+   valeur en gras dessous, un filet fin entre deux colonnes. */
+
+.va-cartes {
+  display: grid;
+  grid-template-columns: repeat(var(--va-colonnes, 3), minmax(0, 1fr));
+  border: 1px solid rgba(47, 158, 27, 0.14);
+  border-radius: 16px;
+  background: var(--card, #fff);
+  box-shadow: 0 6px 18px -14px rgba(20, 80, 40, 0.35);
+}
+
+.va-carte {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    "icone titre"
+    "valeur valeur";
+  justify-content: center;
+  align-items: center;
+  column-gap: 5px;
+  row-gap: 3px;
+  padding: 10px 6px;
+  text-align: center;
+}
+.va-carte + .va-carte {
+  border-left: 1px solid rgba(47, 158, 27, 0.14);
+}
+.va-carte-icone {
+  grid-area: icone;
+  display: inline-flex;
+  color: var(--va-vert-fonce);
+}
+.va-carte-icone svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.2;
+}
+.va-carte-titre {
+  grid-area: titre;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--muted-foreground, #5b6660);
+}
+.va-carte-valeur {
+  grid-area: valeur;
+  font-size: clamp(15px, 3.6cqw, 19px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--va-vert-encre);
+}
+/* Le détail n'apparaît que sur ordinateur, où la place ne manque pas. */
+.va-carte-detail {
+  display: none;
+  grid-area: detail;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--muted-foreground, #5b6660);
+}
+
+/* Petit téléphone : l'icône au-dessus du nom, et un très gros montant
+   passe à la ligne plutôt que de déborder. */
+@container va (max-width: 420px) {
+  .va-carte {
+    grid-template-columns: auto;
+    grid-template-areas:
+      "icone"
+      "titre"
+      "valeur";
+    justify-items: center;
+    row-gap: 2px;
+    padding: 9px 4px;
+  }
+  .va-carte-valeur {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ── Ordinateur : une bande pleine largeur ──
+   La phrase à gauche, puis la scène à gauche et, à droite, le bandeau des
+   chiffres en liste : une ligne par chiffre, séparées par un filet fin. */
+@container va (min-width: 860px) {
+  .va-sous-titre {
+    font-size: 14px;
+    text-align: left;
+  }
+
+  .va-corps {
+    display: grid;
+    grid-template-columns: clamp(440px, 42%, 580px) minmax(0, 1fr);
+    column-gap: 32px;
+    max-width: none;
+  }
+  .va-scene {
+    align-self: end;
+    margin-top: 6px;
+  }
+  .va-bouton-libelle {
+    font-size: 13px;
+  }
+
+  .va-cartes {
+    grid-template-columns: minmax(0, 1fr);
+    align-self: center;
+  }
+  .va-carte {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "icone titre valeur"
+      "icone detail valeur";
+    justify-content: stretch;
+    column-gap: 14px;
+    row-gap: 1px;
+    padding: 14px 22px 14px 16px;
+    text-align: left;
+  }
+  .va-carte + .va-carte {
+    border-left: 0;
+    border-top: 1px solid rgba(47, 158, 27, 0.14);
+  }
+  .va-carte-icone {
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 30%;
+    background: var(--va-menthe);
+  }
+  .va-carte-icone svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.9;
+  }
+  .va-carte-titre {
+    font-size: 14px;
+    color: var(--foreground, #263a32);
+  }
+  .va-carte-valeur {
+    font-size: 21px;
+  }
+  .va-carte-detail {
+    display: block;
+  }
+}

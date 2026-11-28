@@ -4,12 +4,8 @@ import { useMarque } from "../hooks/useMarque";
 import {
   ShoppingCart,
   Save,
-  Plus,
   Search,
   Filter,
-  DollarSign,
-  PackageCheck,
-  Truck,
   FileText,
   Image as ImageIcon,
   Printer,
@@ -60,7 +56,7 @@ import {
   type Conditionnement,
 } from "../lib/conditionnements";
 import type { Database } from "../lib/database.types";
-import { PageHeader } from "./shared/PageHeader";
+import { VitrineAchats } from "./achats/VitrineAchats";
 import { FilterBar, FilterField } from "./shared/FilterBar";
 import { DataList, type DataListItem, libelleDuJour } from "./shared/DataList";
 import { SelecteurFournisseur } from "./shared/SelecteurFournisseur";
@@ -1163,83 +1159,26 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
         </div>
       )}
 
-      {/* Header */}
-      <PageHeader
-        icon={<ShoppingCart className="w-5 h-5 t-danger" />}
-        module="achats"
-        title="Achats"
-        subtitle="Enregistrez vos entrées en stock et ce qu'elles vous ont coûté."
-        actions={
-          <>
-            {/* Les factures REÇUES ne sont pas des achats : elles ne
-                touchent ni au stock ni à la caisse. Elles ont donc
-                leur écran, atteint d'ici parce que c'est ici qu'on
-                pense au fournisseur. */}
-            {onOuvrirFacturesRecues && (
-              <button
-                onClick={onOuvrirFacturesRecues}
-                className="app-btn-secondary w-full sm:w-auto"
-              >
-                <FileText className="w-4 h-4" />
-                Factures reçues
-              </button>
-            )}
-            {importer}
-            <button
-              onClick={() => setIsReportModalOpen(true)}
-              className="app-btn-secondary w-full sm:w-auto"
-            >
-              <Printer className="w-4 h-4" />
-              Imprimer
-            </button>
-            <button
-              onClick={() => {
-                // Sans produit choisi ni nom tapé, on part du bon côté :
-                // le catalogue s'il existe, sinon la création.
-                if (!produitRecharge && !designation.trim()) {
-                  setModeProduit(products.length > 0 ? "catalogue" : "nouveau");
-                }
-                setIsModalOpen(true);
-              }}
-              className="app-btn-primary w-full sm:w-auto"
-            >
-              <Plus className="w-4 h-4" />
-              Nouvel achat
-            </button>
-          </>
-        }
+      {/* En-tête illustré : le titre, les quatre actions et les chiffres.
+          Les factures REÇUES ne sont pas des achats : elles ne touchent
+          ni au stock ni à la caisse. Elles ont donc leur écran, atteint
+          d'ici parce que c'est ici qu'on pense au fournisseur. */}
+      <VitrineAchats
+        onFacturesRecues={onOuvrirFacturesRecues}
+        importer={importer}
+        onImprimer={() => setIsReportModalOpen(true)}
+        onNouvelAchat={() => {
+          // Sans produit choisi ni nom tapé, on part du bon côté :
+          // le catalogue s'il existe, sinon la création.
+          if (!produitRecharge && !designation.trim()) {
+            setModeProduit(products.length > 0 ? "catalogue" : "nouveau");
+          }
+          setIsModalOpen(true);
+        }}
+        totalAchats={showPrix ? totalAchatsMontant : undefined}
+        articlesRecus={totalArticlesReappro}
+        nbFournisseurs={showFournisseur ? suppliersList.length : undefined}
       />
-
-      {/* Indicateurs */}
-      <div className="app-statbar grid-cols-1 sm:grid-cols-3">
-        {showPrix && (
-          <StatCol
-            label="Total des achats"
-            value={formatCurrency(totalAchatsMontant)}
-            hint="tous les achats enregistrés"
-            icon={<DollarSign className="w-5 h-5" />}
-            tone="danger"
-          />
-        )}
-
-        <StatCol
-          label="Articles reçus"
-          value={`${totalArticlesReappro}`}
-          hint="unités entrées en stock"
-          icon={<PackageCheck className="w-5 h-5" />}
-          tone="success"
-        />
-
-        {showFournisseur && (
-          <StatCol
-            label="Fournisseurs"
-            value={`${suppliersList.length}`}
-            hint={`partenaire${suppliersList.length > 1 ? "s" : ""} actif${suppliersList.length > 1 ? "s" : ""}`}
-            icon={<Truck className="w-5 h-5" />}
-            tone="info"
-          />
-        )}
-      </div>
 
       {/* Recherche et filtres */}
       <FilterBar
