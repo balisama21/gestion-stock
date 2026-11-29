@@ -36,7 +36,7 @@ import {
   type SourcesChiffres,
 } from "./lib/chiffres";
 import { FILTRE_CREATION, useViserLigne } from "../../lib/cibleRecherche";
-import { retouchesDeCreation } from "../../lib/activite";
+import { estDetachementAutomatique, retouchesDeCreation } from "../../lib/activite";
 import { Box, ChartColumn, Trophy, Users } from "lucide-react";
 import { AccueilEssentiel } from "./accueil/AccueilEssentiel";
 import { CarteMaJournee } from "./accueil/CarteMaJournee";
@@ -404,10 +404,13 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
     };
     // Une création et la retouche qui la suit ne font qu'un geste.
     const aTaire = retouchesDeCreation(donnees.journal);
-    return donnees.journal
-      .filter((l) => !aTaire.has(l.id))
-      .map((l) => versActivite(l, nomDe))
-      .filter((a): a is ActiviteAffichee => a !== null);
+    return (
+      donnees.journal
+        // Ni la retouche d'une création, ni le lien qu'une suppression vide.
+        .filter((l) => !aTaire.has(l.id) && !estDetachementAutomatique(l))
+        .map((l) => versActivite(l, nomDe))
+        .filter((a): a is ActiviteAffichee => a !== null)
+    );
   }, [donnees.journal, membres, moiId]);
 
   /** Tout le journal, dit en francais. */

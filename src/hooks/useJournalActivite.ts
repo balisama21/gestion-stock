@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { Database } from "../lib/database.types";
+import { estDetachementAutomatique } from "../lib/activite";
 
 export type LigneJournal = Database["public"]["Tables"]["journal_activite"]["Row"];
 
@@ -45,7 +46,8 @@ export function useJournalActivite(storeId: string | null) {
     // Un journal indisponible ne doit rien casser : la cloche garde ses
     // alertes et son activité déduite, elle perd seulement les
     // corrections et les suppressions.
-    setLignes(error ? [] : (data ?? []));
+    // Le lien qu'une suppression vide n'est le geste de personne : tu.
+    setLignes(error ? [] : (data ?? []).filter((l) => !estDetachementAutomatique(l)));
   }, [storeId]);
 
   useEffect(() => {

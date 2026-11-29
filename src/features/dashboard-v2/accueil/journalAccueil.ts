@@ -67,3 +67,61 @@ export function versActivite(
     acteur: nomDeLActeur(l.acteur_id),
   };
 }
+
+/** Le nom d'une famille au pluriel, et s'il s'accorde au féminin. */
+const PLURIEL: Record<FamilleActivite, { nom: string; feminin: boolean }> = {
+  vente: { nom: "ventes", feminin: true },
+  reglement: { nom: "règlements", feminin: false },
+  achat: { nom: "achats", feminin: false },
+  depense: { nom: "dépenses", feminin: true },
+  stock: { nom: "produits", feminin: false },
+  client: { nom: "clients", feminin: false },
+  livraison: { nom: "livraisons", feminin: true },
+  autre: { nom: "éléments", feminin: false },
+};
+
+/** Plusieurs gestes identiques qui se suivent, montrés en une ligne. */
+export interface PaquetActivite {
+  cle: string;
+  lignes: ActiviteAffichee[];
+}
+
+/**
+ * Les gestes qui se suivent, de même famille, même action, même auteur
+ * et même jour, rangés dans un même paquet. L'ordre est gardé.
+ */
+export function regrouperActivites(lignes: ActiviteAffichee[]): PaquetActivite[] {
+  const paquets: PaquetActivite[] = [];
+  for (const l of lignes) {
+    const dernier = paquets[paquets.length - 1];
+    const tete = dernier?.lignes[0];
+    if (
+      tete &&
+      tete.jour === l.jour &&
+      tete.famille === l.famille &&
+      tete.action === l.action &&
+      tete.acteur === l.acteur
+    ) {
+      dernier.lignes.push(l);
+    } else {
+      paquets.push({ cle: String(l.id), lignes: [l] });
+    }
+  }
+  return paquets;
+}
+
+/** « 6 produits supprimés », « 3 ventes modifiées », « 4 ventes ». */
+export function resumePaquet(lignes: ActiviteAffichee[]): string {
+  const { famille, action } = lignes[0];
+  const { nom, feminin } = PLURIEL[famille];
+  const accord = feminin ? "es" : "s";
+  const participe =
+    action === "suppression"
+      ? `supprimé${accord}`
+      : action === "modification"
+        ? `modifié${accord}`
+        : famille === "stock" || famille === "client" || famille === "autre"
+          ? `ajouté${accord}`
+          : "";
+  return `${lignes.length} ${nom}${participe ? ` ${participe}` : ""}`;
+}

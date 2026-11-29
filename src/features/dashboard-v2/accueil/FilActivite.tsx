@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import {
   Activity,
+  ChevronDown,
   ChevronRight,
   HandCoins,
   Package,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { formatCurrency } from "../../../utils/formulas";
 import { dateDuJour } from "../../../lib/dates";
+import { regrouperActivites, resumePaquet, type PaquetActivite } from "./journalAccueil";
 
 /**
  * L'ACTIVITÉ DE LA BOUTIQUE
@@ -31,6 +33,12 @@ import { dateDuJour } from "../../../lib/dates";
  *
  * Les lignes sont groupées par jour. Un filtre n'apparaît que s'il a des
  * lignes à montrer.
+ *
+ * Les gestes identiques qui se suivent — six produits supprimés coup sur
+ * coup par la même personne — ne font qu'une ligne : « 6 produits
+ * supprimés », avec une petite flèche qui déplie le détail. Sans cela,
+ * une série de suppressions chassait toutes les autres activités de
+ * l'Accueil.
  */
 
 export type FamilleActivite =
@@ -146,6 +154,48 @@ function nomDuJour(jour: string, aujourdhui: string, hier: string): string {
   return `${j} ${MOIS[m - 1]}`;
 }
 
+/** Le rond de couleur d'une ligne : la corbeille, le crayon ou la famille. */
+const IconeActivite: React.FC<{ a: ActiviteAffichee; ton: Ton }> = ({ a, ton }) => (
+  <span className={`acc-evenement-icone ton-${ton}`} aria-hidden="true">
+    {a.action === "suppression" ? (
+      <Trash2 />
+    ) : a.action === "modification" ? (
+      <PencilLine />
+    ) : (
+      ICONE[a.famille]
+    )}
+  </span>
+);
+
+/** Un geste seul : sa ligne, telle quelle. */
+const LigneActivite: React.FC<{ a: ActiviteAffichee; montantsVisibles: boolean }> = ({
+  a,
+  montantsVisibles,
+}) => {
+  const e = etat(a);
+  return (
+    <li className="acc-evenement">
+      <IconeActivite a={a} ton={e.ton} />
+      <span className="acc-evenement-texte">
+        <span className="acc-evenement-titre">{a.texte}</span>
+        <span className="acc-libelle">
+          {a.acteur ? `${a.acteur} · ` : ""}
+          {a.heure}
+        </span>
+      </span>
+      <span className="acc-evenement-droite">
+        {a.montant !== null && montantsVisibles && (
+          <span className={`acc-evenement-montant ton-${e.ton}`}>
+            {signe(a)}
+            {formatCurrency(Math.abs(a.montant))}
+          </span>
+        )}
+        <span className={`acc-etiquette ton-${e.ton}`}>{e.etiquette}</span>
+      </span>
+    </li>
+  );
+};
+
 export const FilActivite: React.FC<FilActiviteProps> = ({
   activites,
   montantsVisibles,
@@ -153,6 +203,15 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
   onToutVoir,
 }) => {
   const [filtre, setFiltre] = useState<Filtre>("tout");
+  /** Les paquets dépliés par la flèche. */
+  const [ouverts, setOuverts] = useState<ReadonlySet<string>>(() => new Set());
+  const basculer = (cle: string) =>
+    setOuverts((avant) => {
+      const apres = new Set(avant);
+      if (apres.has(cle)) apres.delete(cle);
+      else apres.add(cle);
+      return apres;
+    });
 
   const aujourdhui = dateDuJour();
   const hier = dateDuJour(new Date(Date.now() - 86_400_000));
@@ -161,12 +220,14 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
   const filtres = FILTRES.filter((f) => f.cle === "tout" || activites.some(f.garde));
   const groupes = useMemo(() => {
     const garde = FILTRES.find((f) => f.cle === filtre)?.garde ?? (() => true);
-    const lignes = activites.filter(garde).slice(0, limite);
-    const parJour: { jour: string; lignes: ActiviteAffichee[] }[] = [];
-    for (const l of lignes) {
+    // La limite compte les lignes affichées : un paquet n'en prend qu'une.
+    const paquets = regrouperActivites(activites.filter(garde)).slice(0, limite);
+    const parJour: { jour: string; paquets: PaquetActivite[] }[] = [];
+    for (const p of paquets) {
+      const jour = p.lignes[0].jour;
       const dernier = parJour[parJour.length - 1];
-      if (dernier && dernier.jour === l.jour) dernier.lignes.push(l);
-      else parJour.push({ jour: l.jour, lignes: [l] });
+      if (dernier && dernier.jour === jour) dernier.paquets.push(p);
+      else parJour.push({ jour, paquets: [p] });
     }
     return parJour;
   }, [activites, filtre, limite]);
@@ -205,35 +266,73 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
           <div key={g.jour} className="acc-jour">
             <p className="acc-jour-nom">{nomDuJour(g.jour, aujourdhui, hier)}</p>
             <ul className="acc-liste">
-              {g.lignes.map((a) => {
+              {g.paquets.map((p) => {
+                if (p.lignes.length === 1) {
+                  return (
+                    <LigneActivite
+                      key={p.cle}
+                      a={p.lignes[0]}
+                      montantsVisibles={montantsVisibles}
+                    />
+                  );
+                }
+                const a = p.lignes[0];
                 const e = etat(a);
+                const ouvert = ouverts.has(p.cle);
+                const montants = p.lignes.map((l) => l.montant);
+                const total = montants.every((m) => m !== null)
+                  ? montants.reduce<number>((acc, m) => acc + Math.abs(m ?? 0), 0)
+                  : null;
+                const premiere = p.lignes[p.lignes.length - 1].heure;
+                const heures = premiere === a.heure ? a.heure : `${premiere} – ${a.heure}`;
+                const detail = `acc-paquet-${p.cle}`;
                 return (
-                  <li key={a.id} className="acc-evenement">
-                    <span className={`acc-evenement-icone ton-${e.ton}`} aria-hidden="true">
-                      {a.action === "suppression" ? (
-                        <Trash2 />
-                      ) : a.action === "modification" ? (
-                        <PencilLine />
-                      ) : (
-                        ICONE[a.famille]
-                      )}
-                    </span>
-                    <span className="acc-evenement-texte">
-                      <span className="acc-evenement-titre">{a.texte}</span>
-                      <span className="acc-libelle">
-                        {a.acteur ? `${a.acteur} · ` : ""}
-                        {a.heure}
-                      </span>
-                    </span>
-                    <span className="acc-evenement-droite">
-                      {a.montant !== null && montantsVisibles && (
-                        <span className={`acc-evenement-montant ton-${e.ton}`}>
-                          {signe(a)}
-                          {formatCurrency(Math.abs(a.montant))}
+                  <li key={p.cle} className="acc-evenement acc-paquet">
+                    <button
+                      type="button"
+                      className="acc-paquet-tete"
+                      aria-expanded={ouvert}
+                      aria-controls={detail}
+                      onClick={() => basculer(p.cle)}
+                    >
+                      <IconeActivite a={a} ton={e.ton} />
+                      <span className="acc-evenement-texte">
+                        <span className="acc-evenement-titre">{resumePaquet(p.lignes)}</span>
+                        <span className="acc-libelle">
+                          {a.acteur ? `${a.acteur} · ` : ""}
+                          {heures}
                         </span>
-                      )}
-                      <span className={`acc-etiquette ton-${e.ton}`}>{e.etiquette}</span>
-                    </span>
+                      </span>
+                      <span className="acc-evenement-droite">
+                        {total !== null && montantsVisibles && (
+                          <span className={`acc-evenement-montant ton-${e.ton}`}>
+                            {signe(a)}
+                            {formatCurrency(total)}
+                          </span>
+                        )}
+                        <span className={`acc-etiquette ton-${e.ton}`}>{e.etiquette}</span>
+                      </span>
+                      <ChevronDown
+                        className={`acc-paquet-fleche${ouvert ? " est-ouverte" : ""}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {ouvert && (
+                      <ul id={detail} className="acc-paquet-detail">
+                        {p.lignes.map((l) => (
+                          <li key={l.id}>
+                            <span className="acc-paquet-texte">{l.texte}</span>
+                            {l.montant !== null && montantsVisibles && (
+                              <span className={`acc-paquet-montant ton-${e.ton}`}>
+                                {signe(l)}
+                                {formatCurrency(Math.abs(l.montant))}
+                              </span>
+                            )}
+                            <span className="acc-paquet-heure">{l.heure}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 );
               })}

@@ -13,6 +13,7 @@ import {
   vendeurEnTete,
 } from "./regles";
 import { dateDuJour } from "../../../lib/dates";
+import { regrouperActivites, resumePaquet } from "./journalAccueil";
 
 /**
  * LA RÈGLE DE L'ACCUEIL : CE QUI N'A RIEN À DIRE NE S'AFFICHE PAS.
@@ -336,5 +337,79 @@ describe("la bulle de pensée « Aller plus loin »", () => {
   it("dit le mois précédent en abrégé", () => {
     expect(moisPrecedentCourt("2026-11-29")).toBe("oct.");
     expect(moisPrecedentCourt("2026-01-05")).toBe("déc.");
+  });
+});
+
+describe("l'activité : les gestes identiques qui se suivent ne font qu'une ligne", () => {
+  const jour = dateDuJour();
+  const suppression = (n: number, heure: string): ActiviteAffichee => ({
+    id: `s${n}`,
+    jour,
+    heure,
+    texte: `Produit · P0${n}`,
+    montant: null,
+    famille: "stock",
+    action: "suppression",
+    acteur: "Vous",
+  });
+  const vente: ActiviteAffichee = {
+    id: "v1",
+    jour,
+    heure: "19:07",
+    texte: "Vente · V020",
+    montant: 2600,
+    famille: "vente",
+    action: "modification",
+    acteur: "Vous",
+  };
+  const fil = [
+    suppression(49, "19:10"),
+    suppression(50, "19:09"),
+    suppression(51, "19:09"),
+    suppression(54, "19:09"),
+    suppression(34, "19:07"),
+    suppression(19, "19:07"),
+    vente,
+  ];
+
+  it("range six suppressions de suite dans un seul paquet, la vente à part", () => {
+    const paquets = regrouperActivites(fil);
+    expect(paquets.map((p) => p.lignes.length)).toEqual([6, 1]);
+    expect(resumePaquet(paquets[0].lignes)).toBe("6 produits supprimés");
+  });
+
+  it("accorde le résumé : ventes modifiées, ventes, clients ajoutés", () => {
+    expect(resumePaquet([vente, { ...vente, id: "v2" }])).toBe("2 ventes modifiées");
+    const nouvelle = { ...vente, action: "creation" as const };
+    expect(resumePaquet([nouvelle, nouvelle])).toBe("2 ventes");
+    const client = { ...vente, famille: "client" as const, action: "creation" as const };
+    expect(resumePaquet([client, client, client])).toBe("3 clients ajoutés");
+  });
+
+  it("ne regroupe pas deux auteurs différents", () => {
+    const autre = { ...suppression(1, "19:00"), acteur: "Lanto" };
+    expect(regrouperActivites([suppression(2, "19:01"), autre])).toHaveLength(2);
+  });
+
+  it("montre une ligne pour le paquet, et la flèche déplie le détail", () => {
+    render(<FilActivite activites={fil} montantsVisibles />);
+    expect(screen.getByText("6 produits supprimés")).toBeTruthy();
+    expect(screen.queryByText("Produit · P051")).toBeNull();
+    expect(screen.getByText("Vente · V020")).toBeTruthy();
+    expect(screen.getByText("Vous · 19:07 – 19:10")).toBeTruthy();
+
+    const fleche = screen.getByRole("button", { name: /6 produits supprimés/ });
+    expect(fleche.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(fleche);
+    expect(fleche.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Produit · P051")).toBeTruthy();
+    fireEvent.click(fleche);
+    expect(screen.queryByText("Produit · P051")).toBeNull();
+  });
+
+  it("compte la limite en lignes affichées : un paquet n'en prend qu'une", () => {
+    render(<FilActivite activites={fil} montantsVisibles limite={2} />);
+    expect(screen.getByText("6 produits supprimés")).toBeTruthy();
+    expect(screen.getByText("Vente · V020")).toBeTruthy();
   });
 });

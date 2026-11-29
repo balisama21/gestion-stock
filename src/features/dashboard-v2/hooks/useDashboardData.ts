@@ -70,6 +70,8 @@ export interface LigneJournalComplete {
   etiquette: string | null;
   montant: number | null;
   acteur_id: string | null;
+  /** Les champs changés : sert à taire les détachements automatiques. */
+  changements?: unknown;
 }
 
 export interface DonneesDashboard {
@@ -194,7 +196,9 @@ export function useDashboardData(
       if (!veutJournal) return { ok: true, lignes: [] };
       const { data, error } = await supabase
         .from("journal_activite")
-        .select("id, cree_le, entite, entite_id, action, etiquette, montant, acteur_id")
+        .select(
+          "id, cree_le, entite, entite_id, action, etiquette, montant, acteur_id, changements",
+        )
         .eq("store_id", storeId)
         .order("cree_le", { ascending: false })
         .limit(LIGNES_JOURNAL);
