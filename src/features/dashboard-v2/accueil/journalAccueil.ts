@@ -1,4 +1,5 @@
 import { dateDuJour } from "../../../lib/dates";
+import { heureMinute } from "../../../lib/formateurDate";
 import type { ActionActivite, ActiviteAffichee, FamilleActivite } from "./FilActivite";
 
 /* ── Lecture du journal ──
@@ -58,7 +59,7 @@ export function versActivite(
   return {
     id: l.id,
     jour: dateDuJour(instant),
-    heure: instant.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+    heure: heureMinute(instant),
     texte: quoi ? `${NOM_DE[l.entite]} · ${quoi}` : NOM_DE[l.entite],
     montant: l.montant,
     famille,

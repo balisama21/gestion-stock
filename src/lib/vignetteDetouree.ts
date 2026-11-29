@@ -111,10 +111,29 @@ export function fondDominant(d: Uint8ClampedArray): string {
 }
 
 /**
+ * L'image d'un canevas, encodée HORS du fil principal.
+ *
+ * `toDataURL` encode le PNG d'un bloc, pendant que l'écran attend : à
+ * l'ouverture de Stock, l'encodage des vignettes prenait à lui seul le
+ * quart du temps. `toBlob` encode en arrière-plan ; l'adresse `blob:`
+ * vit autant que la page, comme le cache de résultats ci-dessous.
+ */
+function encoder(canvas: HTMLCanvasElement): Promise<string> {
+  return new Promise((ok) => {
+    canvas.toBlob((blob) => ok(blob ? URL.createObjectURL(blob) : canvas.toDataURL("image/png")));
+  });
+}
+
+/**
  * Recadre sur le produit : un carré centré sur ses pixels visibles, pour
  * qu'il remplisse le disque au lieu d'y flotter tout petit.
  */
-function recadrer(source: HTMLCanvasElement, d: Uint8ClampedArray, l: number, h: number): string {
+function recadrer(
+  source: HTMLCanvasElement,
+  d: Uint8ClampedArray,
+  l: number,
+  h: number,
+): Promise<string> {
   let x0 = l;
   let y0 = h;
   let x1 = -1;
@@ -129,13 +148,13 @@ function recadrer(source: HTMLCanvasElement, d: Uint8ClampedArray, l: number, h:
       }
     }
   }
-  if (x1 < 0) return source.toDataURL("image/png");
+  if (x1 < 0) return encoder(source);
   const cote = Math.max(x1 - x0 + 1, y1 - y0 + 1);
   const cible = document.createElement("canvas");
   cible.width = cote;
   cible.height = cote;
   const ctx = cible.getContext("2d");
-  if (!ctx) return source.toDataURL("image/png");
+  if (!ctx) return encoder(source);
   ctx.drawImage(
     source,
     x0,
@@ -147,7 +166,7 @@ function recadrer(source: HTMLCanvasElement, d: Uint8ClampedArray, l: number, h:
     x1 - x0 + 1,
     y1 - y0 + 1,
   );
-  return cible.toDataURL("image/png");
+  return encoder(cible);
 }
 
 function charger(url: string): Promise<HTMLImageElement> {
@@ -204,7 +223,7 @@ async function preparer(url: string): Promise<VignettePreparee | null> {
 
   // Déjà détourée dans la fiche produit : rien à retirer.
   if (bordTransparent / bord > 0.5) {
-    return { src: recadrer(canvas, d, l, h), fond: fondDominant(d), detouree: true };
+    return { src: await recadrer(canvas, d, l, h), fond: fondDominant(d), detouree: true };
   }
 
   // Un fond trop varié ne se retire pas proprement : la photo reste entière.
@@ -225,7 +244,32 @@ async function preparer(url: string): Promise<VignettePreparee | null> {
     return { src: url, fond: fondDominant(origine), detouree: false };
   }
   ctx.putImageData(image, 0, 0);
-  return { src: recadrer(canvas, d, l, h), fond: fondDominant(d), detouree: true };
+  return { src: await recadrer(canvas, d, l, h), fond: fondDominant(d), detouree: true };
+}
+
+/**
+ * Les détourages attendent leur tour, UN À LA FOIS, aux moments calmes.
+ *
+ * Lancés tous ensemble, ils occupaient le navigateur à l'ouverture de
+ * Stock : l'écran ne répondait plus le temps de traiter chaque photo du
+ * catalogue. Chacun passe maintenant entre deux gestes de la personne ;
+ * en attendant, la photo s'affiche fondue dans son disque.
+ */
+let fileDAttente: Promise<unknown> = Promise.resolve();
+
+const momentCalme = (): Promise<void> =>
+  new Promise((ok) => {
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(() => ok(), { timeout: 1000 });
+    } else {
+      window.setTimeout(ok, 16);
+    }
+  });
+
+function aSonTour<T>(travail: () => Promise<T>): Promise<T> {
+  const tour = fileDAttente.then(momentCalme).then(travail);
+  fileDAttente = tour.catch(() => undefined);
+  return tour;
 }
 
 /**
@@ -236,7 +280,7 @@ async function preparer(url: string): Promise<VignettePreparee | null> {
 export function preparerVignette(url: string): Promise<VignettePreparee | null> {
   const deja = enCours.get(url);
   if (deja) return deja;
-  const promesse = preparer(url)
+  const promesse = aSonTour(() => preparer(url))
     .catch(() => null)
     .then((resultat) => {
       resolues.set(url, resultat);

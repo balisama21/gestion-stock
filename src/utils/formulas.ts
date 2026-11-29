@@ -1,5 +1,6 @@
 import { LocaleSetting } from "../types";
 import { deviseAffichee, versAffichage } from "../lib/affichageDevise";
+import { ecrireNombre } from "../lib/formateurNombre";
 
 /**
  * Converts a string number or digits into Unicode subscript representation
@@ -46,18 +47,11 @@ export function formatDateLocale(dateStr: string, locale: LocaleSetting): string
 export function formatCurrency(amount: number): string {
   // Montant enregistré dans la devise de tenue, affiché dans celle choisie.
   const { symbole: symboleCourant, decimales: decimalesCourantes } = deviseAffichee();
+  // Le formateur est gardé d'un appel à l'autre (`ecrireNombre`) : le
+  // recréer pour chaque montant ralentissait l'ouverture des pages. Il
+  // remplace aussi l'espace fine insécable par l'espace insécable.
   return (
-    new Intl.NumberFormat("fr-FR", {
-      minimumFractionDigits: decimalesCourantes,
-      maximumFractionDigits: decimalesCourantes,
-    })
-      .format(versAffichage(amount))
-      // \u202f, l’espace fine insécable que la locale française place
-      // entre les milliers, est un caractère exotique : il ne survit ni à
-      // un encodage sur un octet ni à tous les éditeurs de texte. On lui
-      // substitue l’espace insécable ordinaire, qui s’affiche pareil et
-      // empêche toujours « 6 » et « 500 » de se retrouver sur deux lignes.
-      .replace(/\u202f/g, "\u00a0") +
+    ecrireNombre(versAffichage(amount), decimalesCourantes, decimalesCourantes) +
     " " +
     symboleCourant
   );
@@ -145,13 +139,36 @@ function getVariantPrice(
   price: number,
   products: { designation: string; prixAchat: number }[],
 ): number | null {
-  const key = stripSubscript(designation).toLowerCase();
-  const prixCatalogue = new Set(
-    products
-      .filter((p) => stripSubscript(p.designation).toLowerCase() === key)
-      .map((p) => p.prixAchat),
-  );
-  return prixCatalogue.size > 1 ? price : null;
+  const prixCatalogue = prixParNom(products).get(stripSubscript(designation).toLowerCase());
+  return prixCatalogue && prixCatalogue.size > 1 ? price : null;
+}
+
+/**
+ * Les prix d'achat du catalogue, rangés par nom, calculés une fois par liste.
+ *
+ * Chaque ligne d'une liste demande si son nom a des variantes. Relire tout
+ * le catalogue à chaque ligne faisait, pour 300 produits, 90 000
+ * comparaisons à chaque affichage ; la liste des produits ne change pas
+ * d'un affichage à l'autre tant que rien n'est modifié, l'index est donc
+ * gardé tant que c'est le même tableau.
+ */
+const indexDesPrix = new WeakMap<object, Map<string, Set<number>>>();
+
+function prixParNom(
+  products: { designation: string; prixAchat: number }[],
+): Map<string, Set<number>> {
+  let index = indexDesPrix.get(products);
+  if (!index) {
+    index = new Map();
+    for (const p of products) {
+      const nom = stripSubscript(p.designation).toLowerCase();
+      const prix = index.get(nom);
+      if (prix) prix.add(p.prixAchat);
+      else index.set(nom, new Set([p.prixAchat]));
+    }
+    indexDesPrix.set(products, index);
+  }
+  return index;
 }
 
 /**

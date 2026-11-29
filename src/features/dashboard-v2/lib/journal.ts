@@ -1,5 +1,6 @@
 import { ENTITES, retouchesDeCreation } from "../../../lib/activite";
 import { dateDuJour } from "../../../lib/dates";
+import { heureMinute } from "../../../lib/formateurDate";
 import type { LigneJournalComplete } from "../hooks/useDashboardData";
 
 /**
@@ -55,7 +56,7 @@ export function lireLigneJournal(l: LigneJournalComplete): EvenementJournal | nu
 
   return {
     id: l.id,
-    heure: instant.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+    heure: heureMinute(instant),
     texte: `${ent.libelle} ${verbe}`,
     detail: l.etiquette?.trim() || null,
     montant: l.montant,
