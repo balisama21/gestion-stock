@@ -1,4 +1,4 @@
-import { ENTITES, retouchesDeCreation } from "../../../lib/activite";
+import { ENTITES, estDetachementAutomatique, retouchesDeCreation } from "../../../lib/activite";
 import { dateDuJour } from "../../../lib/dates";
 import { heureMinute } from "../../../lib/formateurDate";
 import type { LigneJournalComplete } from "../hooks/useDashboardData";
@@ -76,7 +76,7 @@ export function lireLigneJournal(l: LigneJournalComplete): EvenementJournal | nu
 export function lireJournal(lignes: LigneJournalComplete[]): EvenementJournal[] {
   const aTaire = retouchesDeCreation(lignes);
   return lignes
-    .filter((l) => !aTaire.has(l.id))
+    .filter((l) => !aTaire.has(l.id) && !estDetachementAutomatique(l))
     .map(lireLigneJournal)
     .filter((e): e is EvenementJournal => e !== null);
 }

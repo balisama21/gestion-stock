@@ -369,6 +369,56 @@ export interface GesteJournal {
   acteur_id: string | null;
 }
 
+/**
+ * LES MODIFICATIONS QUE PERSONNE N'A FAITES
+ *
+ * Supprimer un produit vide, dans la base, le lien des ventes et des
+ * achats qui le portaient (`ON DELETE SET NULL`) ; supprimer un client
+ * vide celui de ses ventes, devis et livraisons ; un fournisseur, celui
+ * de ses achats ; une catégorie, celui de ses produits et dépenses. Le
+ * déclencheur du journal voit passer ces mises à jour et les écrit
+ * comme des « modifications » — six produits supprimés faisaient ainsi
+ * apparaître « 2 ventes modifiées » qu'on n'avait jamais touchées.
+ *
+ * Une modification dont TOUS les changements sont un de ces liens passé
+ * à vide n'est pas un geste : elle est tue. Une vraie correction change
+ * toujours autre chose (une quantité, un prix, un nom), elle reste.
+ *
+ * Règle d'affichage, comme `retouchesDeCreation` : elle nettoie aussi
+ * les lignes déjà écrites.
+ */
+const LIENS_VIDES_PAR_LA_BASE = new Set([
+  "product_id",
+  "client_id",
+  "supplier_id",
+  "category_id",
+  "provider_id",
+  "personne_id",
+  "membre_id",
+  "owner_id",
+  "created_by",
+  "recorded_by",
+  "livreur_id",
+  "argent_remis_a",
+]);
+
+export function estDetachementAutomatique(l: { action: string; changements?: unknown }): boolean {
+  if (l.action !== "modification") return false;
+  const c = l.changements;
+  if (!c || typeof c !== "object" || Array.isArray(c)) return false;
+  const champs = Object.entries(c as Record<string, unknown>);
+  return (
+    champs.length > 0 &&
+    champs.every(
+      ([cle, valeur]) =>
+        LIENS_VIDES_PAR_LA_BASE.has(cle) &&
+        !!valeur &&
+        typeof valeur === "object" &&
+        (valeur as { apres?: unknown }).apres === null,
+    )
+  );
+}
+
 /** Au-delà, c'est une correction, plus une création qui se termine. */
 const DELAI_RETOUCHE_MS = 10_000;
 
@@ -503,7 +553,10 @@ export function reglementDeLaVente(
   return Number.isFinite(ecart) && ecart <= DELAI_REGLEMENT_COMPTOIR_MS;
 }
 
-export function construireNotifications(s: SourcesActivite, maintenant = new Date()): Notification[] {
+export function construireNotifications(
+  s: SourcesActivite,
+  maintenant = new Date(),
+): Notification[] {
   const { formatMontant: fmt } = s;
   const aujourdhui = dateDuJour();
 
@@ -747,8 +800,6 @@ export function construireNotifications(s: SourcesActivite, maintenant = new Dat
   // rappels. La base ne rend de toute façon que ceux-là à un
   // collaborateur.
 
-
-
   const miennes = s.taches.filter((t) => t.assignee_id === s.moiId && t.statut !== "termine");
   const retards = miennes.filter((t) => estEnRetard(t, aujourdhui));
   if (retards.length > 0) {
@@ -886,7 +937,9 @@ export function construireNotifications(s: SourcesActivite, maintenant = new Dat
   }
 
   // Les rappels qu'on s'est posés, échus et pas encore passés minuit.
-  for (const r of s.rappels.filter((x) => x.destinataire_id === s.moiId && estEchu(x, maintenant))) {
+  for (const r of s.rappels.filter(
+    (x) => x.destinataire_id === s.moiId && estEchu(x, maintenant),
+  )) {
     alertes.push({
       id: `alerte-rappel-${r.id}-${aujourdhui}`,
       genre: "alerte",

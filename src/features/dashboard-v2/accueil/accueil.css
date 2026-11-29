@@ -552,6 +552,69 @@
 .acc-evenement + .acc-evenement {
   border-top: 1px solid var(--acc-trait);
 }
+/* Un paquet de gestes identiques : toute la ligne déplie le détail. */
+.acc-evenement.acc-paquet {
+  display: block;
+  padding: 0;
+}
+.acc-page .acc-paquet-tete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.acc-paquet-fleche {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-left: -4px;
+  color: var(--muted-foreground, #5b6660);
+  transition: transform 0.15s ease;
+}
+.acc-paquet-fleche.est-ouverte {
+  transform: rotate(180deg);
+}
+.acc-paquet-detail {
+  margin: 0 0 8px 42px;
+  padding: 2px 0 0;
+  list-style: none;
+  border-left: 2px solid var(--acc-trait);
+}
+.acc-paquet-detail li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0 4px 10px;
+  font-size: 12.5px;
+}
+.acc-paquet-texte {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--foreground, #263a32);
+}
+.acc-paquet-montant {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: none !important;
+}
+.acc-paquet-heure {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground, #5b6660);
+}
+
 .acc-evenement-icone {
   display: inline-flex;
   align-items: center;
