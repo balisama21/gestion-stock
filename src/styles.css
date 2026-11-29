@@ -1133,6 +1133,10 @@ td {
   .app-bar-auto {
     transition: none;
   }
+  /* Les ancres et les défilements « auto » ne glissent plus. */
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 /* ═══ Les modales : une feuille sur téléphone, une boîte sur écran ═══
@@ -1407,7 +1411,8 @@ td {
   .app-card,
   .app-card-interactive,
   .app-toolbar,
-  .app-mcard {
+  .app-mcard,
+  .app-fiche {
     @apply bg-card border border-border;
     border-radius: 14px;
     box-shadow: var(--elev-2);
@@ -1435,6 +1440,30 @@ td {
 
   .app-mcard {
     @apply overflow-hidden;
+  }
+
+  /* ── La fiche d'un élément (voir shared/Fiche.tsx) ──
+     Une seule surface, découpée en sections par un filet : identité,
+     chiffres, éléments associés, historique, autres informations. Plus
+     de cartes empilées dont on ne savait plus laquelle appartenait à la
+     fiche. Sur téléphone la marge intérieure se resserre un peu. */
+  .app-fiche {
+    @apply min-w-0;
+  }
+  .app-fiche-section {
+    @apply min-w-0 p-4 sm:p-5;
+  }
+  .app-fiche-section + .app-fiche-section {
+    @apply border-t border-border;
+  }
+  .app-fiche-titre {
+    @apply mb-3 flex items-center gap-2 text-sm font-bold text-foreground;
+  }
+  .app-fiche-titre:has(+ .app-fiche-sous-titre) {
+    @apply mb-1;
+  }
+  .app-fiche-sous-titre {
+    @apply mb-3 text-xs text-muted-foreground;
   }
 
   /* ── En-tête de page ──
@@ -4155,7 +4184,8 @@ td {
 
 /* Les cartes ne portent plus d'ombre : c'est le contraste blanc sur gris
    qui les détache du fond. */
-.app-card {
+.app-card,
+.app-fiche {
   box-shadow: none;
 }
 

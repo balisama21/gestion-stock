@@ -207,7 +207,7 @@ export const CommandesView: React.FC<CommandesViewProps> = ({
 
   // La commande dont parle une notification : filtres retirés, ligne
   // dépliée et amenée à l'écran. Supprimée : on le dit.
-  const defilerVers = useDefilerVers("center");
+  const defilerVers = useDefilerVers();
   const [introuvable, setIntrouvable] = useState(false);
   useFicheInitiale("commandes", (id) => {
     const commande = orders.find((o) => o.id === id);
@@ -220,6 +220,13 @@ export const CommandesView: React.FC<CommandesViewProps> = ({
     setSelectedOrder(commande);
     defilerVers(`commande-${commande.id}`);
   });
+
+  // Une commande dépliée près du bas de l'écran montrait son détail hors
+  // de vue : on l'amène en entier, ligne et détail (`-suite` sur PC).
+  const basculerCommande = (commande: Order, deplie: boolean) => {
+    setSelectedOrder(deplie ? null : commande);
+    if (!deplie) defilerVers(`commande-${commande.id}`);
+  };
 
   /*
    * LE BON DE COMMANDE CLIENT.
@@ -724,7 +731,7 @@ export const CommandesView: React.FC<CommandesViewProps> = ({
                         id={`commande-${order.id}`}
                         className="est-cliquable"
                         aria-expanded={isSelected}
-                        onClick={() => setSelectedOrder(isSelected ? null : order)}
+                        onClick={() => basculerCommande(order, isSelected)}
                       >
                         <td className="app-grille-principal app-grille-court">
                           <button
@@ -732,7 +739,7 @@ export const CommandesView: React.FC<CommandesViewProps> = ({
                             className="app-grille-titre font-mono"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedOrder(isSelected ? null : order);
+                              basculerCommande(order, isSelected);
                             }}
                           >
                             {order.numero}
@@ -803,7 +810,7 @@ export const CommandesView: React.FC<CommandesViewProps> = ({
                         </td>
                       </tr>
                       {isSelected && (
-                        <tr className="app-grille-deplie">
+                        <tr id={`commande-${order.id}-suite`} className="app-grille-deplie">
                           <td colSpan={9}>{detailCommande(order)}</td>
                         </tr>
                       )}
@@ -828,7 +835,7 @@ export const CommandesView: React.FC<CommandesViewProps> = ({
               >
                 <div
                   className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 cursor-pointer"
-                  onClick={() => setSelectedOrder(isSelected ? null : order)}
+                  onClick={() => basculerCommande(order, isSelected)}
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex flex-col gap-1 min-w-0">

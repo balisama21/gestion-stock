@@ -43,7 +43,7 @@ import { AvisIntrouvable } from "./shared/AvisIntrouvable";
 import { AvatarPersonne } from "./shared/AvatarPersonne";
 import { AvatarModifiable } from "./shared/ChoixAvatar";
 import { avoirsDesVentes, chiffreAffairesNet, type AvoirDeVente } from "../lib/ventes";
-import { useDefilerVers } from "../hooks/useDefilerVers";
+import { Fiche, FicheSection } from "./shared/Fiche";
 
 const AUCUN_AVOIR: AvoirDeVente[] = [];
 
@@ -230,7 +230,6 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   // La fiche dont parle une notification : on la sélectionne, on retire
   // le filtre qui pourrait la cacher, et on l'amène à l'écran (sur
   // téléphone, la fiche est SOUS la liste). Supprimée : on le dit.
-  const defilerVers = useDefilerVers();
   const [introuvable, setIntrouvable] = useState(false);
   useFicheInitiale("clients", (id) => {
     const client = clients.find((c) => c.id === id);
@@ -241,7 +240,6 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setFiltre("tous");
     setSelection(client);
     setSuppressionDemandee(false);
-    defilerVers("fiche-client");
   });
 
   /**
@@ -787,9 +785,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
         {/* ── Colonne de droite : la fiche ── */}
         {selection && (
-          <div id="fiche-client" className="scroll-mt-24 space-y-4 lg:col-span-2">
-            <div className="app-card p-5">
-              <div className="mb-4 flex items-start justify-between gap-3">
+          <Fiche
+            id="fiche-client"
+            cle={selection.id}
+            libelle={`Fiche de ${selection.nom}`}
+            className="lg:col-span-2"
+          >
+            {/* ── Identité ── */}
+            <FicheSection className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
                 <AvatarModifiable nom={selection.nom} taille={52} />
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate text-lg font-bold text-foreground">
@@ -846,7 +850,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
               {/* Une suppression ne se déclenche jamais au premier clic. */}
               {suppressionDemandee && (
-                <div className="mb-4 rounded-xl border border-danger-border bg-danger-soft p-4">
+                <div className="rounded-xl border border-danger-border bg-danger-soft p-4">
                   <p className="text-sm font-semibold t-danger">
                     Supprimer {selection.nom} définitivement ?
                   </p>
@@ -880,7 +884,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 selection.entreprise ||
                 selection.adresse ||
                 selection.ville) && (
-                <div className="mb-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
                   {selection.entreprise && (
                     <span className="flex items-center gap-1.5">
                       <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -918,7 +922,10 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   )}
                 </div>
               )}
+            </FicheSection>
 
+            {/* ── Statistiques ── */}
+            <FicheSection>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <Chiffre
                   libelle={compteSelection.ventesCredit > 0 ? "Commandes · ventes" : "Commandes"}
@@ -960,16 +967,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   <ArrowUpRight className="h-4 w-4" />
                 </button>
               )}
-            </div>
+            </FicheSection>
 
-            {/* ── Commandes ── */}
-            <div className="app-card p-5">
-              <h4 className="mb-4 flex items-center gap-2 text-sm font-bold text-foreground">
-                <ShoppingBag className="h-4 w-4 t-info" aria-hidden="true" />
-                Commandes ({commandesDuClient.length})
-              </h4>
+            {/* ── Éléments associés : les commandes ── */}
+            <FicheSection
+              titre={`Commandes (${commandesDuClient.length})`}
+              icone={<ShoppingBag className="h-4 w-4 t-info" aria-hidden="true" />}
+            >
               {commandesDuClient.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">
+                <p className="py-4 text-center text-sm text-muted-foreground">
                   Aucune commande pour ce client.
                 </p>
               ) : (
@@ -1005,18 +1011,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   ))}
                 </div>
               )}
-            </div>
+            </FicheSection>
 
             {/* ── Ventes à crédit ── */}
             {ventesDuClient.length > 0 && (
-              <div className="app-card p-5">
-                <h4 className="mb-1 flex items-center gap-2 text-sm font-bold text-foreground">
-                  <CreditCard className="h-4 w-4 t-warning" aria-hidden="true" />
-                  Ventes à crédit ({ventesDuClient.length})
-                </h4>
-                <p className="mb-4 text-xs text-muted-foreground">
-                  Rapprochées par le nom saisi lors de la vente.
-                </p>
+              <FicheSection
+                titre={`Ventes à crédit (${ventesDuClient.length})`}
+                icone={<CreditCard className="h-4 w-4 t-warning" aria-hidden="true" />}
+                sousTitre="Rapprochées par le nom saisi lors de la vente."
+              >
                 <div className="app-list">
                   {ventesDuClient.map((vente) => (
                     <div key={vente.id} className="app-list-row justify-between gap-3">
@@ -1046,17 +1049,16 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     </div>
                   ))}
                 </div>
-              </div>
+              </FicheSection>
             )}
 
-            {/* ── Paiements ── */}
-            <div className="app-card p-5">
-              <h4 className="mb-4 flex items-center gap-2 text-sm font-bold text-foreground">
-                <History className="h-4 w-4 t-success" aria-hidden="true" />
-                Paiements reçus ({paiementsDuClient.length})
-              </h4>
+            {/* ── Historique : les paiements ── */}
+            <FicheSection
+              titre={`Paiements reçus (${paiementsDuClient.length})`}
+              icone={<History className="h-4 w-4 t-success" aria-hidden="true" />}
+            >
               {paiementsDuClient.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">
+                <p className="py-4 text-center text-sm text-muted-foreground">
                   Aucun paiement enregistré pour ce client.
                 </p>
               ) : (
@@ -1078,8 +1080,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   ))}
                 </div>
               )}
-            </div>
+            </FicheSection>
 
+            {/* ── Autres informations ── */}
             <ChampsPersoLecture
               definitions={champsPersonnalises}
               entite="client"
@@ -1087,12 +1090,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             />
 
             {selection.note && (
-              <div className="app-card p-4">
-                <p className="mb-1 text-xs font-medium text-muted-foreground">Note</p>
+              <FicheSection titre="Note">
                 <p className="text-sm text-foreground">{selection.note}</p>
-              </div>
+              </FicheSection>
             )}
-          </div>
+          </Fiche>
         )}
       </div>
 
