@@ -5,6 +5,7 @@ import type { Database } from "../../lib/database.types";
 import { Modal } from "../shared/Modal";
 import { formatCurrency } from "../../utils/formulas";
 import { dateDuJour } from "../../lib/dates";
+import { useDefilerVers } from "../../hooks/useDefilerVers";
 
 type Fournisseur = Database["public"]["Tables"]["suppliers"]["Row"];
 type Categorie = Database["public"]["Tables"]["categories"]["Row"];
@@ -62,6 +63,8 @@ export const EntreesView: React.FC<Props> = ({
 }) => {
   const [reception, setReception] = useState(false);
   const [ouverte, setOuverte] = useState<string | null>(null);
+  // Une livraison dépliée en bas de l'écran montre son détail en entier.
+  const defilerVers = useDefilerVers();
 
   const ceMois = dateDuJour().slice(0, 7);
   const duMois = purchases.filter((p) => p.date.startsWith(ceMois));
@@ -137,10 +140,13 @@ export const EntreesView: React.FC<Props> = ({
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border">
             {livraisons.map((l) => (
-              <li key={l.cle}>
+              <li key={l.cle} id={`livraison-bar-${l.cle}`}>
                 <button
                   type="button"
-                  onClick={() => setOuverte(ouverte === l.cle ? null : l.cle)}
+                  onClick={() => {
+                    setOuverte(ouverte === l.cle ? null : l.cle);
+                    if (ouverte !== l.cle) defilerVers(`livraison-bar-${l.cle}`);
+                  }}
                   className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-muted/40"
                   aria-expanded={ouverte === l.cle}
                 >

@@ -29,7 +29,7 @@ import {
 import type { Database } from "../lib/database.types";
 import { FILTRE_CREATION, useFicheInitiale, useFiltreInitial } from "../lib/cibleRecherche";
 import { AvisIntrouvable } from "./shared/AvisIntrouvable";
-import { useDefilerVers } from "../hooks/useDefilerVers";
+import { Fiche, FicheSection } from "./shared/Fiche";
 
 type Provider = Database["public"]["Tables"]["providers"]["Row"];
 type ProviderInsert = Database["public"]["Tables"]["providers"]["Insert"];
@@ -223,7 +223,6 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
 
   // Le tableau de bord (ou une notification) peut viser une fiche précise,
   // ou demander le formulaire de création. Voir lib/cibleRecherche.ts.
-  const defilerVers = useDefilerVers();
   const [introuvable, setIntrouvable] = useState(false);
   useFicheInitiale("prestataires", (id) => {
     const fiche = providers.find((x) => x.id === id);
@@ -233,7 +232,6 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
     }
     setFiltre("tous");
     setSelection(fiche);
-    defilerVers("fiche-prestataire");
   });
   useFiltreInitial("prestataires", (f) => {
     if (f === FILTRE_CREATION && peutCreer) ouvrirCreation();
@@ -668,9 +666,15 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
 
         {/* ── La fiche ── */}
         {selection && (
-          <div id="fiche-prestataire" className="scroll-mt-24 space-y-4 lg:col-span-2">
-            <div className="app-card p-5">
-              <div className="mb-4 flex items-start justify-between gap-3">
+          <Fiche
+            id="fiche-prestataire"
+            cle={selection.id}
+            libelle={`Fiche de ${selection.nom}`}
+            className="lg:col-span-2"
+          >
+            {/* ── Identité ── */}
+            <FicheSection className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="truncate text-lg font-bold text-foreground">{selection.nom}</h3>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -727,7 +731,7 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
               </div>
 
               {suppressionDemandee && (
-                <div className="mb-4 rounded-xl border border-danger-border bg-danger-soft p-4">
+                <div className="rounded-xl border border-danger-border bg-danger-soft p-4">
                   <p className="text-sm font-semibold t-danger">
                     Supprimer {selection.nom} définitivement ?
                   </p>
@@ -804,54 +808,16 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
               )}
 
               {selection.conditions && (
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Conditions : {selection.conditions}
-                </p>
+                <p className="text-sm text-muted-foreground">Conditions : {selection.conditions}</p>
               )}
-            </div>
+            </FicheSection>
 
-            {/* ── Ce qu'il a coûté ── */}
-            <div className="app-card p-5">
-              <h4 className="mb-1 flex items-center gap-2 text-sm font-bold text-foreground">
-                <Wallet className="h-4 w-4 t-success" aria-hidden="true" />
-                Dépenses ({sesDepenses.length})
-              </h4>
-              <p className="mb-4 text-xs text-muted-foreground">
-                {sesDepenses.length > 0
-                  ? `${formatCurrency(totalVerse)} versés au total.`
-                  : "Aucune dépense ne lui est rattachée. Choisissez-le dans le formulaire de dépense pour que ses montants remontent ici."}
-              </p>
-
-              {sesDepenses.length > 0 && (
-                <div className="app-list">
-                  {sesDepenses.map((d) => (
-                    <div key={d.id} className="app-list-row justify-between gap-3">
-                      <span className="min-w-0 flex-1">
-                        <span className="app-list-primary block font-mono">{d.numero}</span>
-                        <span className="app-list-secondary block">
-                          {new Date(d.date).toLocaleDateString("fr-FR")}
-                          {d.note ? ` · ${d.note}` : ""}
-                        </span>
-                      </span>
-                      <span className="app-list-amount tabular-nums">
-                        {formatCurrency(d.montant)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* ── Prestations ── */}
-            <div className="app-card p-5">
-              <h4 className="mb-1 flex items-center gap-2 text-sm font-bold text-foreground">
-                <Wrench className="h-4 w-4 t-info" aria-hidden="true" />
-                Prestations ({servicesDuPrestataire.length})
-              </h4>
-              <p className="mb-4 text-xs text-muted-foreground">
-                Ce que ce prestataire sait faire, et à quel prix.
-              </p>
-
+            {/* ── Éléments associés : les prestations ── */}
+            <FicheSection
+              titre={`Prestations (${servicesDuPrestataire.length})`}
+              icone={<Wrench className="h-4 w-4 t-info" aria-hidden="true" />}
+              sousTitre="Ce que ce prestataire sait faire, et à quel prix."
+            >
               {servicesDuPrestataire.length > 0 && (
                 <div className="app-list mb-4">
                   {servicesDuPrestataire.map((service) => (
@@ -943,8 +909,39 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
                   </button>
                 </form>
               )}
-            </div>
+            </FicheSection>
 
+            {/* ── Historique : ce qu'il a coûté ── */}
+            <FicheSection
+              titre={`Dépenses (${sesDepenses.length})`}
+              icone={<Wallet className="h-4 w-4 t-success" aria-hidden="true" />}
+              sousTitre={
+                sesDepenses.length > 0
+                  ? `${formatCurrency(totalVerse)} versés au total.`
+                  : "Aucune dépense ne lui est rattachée. Choisissez-le dans le formulaire de dépense pour que ses montants remontent ici."
+              }
+            >
+              {sesDepenses.length > 0 && (
+                <div className="app-list">
+                  {sesDepenses.map((d) => (
+                    <div key={d.id} className="app-list-row justify-between gap-3">
+                      <span className="min-w-0 flex-1">
+                        <span className="app-list-primary block font-mono">{d.numero}</span>
+                        <span className="app-list-secondary block">
+                          {new Date(d.date).toLocaleDateString("fr-FR")}
+                          {d.note ? ` · ${d.note}` : ""}
+                        </span>
+                      </span>
+                      <span className="app-list-amount tabular-nums">
+                        {formatCurrency(d.montant)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </FicheSection>
+
+            {/* ── Autres informations ── */}
             <ChampsPersoLecture
               definitions={champsPersonnalises}
               entite="prestataire"
@@ -952,12 +949,11 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
             />
 
             {selection.note && (
-              <div className="app-card p-4">
-                <p className="mb-1 text-xs font-medium text-muted-foreground">Note</p>
+              <FicheSection titre="Note">
                 <p className="text-sm text-foreground">{selection.note}</p>
-              </div>
+              </FicheSection>
             )}
-          </div>
+          </Fiche>
         )}
       </div>
 

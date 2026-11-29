@@ -1,4 +1,5 @@
 import React from "react";
+import { FicheSection } from "./Fiche";
 import {
   champsDe,
   valeurEnClair,
@@ -158,8 +159,8 @@ export const ChampsPersoLecture: React.FC<LectureProps> = ({
   if (remplis.length === 0) return null;
 
   return (
-    <div className="app-card p-5">
-      <h4 className="mb-3 text-sm font-bold text-foreground">{titre}</h4>
+    // Une section de la fiche, pas une carte de plus sous elle.
+    <FicheSection titre={titre}>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
         {remplis.map(({ champ, texte }) => (
           <div key={champ.id} className="min-w-0">
@@ -169,6 +170,6 @@ export const ChampsPersoLecture: React.FC<LectureProps> = ({
           </div>
         ))}
       </dl>
-    </div>
+    </FicheSection>
   );
 };
