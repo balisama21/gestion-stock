@@ -29,7 +29,7 @@ import {
 import type { Database } from "../lib/database.types";
 import { FILTRE_CREATION, useFicheInitiale, useFiltreInitial } from "../lib/cibleRecherche";
 import { AvisIntrouvable } from "./shared/AvisIntrouvable";
-import { Fiche, FicheSection } from "./shared/Fiche";
+import { Fiche, FicheSection, FicheVide } from "./shared/Fiche";
 
 type Provider = Database["public"]["Tables"]["providers"]["Row"];
 type ProviderInsert = Database["public"]["Tables"]["providers"]["Insert"];
@@ -812,116 +812,126 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
               )}
             </FicheSection>
 
-            {/* ── Éléments associés : les prestations ── */}
-            <FicheSection
-              titre={`Prestations (${servicesDuPrestataire.length})`}
-              icone={<Wrench className="h-4 w-4 t-info" aria-hidden="true" />}
-              sousTitre="Ce que ce prestataire sait faire, et à quel prix."
-            >
-              {servicesDuPrestataire.length > 0 && (
-                <div className="app-list mb-4">
-                  {servicesDuPrestataire.map((service) => (
-                    <div key={service.id} className="app-list-row justify-between gap-3">
-                      <span className="min-w-0 flex-1">
-                        <span className="app-list-primary block">{service.libelle}</span>
-                        {service.note && (
-                          <span className="app-list-secondary block">{service.note}</span>
-                        )}
-                      </span>
-                      <span className="flex shrink-0 items-center gap-2">
-                        {service.tarif !== null && (
-                          <span className="app-list-amount tabular-nums">
-                            {formatCurrency(service.tarif)}
-                            {service.unite ? ` / ${service.unite}` : ""}
-                          </span>
-                        )}
-                        {peutModifier && (
-                          <button
-                            type="button"
-                            onClick={() => onDeleteService(service.id)}
-                            className="app-btn-icon h-8 w-8"
-                            aria-label={`Retirer la prestation ${service.libelle}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
+            {/* Rien d'enregistré et rien à ajouter ici : une phrase, pas
+                des sections vides. */}
+            {servicesDuPrestataire.length === 0 && sesDepenses.length === 0 && !peutModifier && (
+              <FicheVide />
+            )}
 
-              {peutModifier && (
-                <form
-                  onSubmit={ajouterPrestation}
-                  className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_8rem_8rem_auto]"
-                >
-                  <div>
-                    <label htmlFor="pr-s-libelle" className="sr-only">
-                      Intitulé de la prestation
-                    </label>
-                    <input
-                      id="pr-s-libelle"
-                      type="text"
-                      required
-                      placeholder="Intitulé de la prestation"
-                      className="app-field"
-                      value={prestation.libelle}
-                      onChange={(e) => setPrestation((p) => ({ ...p, libelle: e.target.value }))}
-                    />
+            {/* ── Éléments associés : les prestations ──
+                Vide, la section reste pour qui peut en ajouter : elle porte
+                le formulaire. Sinon elle disparaît. */}
+            {(servicesDuPrestataire.length > 0 || peutModifier) && (
+              <FicheSection
+                titre={
+                  servicesDuPrestataire.length > 0
+                    ? `Prestations (${servicesDuPrestataire.length})`
+                    : "Prestations"
+                }
+                icone={<Wrench className="h-4 w-4 t-info" aria-hidden="true" />}
+                sousTitre="Ce que ce prestataire sait faire, et à quel prix."
+              >
+                {servicesDuPrestataire.length > 0 && (
+                  <div className="app-list mb-4">
+                    {servicesDuPrestataire.map((service) => (
+                      <div key={service.id} className="app-list-row justify-between gap-3">
+                        <span className="min-w-0 flex-1">
+                          <span className="app-list-primary block">{service.libelle}</span>
+                          {service.note && (
+                            <span className="app-list-secondary block">{service.note}</span>
+                          )}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          {service.tarif !== null && (
+                            <span className="app-list-amount tabular-nums">
+                              {formatCurrency(service.tarif)}
+                              {service.unite ? ` / ${service.unite}` : ""}
+                            </span>
+                          )}
+                          {peutModifier && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteService(service.id)}
+                              className="app-btn-icon h-8 w-8"
+                              aria-label={`Retirer la prestation ${service.libelle}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                  <div>
-                    <label htmlFor="pr-s-tarif" className="sr-only">
-                      Tarif
-                    </label>
-                    <input
-                      id="pr-s-tarif"
-                      type="number"
-                      min={0}
-                      step="any"
-                      inputMode="decimal"
-                      placeholder="Tarif"
-                      className="app-field"
-                      value={prestation.tarif}
-                      onChange={(e) => setPrestation((p) => ({ ...p, tarif: e.target.value }))}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="pr-s-unite" className="sr-only">
-                      Unité
-                    </label>
-                    <input
-                      id="pr-s-unite"
-                      type="text"
-                      placeholder="Par…"
-                      className="app-field"
-                      value={prestation.unite}
-                      onChange={(e) => setPrestation((p) => ({ ...p, unite: e.target.value }))}
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={ajoutPrestation || !prestation.libelle.trim()}
-                    className="app-btn-secondary"
+                )}
+
+                {peutModifier && (
+                  <form
+                    onSubmit={ajouterPrestation}
+                    className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_8rem_8rem_auto]"
                   >
-                    <Plus className="h-4 w-4" />
-                    Ajouter
-                  </button>
-                </form>
-              )}
-            </FicheSection>
+                    <div>
+                      <label htmlFor="pr-s-libelle" className="sr-only">
+                        Intitulé de la prestation
+                      </label>
+                      <input
+                        id="pr-s-libelle"
+                        type="text"
+                        required
+                        placeholder="Intitulé de la prestation"
+                        className="app-field"
+                        value={prestation.libelle}
+                        onChange={(e) => setPrestation((p) => ({ ...p, libelle: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="pr-s-tarif" className="sr-only">
+                        Tarif
+                      </label>
+                      <input
+                        id="pr-s-tarif"
+                        type="number"
+                        min={0}
+                        step="any"
+                        inputMode="decimal"
+                        placeholder="Tarif"
+                        className="app-field"
+                        value={prestation.tarif}
+                        onChange={(e) => setPrestation((p) => ({ ...p, tarif: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="pr-s-unite" className="sr-only">
+                        Unité
+                      </label>
+                      <input
+                        id="pr-s-unite"
+                        type="text"
+                        placeholder="Par…"
+                        className="app-field"
+                        value={prestation.unite}
+                        onChange={(e) => setPrestation((p) => ({ ...p, unite: e.target.value }))}
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={ajoutPrestation || !prestation.libelle.trim()}
+                      className="app-btn-secondary"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Ajouter
+                    </button>
+                  </form>
+                )}
+              </FicheSection>
+            )}
 
-            {/* ── Historique : ce qu'il a coûté ── */}
-            <FicheSection
-              titre={`Dépenses (${sesDepenses.length})`}
-              icone={<Wallet className="h-4 w-4 t-success" aria-hidden="true" />}
-              sousTitre={
-                sesDepenses.length > 0
-                  ? `${formatCurrency(totalVerse)} versés au total.`
-                  : "Aucune dépense ne lui est rattachée. Choisissez-le dans le formulaire de dépense pour que ses montants remontent ici."
-              }
-            >
-              {sesDepenses.length > 0 && (
+            {/* ── Historique : ce qu'il a coûté (masqué si rien) ── */}
+            {sesDepenses.length > 0 && (
+              <FicheSection
+                titre={`Dépenses (${sesDepenses.length})`}
+                icone={<Wallet className="h-4 w-4 t-success" aria-hidden="true" />}
+                sousTitre={`${formatCurrency(totalVerse)} versés au total.`}
+              >
                 <div className="app-list">
                   {sesDepenses.map((d) => (
                     <div key={d.id} className="app-list-row justify-between gap-3">
@@ -938,8 +948,8 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
                     </div>
                   ))}
                 </div>
-              )}
-            </FicheSection>
+              </FicheSection>
+            )}
 
             {/* ── Autres informations ── */}
             <ChampsPersoLecture

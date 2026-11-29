@@ -1465,6 +1465,68 @@ td {
   .app-fiche-sous-titre {
     @apply mb-3 text-xs text-muted-foreground;
   }
+  .app-fiche-vide {
+    @apply py-2 text-center text-sm text-muted-foreground;
+  }
+
+  /* ── Le bilan d'argent d'une fiche (FicheBilan) ──
+     Le total en grand, une jauge de ce qui est réglé, une légende à
+     deux entrées. Pas de tuiles grises : le chiffre se lit sur le fond
+     de la fiche, la jauge suffit à le situer. */
+  .app-bilan {
+    @apply flex flex-col gap-3;
+  }
+  .app-bilan-tete {
+    @apply flex flex-wrap items-end justify-between gap-x-4 gap-y-2;
+  }
+  .app-bilan-libelle {
+    @apply text-xs font-medium text-muted-foreground;
+  }
+  .app-bilan-total {
+    @apply text-2xl font-bold leading-tight tabular-nums text-foreground;
+  }
+  .app-bilan-compteurs {
+    @apply flex flex-wrap gap-1.5;
+  }
+  .app-bilan-compteurs > li {
+    @apply rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground;
+  }
+  .app-bilan-jauge {
+    @apply h-2 w-full overflow-hidden rounded-full;
+    background-color: var(--color-danger-soft, var(--color-muted));
+  }
+  .app-bilan-jauge > span {
+    @apply block h-full rounded-full;
+    background-color: var(--color-success, var(--color-primary));
+  }
+  .app-bilan-legende {
+    @apply grid grid-cols-2 gap-3 text-sm;
+  }
+  .app-bilan-legende dt {
+    @apply flex items-center gap-1.5 text-xs text-muted-foreground;
+  }
+  .app-bilan-legende dd {
+    @apply mt-0.5 font-semibold tabular-nums;
+  }
+  .app-bilan-legende > div:last-child {
+    @apply text-right;
+  }
+  .app-bilan-legende > div:last-child dt {
+    @apply justify-end;
+  }
+  .app-bilan-point {
+    @apply inline-block h-2 w-2 shrink-0 rounded-full;
+    background-color: var(--color-border);
+  }
+  .app-bilan-point.est-regle {
+    background-color: var(--color-success, var(--color-primary));
+  }
+  .app-bilan-point.est-du {
+    background-color: var(--color-danger, #c0392b);
+  }
+  .app-bilan-precision {
+    @apply text-xs text-muted-foreground;
+  }
 
   /* ── En-tête de page ──
      Empilé sur mobile, sur une ligne dès 640px. Le bloc titre porte

@@ -289,6 +289,8 @@ export const VendeursView: React.FC<VendeursViewProps> = ({
     if (!activeSellerModal) return [];
     return expenses.filter((e) => e.vendeur.toLowerCase() === activeSellerModal.nom.toLowerCase());
   }, [activeSellerModal, expenses]);
+  // Ni vente ni dépense : la fiche le dit en une phrase, sans listes vides.
+  const aDesOperations = activeSellerSales.length > 0 || activeSellerExpenses.length > 0;
 
   const totalMarginGenerated = useMemo(() => {
     return activeSellerSales.reduce((acc, s) => acc + s.margeTotale, 0);
@@ -773,180 +775,201 @@ Il ne pourra plus ouvrir la boutique. Ses ventes, dépenses et remises restent e
             )}
           </div>
 
+          {/* Aucune vente ni dépense : une phrase, ni filtres ni listes
+              vides. Même règle que l'accueil : un bloc sans données ne
+              s'affiche pas. */}
+          {!aDesOperations && (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Aucune donnée disponible pour l&apos;instant.
+            </p>
+          )}
+
           {/* Filtres */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="app-seg" role="group" aria-label="Afficher">
-              {(
-                [
-                  {
-                    key: "all",
-                    label: "Tout",
-                    count: activeSellerSales.length + activeSellerExpenses.length,
-                  },
-                  { key: "ventes", label: "Ventes", count: activeSellerSales.length },
-                  { key: "depenses", label: "Dépenses", count: activeSellerExpenses.length },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setActiveTab(t.key)}
-                  aria-pressed={activeTab === t.key}
-                  className="app-seg-item"
-                >
-                  {t.label}
-                  <span className="app-seg-count">{t.count}</span>
-                </button>
-              ))}
+          {aDesOperations && (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="app-seg" role="group" aria-label="Afficher">
+                {(
+                  [
+                    {
+                      key: "all",
+                      label: "Tout",
+                      count: activeSellerSales.length + activeSellerExpenses.length,
+                    },
+                    { key: "ventes", label: "Ventes", count: activeSellerSales.length },
+                    { key: "depenses", label: "Dépenses", count: activeSellerExpenses.length },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => setActiveTab(t.key)}
+                    aria-pressed={activeTab === t.key}
+                    className="app-seg-item"
+                  >
+                    {t.label}
+                    <span className="app-seg-count">{t.count}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative sm:w-56">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Rechercher..."
+                  className="app-field-sm pl-9"
+                />
+              </div>
             </div>
+          )}
 
-            <div className="relative sm:w-56">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Rechercher..."
-                className="app-field-sm pl-9"
-              />
-            </div>
-          </div>
+          {/* Ventes — masquées dans « Tout » quand il n'y en a aucune */}
+          {aDesOperations &&
+            (activeTab === "ventes" || (activeTab === "all" && activeSellerSales.length > 0)) && (
+              <section className="space-y-2">
+                <h4 className="app-section-title">
+                  <DollarSign className="h-4 w-4" />
+                  Ventes
+                </h4>
 
-          {/* Ventes */}
-          {(activeTab === "all" || activeTab === "ventes") && (
-            <section className="space-y-2">
-              <h4 className="app-section-title">
-                <DollarSign className="h-4 w-4" />
-                Ventes
-              </h4>
-
-              <div className="app-card overflow-hidden">
-                <DataList
-                  allure="operation"
-                  sens="entree"
-                  emptyLabel="Aucune vente enregistrée pour ce vendeur."
-                  items={filteredSellerSales.map((s) => ({
-                    id: s.id,
-                    groupe: libelleDuJour(s.date),
-                    primary: getSaleLabel(s, products),
-                    meta: [
-                      quantiteEnMots(s.quantite, products.find((x) => x.id === s.productId)?.unite),
-                      formatCurrency(s.prixVenteUnit),
-                    ],
-                    amount: formatCurrency(s.totalVente),
-                    amountHint: <span className="t-success">+{formatCurrency(s.margeTotale)}</span>,
-                    detailTitle: getSaleLabel(s, products),
-                    detailSubtitle: `Vente n° ${s.numero}`,
-                    details: [
-                      { label: "Date", value: formatDateLocale(s.date, locale) },
-                      { label: "Quantité", value: `${s.quantite}` },
-                      { label: "Prix unitaire", value: formatCurrency(s.prixVenteUnit) },
-                      { label: "Total", value: formatCurrency(s.totalVente) },
-                      {
-                        label: "Marge",
-                        value: <span className="t-success">+{formatCurrency(s.margeTotale)}</span>,
-                      },
-                      { label: "Client", value: s.clientCredit || "", hideIfEmpty: true },
-                      {
-                        label: "Reste dû",
-                        value: s.soldeDu > 0 ? formatCurrency(s.soldeDu) : "",
-                        hideIfEmpty: true,
-                      },
-                    ],
-                    actions: (
-                      <>
-                        {/* Pas de « Modifier » ici : le bouton renvoyait la vente
+                <div className="app-card overflow-hidden">
+                  <DataList
+                    allure="operation"
+                    sens="entree"
+                    emptyLabel="Aucune vente enregistrée pour ce vendeur."
+                    items={filteredSellerSales.map((s) => ({
+                      id: s.id,
+                      groupe: libelleDuJour(s.date),
+                      primary: getSaleLabel(s, products),
+                      meta: [
+                        quantiteEnMots(
+                          s.quantite,
+                          products.find((x) => x.id === s.productId)?.unite,
+                        ),
+                        formatCurrency(s.prixVenteUnit),
+                      ],
+                      amount: formatCurrency(s.totalVente),
+                      amountHint: (
+                        <span className="t-success">+{formatCurrency(s.margeTotale)}</span>
+                      ),
+                      detailTitle: getSaleLabel(s, products),
+                      detailSubtitle: `Vente n° ${s.numero}`,
+                      details: [
+                        { label: "Date", value: formatDateLocale(s.date, locale) },
+                        { label: "Quantité", value: `${s.quantite}` },
+                        { label: "Prix unitaire", value: formatCurrency(s.prixVenteUnit) },
+                        { label: "Total", value: formatCurrency(s.totalVente) },
+                        {
+                          label: "Marge",
+                          value: (
+                            <span className="t-success">+{formatCurrency(s.margeTotale)}</span>
+                          ),
+                        },
+                        { label: "Client", value: s.clientCredit || "", hideIfEmpty: true },
+                        {
+                          label: "Reste dû",
+                          value: s.soldeDu > 0 ? formatCurrency(s.soldeDu) : "",
+                          hideIfEmpty: true,
+                        },
+                      ],
+                      actions: (
+                        <>
+                          {/* Pas de « Modifier » ici : le bouton renvoyait la vente
                             telle quelle à l'enregistrement, sans rien ouvrir.
                             Une vente se corrige depuis l'écran Ventes. */}
-                        {onDeleteSale && (
-                          <button
-                            onClick={async () => {
-                              if (
-                                await confirmer(
-                                  `Supprimer la vente ${s.numero} (${getSaleLabel(s, products)}) ?`,
-                                  { danger: true, libelle: "Supprimer" },
-                                )
-                              ) {
-                                onDeleteSale(s.id);
-                              }
-                            }}
-                            className="app-btn-danger sm:flex-none"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            Supprimer
-                          </button>
-                        )}
-                      </>
-                    ),
-                  }))}
-                />
-              </div>
-            </section>
-          )}
+                          {onDeleteSale && (
+                            <button
+                              onClick={async () => {
+                                if (
+                                  await confirmer(
+                                    `Supprimer la vente ${s.numero} (${getSaleLabel(s, products)}) ?`,
+                                    { danger: true, libelle: "Supprimer" },
+                                  )
+                                ) {
+                                  onDeleteSale(s.id);
+                                }
+                              }}
+                              className="app-btn-danger sm:flex-none"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              Supprimer
+                            </button>
+                          )}
+                        </>
+                      ),
+                    }))}
+                  />
+                </div>
+              </section>
+            )}
 
-          {/* Dépenses & retraits */}
-          {(activeTab === "all" || activeTab === "depenses") && (
-            <section className="space-y-2">
-              <h4 className="app-section-title">
-                <ArrowRightLeft className="h-4 w-4" />
-                Dépenses &amp; retraits
-              </h4>
+          {/* Dépenses & retraits — masquées dans « Tout » quand il n'y en a aucune */}
+          {aDesOperations &&
+            (activeTab === "depenses" ||
+              (activeTab === "all" && activeSellerExpenses.length > 0)) && (
+              <section className="space-y-2">
+                <h4 className="app-section-title">
+                  <ArrowRightLeft className="h-4 w-4" />
+                  Dépenses &amp; retraits
+                </h4>
 
-              <div className="app-card overflow-hidden">
-                <DataList
-                  allure="operation"
-                  sens="sortie"
-                  emptyLabel="Aucune dépense enregistrée pour ce vendeur."
-                  items={filteredSellerExpenses.map((e) => ({
-                    id: e.id,
-                    groupe: libelleDuJour(e.date),
-                    primary: e.type,
-                    meta: [e.note || null],
-                    amount: `- ${formatCurrency(e.montant)}`,
-                    detailTitle: e.type,
-                    detailSubtitle: `Dépense n° ${e.numero}`,
-                    details: [
-                      { label: "Date", value: formatDateLocale(e.date, locale) },
-                      { label: "Type", value: e.type },
-                      { label: "Montant", value: formatCurrency(e.montant) },
-                      { label: "Note", value: e.note || "", hideIfEmpty: true },
-                    ],
-                    actions: (
-                      <>
-                        {onEditExpense && (
-                          <button
-                            onClick={() => onEditExpense(e)}
-                            className="app-btn-secondary sm:flex-none"
-                          >
-                            <Edit3 className="h-4 w-4" />
-                            Modifier
-                          </button>
-                        )}
-                        {onDeleteExpense && (
-                          <button
-                            onClick={async () => {
-                              if (
-                                await confirmer(`Supprimer la dépense ${e.numero} ?`, {
-                                  danger: true,
-                                  libelle: "Supprimer",
-                                })
-                              ) {
-                                onDeleteExpense(e.id);
-                              }
-                            }}
-                            className="app-btn-danger sm:flex-none"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            Supprimer
-                          </button>
-                        )}
-                      </>
-                    ),
-                  }))}
-                />
-              </div>
-            </section>
-          )}
+                <div className="app-card overflow-hidden">
+                  <DataList
+                    allure="operation"
+                    sens="sortie"
+                    emptyLabel="Aucune dépense enregistrée pour ce vendeur."
+                    items={filteredSellerExpenses.map((e) => ({
+                      id: e.id,
+                      groupe: libelleDuJour(e.date),
+                      primary: e.type,
+                      meta: [e.note || null],
+                      amount: `- ${formatCurrency(e.montant)}`,
+                      detailTitle: e.type,
+                      detailSubtitle: `Dépense n° ${e.numero}`,
+                      details: [
+                        { label: "Date", value: formatDateLocale(e.date, locale) },
+                        { label: "Type", value: e.type },
+                        { label: "Montant", value: formatCurrency(e.montant) },
+                        { label: "Note", value: e.note || "", hideIfEmpty: true },
+                      ],
+                      actions: (
+                        <>
+                          {onEditExpense && (
+                            <button
+                              onClick={() => onEditExpense(e)}
+                              className="app-btn-secondary sm:flex-none"
+                            >
+                              <Edit3 className="h-4 w-4" />
+                              Modifier
+                            </button>
+                          )}
+                          {onDeleteExpense && (
+                            <button
+                              onClick={async () => {
+                                if (
+                                  await confirmer(`Supprimer la dépense ${e.numero} ?`, {
+                                    danger: true,
+                                    libelle: "Supprimer",
+                                  })
+                                ) {
+                                  onDeleteExpense(e.id);
+                                }
+                              }}
+                              className="app-btn-danger sm:flex-none"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              Supprimer
+                            </button>
+                          )}
+                        </>
+                      ),
+                    }))}
+                  />
+                </div>
+              </section>
+            )}
         </Modal>
       )}
 
