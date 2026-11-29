@@ -53,9 +53,24 @@
     grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
     align-items: start;
   }
+  /* La commerçante et sa bulle prennent plus de place que des tuiles :
+     l'activité cède un peu de largeur. L'activité reste en haut de sa
+     rangée, la scène se pose en bas : quand l'une est plus haute que
+     l'autre, aucun vide ne s'ouvre au-dessus de l'activité. */
+  .acc-bas:has(> .acc-pensee) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  .acc-bas > .acc-pensee {
+    align-self: end;
+  }
   .acc-haut.seul,
   .acc-bas.seul {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Seule sur sa rangée, la scène ne s'étire pas sur toute la largeur. */
+  .acc-bas.seul > .acc-pensee {
+    max-width: 720px;
+    margin-inline: auto;
   }
 }
 

@@ -44,7 +44,13 @@ import { CarteAFaire, type AlerteAFaire } from "./accueil/CarteAFaire";
 import { FilActivite, type ActiviteAffichee } from "./accueil/FilActivite";
 import { versActivite } from "./accueil/journalAccueil";
 import { RaccourcisAccueil, type Raccourci } from "./accueil/RaccourcisAccueil";
-import { argentAEteBouge, bilanAMontrer, resteAEncaisser, vendeurEnTete } from "./accueil/regles";
+import {
+  argentAEteBouge,
+  bilanAMontrer,
+  resteAEncaisser,
+  vendeurEnTete,
+  moisPrecedentCourt,
+} from "./accueil/regles";
 import type { ActiveTab } from "../../types";
 import { lireJournal } from "./lib/journal";
 import { agendaDuMois } from "./lib/agenda";
@@ -711,7 +717,7 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
       valeur: visible ? montant(benefice) : montantMasque(),
       detail:
         visible && ecart !== null
-          ? `bénéfice · ${ecart > 0 ? "+" : ecart < 0 ? "−" : ""}${Math.abs(ecart)} % vs mois dernier`
+          ? `bénéfice : ${ecart > 0 ? "+" : ecart < 0 ? "−" : ""}${Math.abs(ecart)} % vs ${moisPrecedentCourt(aujourdhui)}`
           : "bénéfice du mois",
       ton:
         visible && ecart !== null
