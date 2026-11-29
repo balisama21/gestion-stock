@@ -5,7 +5,13 @@ import { CarteAFaire } from "./CarteAFaire";
 import { CarteMaJournee } from "./CarteMaJournee";
 import { FilActivite, type ActiviteAffichee } from "./FilActivite";
 import { RaccourcisAccueil } from "./RaccourcisAccueil";
-import { argentAEteBouge, bilanAMontrer, resteAEncaisser, vendeurEnTete } from "./regles";
+import {
+  argentAEteBouge,
+  bilanAMontrer,
+  moisPrecedentCourt,
+  resteAEncaisser,
+  vendeurEnTete,
+} from "./regles";
 import { dateDuJour } from "../../../lib/dates";
 
 /**
@@ -295,5 +301,40 @@ describe("le fil d'activité", () => {
     fireEvent.click(screen.getByRole("button", { name: "Équipe" }));
     expect(screen.queryByText("Vente · savon")).toBeNull();
     expect(screen.getByText("Achat · huile")).toBeTruthy();
+  });
+});
+
+describe("la bulle de pensée « Aller plus loin »", () => {
+  const carte = (cle: string, titre: string, onOuvrir = vi.fn()) => ({
+    cle,
+    icone: <svg />,
+    titre,
+    valeur: "1",
+    detail: "détail",
+    onOuvrir,
+  });
+
+  it("pose la commerçante et ses cartes dans la bulle, chacune vers sa page", () => {
+    const ouvrirStock = vi.fn();
+    const { container } = render(
+      <RaccourcisAccueil
+        raccourcis={[
+          carte("bilan", "Bilan du mois"),
+          carte("stock", "Stock", ouvrirStock),
+          carte("top", "Plus vendu"),
+          carte("equipe", "Équipe"),
+        ]}
+      />,
+    );
+    expect(container.querySelector(".acc-pensee-femme")).not.toBeNull();
+    expect(container.querySelector(".acc-pensee-bulle")).not.toBeNull();
+    expect(container.querySelectorAll(".acc-pensee-carte")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: /Stock/ }));
+    expect(ouvrirStock).toHaveBeenCalledOnce();
+  });
+
+  it("dit le mois précédent en abrégé", () => {
+    expect(moisPrecedentCourt("2026-11-29")).toBe("oct.");
+    expect(moisPrecedentCourt("2026-01-05")).toBe("déc.");
   });
 });

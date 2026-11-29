@@ -1,0 +1,205 @@
+/*
+ * ALLER PLUS LOIN : LA COMMERÇANTE ET SA BULLE DE PENSÉE
+ *
+ * Toute la composition est mesurée sur la maquette, large de 945 points
+ * et haute de 843 : la section garde ce rapport, et chaque position,
+ * taille ou police s'exprime en `cqw` (1 cqw = 9,45 points de la
+ * maquette). La scène se met ainsi à l'échelle d'un bloc, sans jamais
+ * se déformer ni changer de hauteur relative.
+ */
+
+.acc-pensee {
+  container: pensee / inline-size;
+  position: relative;
+  aspect-ratio: 945 / 843;
+  width: 100%;
+}
+
+/* Sur téléphone, la table part du bord de l'écran, comme sur la maquette. */
+@container accueil (max-width: 859px) {
+  .acc-pensee {
+    width: calc(100% + 8px);
+    margin-inline: -4px;
+    /* « Un peu de vert » suit de près le bas de la table, comme sur la
+       maquette (12,5 points à cette largeur) : la marge de la section
+       suivante est en partie reprise ici. */
+    margin-bottom: calc(2.7cqw - 38px);
+  }
+}
+
+.acc-pensee-titre {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── La bulle ── */
+
+.acc-pensee-bulle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pensee-halo {
+  fill: #c9e8bd;
+  opacity: 0.95;
+}
+.pensee-trait {
+  fill: none;
+  stroke: #b9e0aa;
+  stroke-width: 7;
+}
+.pensee-fond {
+  fill: #fff;
+}
+
+/* ── La commerçante, accoudée en bas à gauche ── */
+
+.acc-pensee-femme {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 59.26cqw;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ── Les quatre cartes, en grille 2 × 2 dans la bulle ── */
+
+.acc-pensee-cartes {
+  position: absolute;
+  left: 37.25cqw;
+  top: 8.9cqw;
+  width: 54.81cqw;
+  display: grid;
+  grid-template-columns: 27.51cqw 25.71cqw;
+  /* Des rangées de hauteur FIXE : un texte plus long ne les allonge pas,
+     et les cartes ne sortent jamais de la bulle. Chacune garde la place
+     d'un détail sur deux lignes ; la grille finit au même niveau que sur
+     la maquette. */
+  grid-template-rows: 16.2cqw 16.2cqw;
+  column-gap: 1.59cqw;
+  row-gap: 1.27cqw;
+}
+
+.acc-page .acc-pensee-carte {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 1.5cqw 1.8cqw 0.9cqw 2.3cqw;
+  border: 0;
+  border-radius: 2.4cqw;
+  background: #fff;
+  box-shadow:
+    0 1cqw 2.2cqw -0.9cqw rgba(48, 122, 52, 0.28),
+    0 0.15cqw 0.7cqw rgba(30, 60, 35, 0.07);
+  text-align: left;
+  color: #000;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.acc-page .acc-pensee-carte:hover {
+  transform: translateY(-0.3cqw);
+  box-shadow:
+    0 1.4cqw 2.6cqw -0.9cqw rgba(48, 122, 52, 0.34),
+    0 0.15cqw 0.7cqw rgba(30, 60, 35, 0.08);
+}
+
+/* Rien ne se tasse : si la carte manque de place, c'est sa marge du bas
+   qui cède, jamais une ligne de texte. */
+.acc-pensee-tete,
+.acc-pensee-valeur,
+.acc-pensee-detail {
+  flex-shrink: 0;
+}
+
+.acc-pensee-tete {
+  display: flex;
+  align-items: center;
+  gap: 1.05cqw;
+  min-width: 0;
+  font-size: max(2.5cqw, 8.8px);
+  font-weight: 500;
+  line-height: 1.2;
+  color: #1b1d1c;
+}
+.acc-pensee-icone {
+  display: inline-flex;
+  flex: none;
+  color: #159d22;
+}
+.acc-pensee-icone svg {
+  width: max(2.8cqw, 10px);
+  height: max(2.8cqw, 10px);
+  stroke-width: 2.1;
+}
+.acc-pensee-nom {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.acc-pensee-chevron {
+  flex: none;
+  width: max(2.35cqw, 9px);
+  height: max(2.35cqw, 9px);
+  margin-left: auto;
+  color: #11141c;
+  stroke-width: 2.4;
+}
+
+.acc-pensee-valeur {
+  margin-top: 0.9cqw;
+  overflow: hidden;
+  font-size: max(3.35cqw, 12.5px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #000;
+}
+
+.acc-pensee-detail {
+  margin-top: 0.55cqw;
+  font-size: max(2.1cqw, 8.5px);
+  line-height: 1.3;
+  color: #1f2321;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.acc-pensee-detail.acc-baisse {
+  color: #d8110a;
+}
+.acc-pensee-detail.acc-hausse {
+  color: #159d22;
+}
+
+/* Petit téléphone : les polices ont atteint leur taille minimale et ne
+   rapetissent plus avec la scène ; les marges intérieures se resserrent
+   pour que le détail garde de l'air sous lui. */
+@container pensee (max-width: 400px) {
+  .acc-page .acc-pensee-carte {
+    padding-top: 1.15cqw;
+  }
+  .acc-pensee-valeur {
+    margin-top: 0.5cqw;
+  }
+  .acc-pensee-detail {
+    margin-top: 0.35cqw;
+    line-height: 1.2;
+  }
+}

@@ -45,3 +45,24 @@ export function argentAEteBouge(sources: {
 }): boolean {
   return sources.ventes + sources.achats + sources.depenses + sources.reglements > 0;
 }
+
+const MOIS_COURTS = [
+  "janv.",
+  "févr.",
+  "mars",
+  "avr.",
+  "mai",
+  "juin",
+  "juil.",
+  "août",
+  "sept.",
+  "oct.",
+  "nov.",
+  "déc.",
+];
+
+/** Le mois précédent, en abrégé : « oct. » pour un jour de novembre. */
+export function moisPrecedentCourt(jour: string): string {
+  const mois = Number(jour.slice(5, 7)) - 1;
+  return MOIS_COURTS[(mois + 11) % 12];
+}
