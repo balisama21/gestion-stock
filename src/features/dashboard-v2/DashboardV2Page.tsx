@@ -1,45 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./dashboard.css";
 import "./tantana.css";
-import { useDashboardPeriod, decalerJours, nombreDeJours } from "./hooks/useDashboardPeriod";
+import { construirePeriode } from "./hooks/useDashboardPeriod";
 import { useDashboardPermissions } from "./hooks/useDashboardPermissions";
 import { useDashboardData } from "./hooks/useDashboardData";
-import { dateLocale, montant, nombre, pluriel, pourcent, montantMasque } from "./lib/format";
-import { MenuOption, MenuPill } from "./components/Pill";
+import { montant, nombre, pluriel, pourcent, montantMasque } from "./lib/format";
 import { Card, CardHeader } from "./components/Card";
 import { EtatErreur } from "./components/States";
-import { Chip } from "./components/Chip";
-import { Section, type Scene } from "./components/Tn";
 import { SectionOperations } from "./operations/SectionOperations";
 import { InspirationDuMoment } from "./components/InspirationDuMoment";
-import { HeroTableauDeBord, type PointVentes } from "./components/HeroTableauDeBord";
-import { CarteTresorerie } from "./cards/CarteTresorerie";
-import { CarteArgentMinis } from "./cards/CarteArgentMinis";
-import { CarteMouvementsArgent } from "./cards/CarteMouvementsArgent";
+import { HeroTableauDeBord } from "./components/HeroTableauDeBord";
 import { CarteAgenda } from "./cards/CarteAgenda";
-import { CarteStock } from "./cards/CarteStock";
-import { CarteStockChiffres } from "./cards/CarteStockChiffres";
 import { CarteTaches } from "./cards/CarteTaches";
-import { CarteVendeurs } from "./cards/CarteVendeurs";
 import { CarteCommandes, type EtapeCommande } from "./cards/CarteCommandes";
-import { CarteFilVentes } from "./cards/CarteFilVentes";
-import { CarteResultat } from "./cards/CarteResultat";
-import { CartePaiements } from "./cards/CartePaiements";
-import { CarteClients } from "./cards/CarteClients";
-import { CarteMouvements } from "./cards/CarteMouvements";
-import { CarteMouvementsStock } from "./cards/CarteMouvementsStock";
-import { CarteTopProduits } from "./cards/CarteTopProduits";
 import { CarteLivraisons } from "./cards/CarteLivraisons";
-import { CarteFournisseurs } from "./cards/CarteFournisseurs";
 import {
-  SectionPartenaires,
   type FicheFournisseur,
   type FichePrestataire,
   type ReglementFournisseur,
 } from "./cards/SectionPartenaires";
 import { PanneauDetail, type VueDetail } from "./components/PanneauDetail";
 import { Trend } from "./components/Trend";
-import { allerALaCarte } from "./lib/defilement";
 import {
   chiffresClients,
   chiffresCommandes,
@@ -55,67 +36,23 @@ import {
   type SourcesChiffres,
 } from "./lib/chiffres";
 import { FILTRE_CREATION, useViserLigne } from "../../lib/cibleRecherche";
+import { retouchesDeCreation } from "../../lib/activite";
+import { Box, ChartColumn, Trophy, Users } from "lucide-react";
+import { AccueilEssentiel } from "./accueil/AccueilEssentiel";
+import { CarteMaJournee } from "./accueil/CarteMaJournee";
+import { CarteAFaire, type AlerteAFaire } from "./accueil/CarteAFaire";
+import { FilActivite, type ActiviteAffichee } from "./accueil/FilActivite";
+import { versActivite } from "./accueil/journalAccueil";
+import { RaccourcisAccueil, type Raccourci } from "./accueil/RaccourcisAccueil";
 import type { ActiveTab } from "../../types";
 import { lireJournal } from "./lib/journal";
 import { agendaDuMois } from "./lib/agenda";
 import { VUE_PAR_CLE } from "./roles";
 import { CARTE_PAR_CLE, type CleCarte, type CleTuile } from "./registry";
-import {
-  banniereArgent,
-  banniereFournisseurs,
-  banniereStock,
-  banniereVentes,
-} from "./assets/images";
 import { dateDuJour } from "../../lib/dates";
 import { useAuth } from "../../hooks/useAuth";
 import { REGLAGES_PAR_DEFAUT, type ReglagesAlertesStock } from "../../lib/prealerteStock";
 import { Icone } from "../../components/shared/Icone";
-import { vignettesParProduit } from "../../components/shared/VignetteProduit";
-import { chiffreAffairesParJour } from "../../lib/ventes";
-
-/**
- * Les bannières des sections : des objets entiers, détourés, posés sur la
- * page avec leur ombre au sol, comme l'illustration des opérations — aucun
- * bord de photo ne se voit. Là où la photo coupait un sujet, un élément
- * dessiné ou complété le porte : socle vert (ventes), table et pile de
- * pièces (argent), îlot de route (fournisseurs). L'argent alterne deux
- * scènes en fondu. Photos fournies par la boutique (ventes, stock,
- * l'homme à sa table) ou Unsplash libres de droits (la femme aux billets,
- * fournisseurs).
- */
-const SCENE_VENTES: Scene = {
-  src: "/illustrations/ventes.webp",
-  alt: "Une vendeuse souriante encaisse un client au comptoir, posés sur un socle vert.",
-  largeur: 1200,
-  hauteur: 827,
-};
-/** La femme d'abord, à l'ouverture ; l'homme à sa table prend le relais. */
-const SCENES_ARGENT: Scene[] = [
-  {
-    src: "/illustrations/argent-femme.webp",
-    alt: "Une femme souriante tient une liasse de billets derrière une pile de grandes pièces d'euro.",
-    largeur: 716,
-    hauteur: 1419,
-  },
-  {
-    src: "/illustrations/argent.webp",
-    alt: "Un homme compte des billets en euros à sa table, à côté d'une plante grasse en pot.",
-    largeur: 1600,
-    hauteur: 687,
-  },
-];
-const SCENE_STOCK: Scene = {
-  src: "/illustrations/stock.webp",
-  alt: "Des étagères garnies de produits et une palette de cartons.",
-  largeur: 743,
-  hauteur: 749,
-};
-const SCENE_FOURNISSEURS: Scene = {
-  src: "/illustrations/fournisseurs.webp",
-  alt: "Un camion de livraison sur un îlot de route bordée d'arbres.",
-  largeur: 1400,
-  hauteur: 794,
-};
 
 /** Le nom de chaque feuille des opérations, dans ses onglets sur téléphone. */
 const NOM_OPERATION: Record<string, string> = {
@@ -284,7 +221,15 @@ export interface DashboardV2PageProps {
   reglagesAlertes?: ReglagesAlertesStock;
   /** Faux quand la personne n'a pas le droit d'enregistrer une vente. */
   peutVendre?: boolean;
+  /**
+   * Les membres de la boutique, pour dire qui a fait chaque geste du fil
+   * d'activité. Absents, le fil reste juste sans nom.
+   */
+  membres?: { user_id: string; full_name?: string | null; email?: string | null }[];
 }
+
+/** Une seule liste vide, pour ne pas relancer les calculs à chaque rendu. */
+const AUCUN_MEMBRE: NonNullable<DashboardV2PageProps["membres"]> = [];
 
 export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
   storeId,
@@ -318,6 +263,7 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
   onTelechargerLaListe,
   reglagesAlertes = REGLAGES_PAR_DEFAUT,
   peutVendre = true,
+  membres = AUCUN_MEMBRE,
 }) => {
   /**
    * Le prénom, pour dire bonjour à quelqu'un plutôt qu'à un écran.
@@ -328,7 +274,7 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
    * l'inscription — garde un accueil qui fonctionne, sans virgule
    * orpheline. Même lecture que dans l'ancien tableau de bord.
    */
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const prenom = (profile?.full_name ?? "").trim().split(/\s+/)[0] || "";
 
   const aujourdhui = dateDuJour();
@@ -340,8 +286,18 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
    */
   const [jourPhotos, setJourPhotos] = useState<Date | null>(null);
   useEffect(() => setJourPhotos(new Date()), []);
-  const { periode, choisir, choisirIntervalle, apercus, intervalleLibre } =
-    useDashboardPeriod(aujourdhui);
+  /**
+   * LE MOIS EN COURS, TOUJOURS.
+   *
+   * L'Accueil n'a plus de sélecteur de période : le bilan sur la période
+   * de son choix vit dans la page Bilan, les entrées et sorties d'argent
+   * dans l'Historique. Les tuiles et les panneaux de détail parlent donc
+   * tous du mois en cours, comparé au même moment du mois précédent.
+   */
+  const periode = useMemo(
+    () => construirePeriode("month", { debut: aujourdhui, fin: aujourdhui }, aujourdhui),
+    [aujourdhui],
+  );
   const droits = useDashboardPermissions();
 
   // Les deux lectures que l'application ne fait pas encore, et
@@ -415,6 +371,23 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
     };
   }, [toutes, periode, aujourdhui, supplierPayments, reglagesAlertes]);
 
+  /** Qui a fait le geste : « Vous », un prénom, ou rien. */
+  const moiId = user?.id ?? null;
+  const activites = useMemo<ActiviteAffichee[]>(() => {
+    const nomDe = (id: string | null): string | null => {
+      if (!id) return null;
+      if (id === moiId) return "Vous";
+      const m = membres.find((x) => x.user_id === id);
+      return m ? m.full_name?.trim() || m.email || null : null;
+    };
+    // Une création et la retouche qui la suit ne font qu'un geste.
+    const aTaire = retouchesDeCreation(donnees.journal);
+    return donnees.journal
+      .filter((l) => !aTaire.has(l.id))
+      .map((l) => versActivite(l, nomDe))
+      .filter((a): a is ActiviteAffichee => a !== null);
+  }, [donnees.journal, membres, moiId]);
+
   /** Tout le journal, dit en francais. */
   const lignesJournal = useMemo(() => lireJournal(donnees.journal), [donnees.journal]);
 
@@ -474,15 +447,6 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
     onRafraichir?.();
   }, [donnees, onRafraichir]);
 
-  // Les deux champs de l'intervalle libre, tant qu'ils ne sont pas validés.
-  const [du, setDu] = useState(intervalleLibre.debut);
-  const [au, setAu] = useState(intervalleLibre.fin);
-  const [erreurDates, setErreurDates] = useState(false);
-  useEffect(() => {
-    setDu(intervalleLibre.debut);
-    setAu(intervalleLibre.fin);
-  }, [intervalleLibre.debut, intervalleLibre.fin]);
-
   const [panneau, setPanneau] = useState<VueDetail | null>(null);
 
   /**
@@ -520,147 +484,7 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
    * La navigation remplace le panneau de détail tant qu'il n'est pas
    * construit — chaque lien conduit déjà quelque part.
    */
-  /**
-   * La portée du module Ventes, qui renomme deux cartes.
-   *
-   * Une personne en portée « mes données » ne reçoit que ses propres
-   * lignes : lui écrire « Ventes du mois » lui ferait croire qu'elle
-   * lit le chiffre de la boutique. « Mes ventes » dit ce qu'elle lit.
-   */
-  const portee = droits.portee("ventes");
-  const aSoi = portee === "own";
   const voit = (cle: CleCarte) => droits.cartes.includes(cle);
-
-  /** Les photos de produits, par identifiant, pour l'étagère de stock. */
-  const vignettes = useMemo(() => vignettesParProduit(productImages), [productImages]);
-
-  /**
-   * L'aperçu des ventes : un point par jour de la période, et au moins
-   * sept — une période d'un jour ne ferait pas une courbe. Au-delà de
-   * soixante-deux jours, on garde les derniers.
-   */
-  const pointsVentes = useMemo<PointVentes[]>(() => {
-    const { fin } = periode.intervalle;
-    const n = nombreDeJours(periode.intervalle);
-    const debut =
-      n < 7 ? decalerJours(fin, -6) : n > 62 ? decalerJours(fin, -61) : periode.intervalle.debut;
-    const parJour = chiffreAffairesParJour(
-      ventesChiffrees.filter((v) => v.date >= debut && v.date <= fin),
-      avoirs.filter((a) => a.date >= debut && a.date <= fin),
-    );
-    const points: PointVentes[] = [];
-    for (let j = debut; j <= fin; j = decalerJours(j, 1)) {
-      points.push({
-        jour: j,
-        libelle: dateLocale(j).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }),
-        montant: parJour.get(j) ?? 0,
-      });
-    }
-    return points;
-  }, [ventesChiffrees, avoirs, periode.intervalle]);
-  const sousTitreVentes = `Évolution de vos ventes ${
-    nombreDeJours(periode.intervalle) < 7 ? "sur les 7 derniers jours" : periode.phrase
-  }`;
-
-  /** Le choix de période, posé dans l'aperçu des ventes et dans le stock. */
-  const selecteurPeriode = (
-    <MenuPill
-      icon={<Icone nom="calendar" />}
-      value={periode.nom}
-      ariaLabel={`Période : ${periode.nom}, ${periode.libelle}`}
-    >
-      {(fermer) => (
-        <>
-          {apercus.map((a) => (
-            <MenuOption
-              key={a.cle}
-              checked={periode.cle === a.cle}
-              hint={a.libelle}
-              onClick={() => {
-                choisir(a.cle);
-                fermer();
-              }}
-            >
-              {a.nom}
-            </MenuOption>
-          ))}
-          <form
-            className="custom"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!du || !au || du > au) {
-                setErreurDates(true);
-                return;
-              }
-              setErreurDates(false);
-              choisirIntervalle(du, au);
-              fermer();
-            }}
-          >
-            <label>
-              Du
-              <input
-                type="date"
-                value={du}
-                max={aujourdhui}
-                onChange={(e) => setDu(e.target.value)}
-              />
-            </label>
-            <label>
-              Au
-              <input
-                type="date"
-                value={au}
-                max={aujourdhui}
-                onChange={(e) => setAu(e.target.value)}
-              />
-            </label>
-            {erreurDates && <p className="err">La date de début doit être avant la date de fin.</p>}
-            <button className="btn pri" type="submit">
-              Appliquer la période
-            </button>
-          </form>
-        </>
-      )}
-    </MenuPill>
-  );
-
-  /** Ce qui est urgent, en puces sous le bonjour. Rien quand tout va bien. */
-  const puces =
-    chiffres.attention.total === 0 ? null : (
-      <>
-        {chiffres.attention.tachesEnRetard > 0 && (
-          <Chip
-            nombre={chiffres.attention.tachesEnRetard}
-            singulier="tâche en retard"
-            pluriel="tâches en retard"
-            ton="crit"
-            cible="carte-taches"
-            onAller={allerALaCarte}
-          />
-        )}
-        {chiffres.attention.produitsARecommander > 0 && (
-          <Chip
-            nombre={chiffres.attention.produitsARecommander}
-            singulier="produit à recommander"
-            pluriel="produits à recommander"
-            ton="warn"
-            cible="carte-stock"
-            onAller={allerALaCarte}
-          />
-        )}
-        {chiffres.attention.devisSansReponse > 0 && (
-          <Chip
-            nombre={chiffres.attention.devisSansReponse}
-            singulier="devis sans réponse"
-            pluriel="devis sans réponse"
-            ton="info"
-            cible="carte-taches"
-            onAller={allerALaCarte}
-          />
-        )}
-      </>
-    );
 
   const aller = onNavigateTab;
   const vers = (onglet: string) => (aller ? () => aller(onglet) : undefined);
@@ -709,34 +533,6 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
   /* ── Les sections ── */
 
   const operations = (["agenda", "taches", "commandes", "livraisons"] as CleCarte[]).filter(voit);
-  const ventesCartes = (["fil", "clients", "top", "vendeurs"] as CleCarte[]).filter(voit);
-  const argent = {
-    tresorerie: voit("tresorerie"),
-    sorties: voit("sorties"),
-    resultat: voit("resultat"),
-    paiements: voit("paiements"),
-    fournisseurs: voit("fournisseurs"),
-  };
-  const stockCartes = {
-    stock: voit("stock"),
-    ruptures: voit("ruptures"),
-    mouvements: voit("mouvements"),
-  };
-  const avecStock = Object.values(stockCartes).some(Boolean);
-  const partenaires = {
-    fournisseurs: voit("annuaireFournisseurs"),
-    prestataires: voit("annuairePrestataires"),
-    aPayer: voit("fournisseurs"),
-  };
-  const avecPartenaires = partenaires.fournisseurs || partenaires.prestataires;
-  /**
-   * « Fournisseurs à payer » n'apparaît qu'une fois : dans la section
-   * Fournisseurs quand elle est là (« Achats à régler », « Prochains
-   * paiements »), sinon dans l'argent.
-   */
-  if (avecPartenaires && partenaires.aPayer) argent.fournisseurs = false;
-  const avecArgent = Object.values(argent).some(Boolean);
-
   const carteOperation: Record<string, React.ReactNode> = {
     agenda: (
       <CarteAgenda
@@ -771,52 +567,167 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
     ),
   };
 
-  const carteVente: Record<string, React.ReactNode> = {
-    fil: (
-      <CarteFilVentes
-        ventes={sales}
-        produits={products}
-        images={productImages}
-        clients={clients}
-        montantsVisibles={droits.champVisible("ventes", "montant")}
-        titre={aSoi ? "Mes ventes" : "Fil des ventes"}
-        onToutVoir={vers("ventes")}
-      />
-    ),
-    clients: (
-      <CarteClients
-        clients={chiffres.clients}
-        visible={droits.champVisible("clients", "montant")}
-        onRelancer={(client) => setPanneau({ cle: "client", client })}
-        onTousARelancer={() => setPanneau({ cle: "relancer" })}
-        onTous={vers("clients")}
-      />
-    ),
-    top: (
-      <CarteTopProduits
-        top={chiffres.top}
-        totalPeriode={chiffres.ventes.total}
-        periode={periode}
-        visible={droits.champVisible("ventes", "montant")}
-        onToutes={vers("ventes")}
-      />
-    ),
-    vendeurs: (
-      <CarteVendeurs
-        vendeurs={sellers}
-        montantsVisibles={droits.champVisible("vendeurs", "montant")}
-        onGerer={vers("vendeurs")}
-      />
-    ),
-  };
+  /* ── Le milieu de l'Accueil ── */
 
-  const grille = (cles: CleCarte[], rendu: Record<string, React.ReactNode>) => (
-    <div className="g2">
-      {cles.map((c) => (
-        <React.Fragment key={c}>{rendu[c]}</React.Fragment>
-      ))}
-    </div>
+  const montantsVentes = droits.champVisible("ventes", "montant");
+
+  /** Ma journée : ce qui est vendu et encaissé aujourd'hui. */
+  const avecJournee = droits.tuileVisible("ventes") || droits.tuileVisible("entrees");
+  const resteDuDuJour = sales
+    .filter((v) => v.date === aujourdhui)
+    .reduce((acc, v) => acc + Math.max(0, v.soldeDu), 0);
+
+  /**
+   * À faire maintenant : seulement ce qui a un nombre ET un geste, et
+   * que la personne a le droit de voir. Le plus urgent passe devant.
+   */
+  const alertes: AlerteAFaire[] = [];
+  const enRetard = chiffres.clients.aRelancer.filter((c) => c.depuis > 30);
+  if (voit("clients") && enRetard.length > 0) {
+    const du = enRetard.reduce((acc, c) => acc + c.du, 0);
+    alertes.push({
+      cle: "retard",
+      ton: "danger",
+      titre: `${pluriel(enRetard.length, "client")} en retard${
+        droits.champVisible("clients", "montant") ? ` · ${montant(du)}` : ""
+      }`,
+      detail: "plus de 30 jours",
+      action: "Relancer",
+      onAction: () => setPanneau({ cle: "relancer" }),
+    });
+  }
+  if (voit("ruptures") && chiffres.stock.enRupture.length > 0) {
+    alertes.push({
+      cle: "rupture",
+      ton: "danger",
+      titre: `${pluriel(chiffres.stock.enRupture.length, "produit")} en rupture`,
+      action: "Voir",
+      onAction: () => setPanneau({ cle: "ruptures" }),
+    });
+  }
+  if (voit("stock") && chiffres.stock.aRecommander.length > 0) {
+    const sousLeSeuil = chiffres.stock.sousLeSeuil.length;
+    alertes.push({
+      cle: "recommander",
+      ton: "attention",
+      titre: `${pluriel(chiffres.stock.aRecommander.length, "produit")} à recommander`,
+      detail: sousLeSeuil > 0 ? `dont ${nombre(sousLeSeuil)} sous le seuil` : undefined,
+      action: "Commander",
+      onAction: () => setPanneau({ cle: "recommander" }),
+    });
+  }
+  if (voit("fournisseurs") && chiffres.fournisseurs.echeancesDepassees > 0) {
+    alertes.push({
+      cle: "fournisseurs",
+      ton: "danger",
+      titre: `${pluriel(chiffres.fournisseurs.echeancesDepassees, "échéance fournisseur", "échéances fournisseur")} dépassée${
+        chiffres.fournisseurs.echeancesDepassees > 1 ? "s" : ""
+      }`,
+      detail: droits.champVisible("achats", "prix_achat")
+        ? `${montant(chiffres.fournisseurs.totalDu)} dus aux fournisseurs`
+        : undefined,
+      action: "Régler",
+      onAction: () => setPanneau({ cle: "fournisseurs" }),
+    });
+  }
+  if (voit("taches") && chiffres.attention.tachesEnRetard > 0) {
+    alertes.push({
+      cle: "taches",
+      ton: "danger",
+      titre: `${pluriel(chiffres.attention.tachesEnRetard, "tâche")} en retard`,
+      action: "Voir",
+      onAction: () => aller?.("taches"),
+    });
+  }
+  const aPreparer = chiffres.commandes.recues + chiffres.commandes.enPreparation;
+  if (voit("commandes") && aPreparer > 0) {
+    alertes.push({
+      cle: "commandes",
+      ton: "attention",
+      titre: `${pluriel(aPreparer, "commande")} à préparer`,
+      action: "Préparer",
+      onAction: () => aller?.("commandes"),
+    });
+  }
+  if (voit("taches") && chiffres.attention.devisSansReponse > 0) {
+    alertes.push({
+      cle: "devis",
+      ton: "attention",
+      titre: `${pluriel(chiffres.attention.devisSansReponse, "devis", "devis")} sans réponse`,
+      action: "Relancer",
+      onAction: () => aller?.("devis"),
+    });
+  }
+  // Un geste sans écran où aller n'est pas proposé.
+  const alertesUtiles = alertes.filter(
+    (a) => aller || !["taches", "commandes", "devis"].includes(a.cle),
   );
+
+  /** Aller plus loin : un chiffre par page dédiée. */
+  const raccourcis: Raccourci[] = [];
+  if (voit("resultat") && aller) {
+    const { benefice, beneficePrecedent } = chiffres.resultat;
+    const visible = droits.champVisible("ventes", "marge");
+    const ecart =
+      beneficePrecedent > 0
+        ? Math.round(((benefice - beneficePrecedent) / beneficePrecedent) * 100)
+        : null;
+    raccourcis.push({
+      cle: "bilan",
+      icone: <ChartColumn />,
+      titre: "Bilan du mois",
+      valeur: visible ? montant(benefice) : montantMasque(),
+      detail:
+        visible && ecart !== null
+          ? `bénéfice · ${ecart > 0 ? "+" : ecart < 0 ? "−" : ""}${Math.abs(ecart)} % vs mois dernier`
+          : "bénéfice du mois",
+      ton:
+        visible && ecart !== null
+          ? ecart < 0
+            ? "baisse"
+            : ecart > 0
+              ? "hausse"
+              : undefined
+          : undefined,
+      onOuvrir: () => aller("rapports"),
+    });
+  }
+  if (voit("stock") && aller) {
+    const entrees = chiffres.stock.parJour.reduce((acc, j) => acc + j.entrees, 0);
+    const sorties = chiffres.stock.parJour.reduce((acc, j) => acc + j.sorties, 0);
+    raccourcis.push({
+      cle: "stock",
+      icone: <Box />,
+      titre: "Stock",
+      valeur: sous("produits", "valeur_stock", chiffres.stock.valeur),
+      detail: `+${nombre(entrees)} / −${nombre(sorties)} u. ce mois`,
+      onOuvrir: () => aller("produits"),
+    });
+  }
+  const meilleur = chiffres.top[0];
+  if (voit("top") && aller && meilleur) {
+    raccourcis.push({
+      cle: "top",
+      icone: <Trophy />,
+      titre: "Plus vendu",
+      valeur: meilleur.nom,
+      detail: `${pourcent(meilleur.part)} des ventes du mois`,
+      onOuvrir: () => aller("ventes"),
+    });
+  }
+  // L'équipe n'a de tuile que s'il y a une équipe.
+  const totalEquipe = sellers.reduce((acc, v) => acc + Math.max(0, v.totalVentesMontant), 0);
+  const enTete = [...sellers].sort((a, b) => b.totalVentesMontant - a.totalVentesMontant)[0];
+  if (voit("vendeurs") && aller && sellers.length > 1 && enTete && totalEquipe > 0) {
+    raccourcis.push({
+      cle: "equipe",
+      icone: <Users />,
+      titre: "Équipe",
+      valeur: enTete.nom,
+      detail: `en tête · ${pourcent((enTete.totalVentesMontant / totalEquipe) * 100)} des ventes`,
+      onOuvrir: () => aller("vendeurs"),
+    });
+  }
 
   return (
     <div className="tn">
@@ -826,8 +737,7 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
         chargeA={chargeA}
         onRafraichir={rafraichir}
         boutonRafraichir={boutonRafraichir}
-        alertes={puces}
-        tuiles={droits.tuiles}
+        tuiles={[]}
         jour={chiffres.duJour}
         stock={chiffres.stock}
         journal={journalDuJour}
@@ -845,16 +755,6 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
           setPanneau(DETAIL_TUILE[cle]);
         }}
         onNaviguer={onNavigateTab}
-        graphique={
-          voit("ventes") || droits.tuiles.includes("ventes")
-            ? {
-                points: pointsVentes,
-                sousTitre: sousTitreVentes,
-                selecteur: selecteurPeriode,
-                onDetails: () => setPanneau({ cle: "ventes" }),
-              }
-            : undefined
-        }
       />
 
       {droits.vue !== "dirigeant" && vueCourante && (
@@ -864,189 +764,39 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
         </p>
       )}
 
-      {/* L'ordre des sections : l'argent d'abord, puis les ventes, le
-          stock et les fournisseurs ; les opérations du jour ferment la
-          page. */}
-      {avecArgent && (
-        <Section
-          id="argent"
-          image={banniereArgent}
-          scene={SCENES_ARGENT}
-          titre="L'argent"
-          sousTitre="La trésorerie, ce qui entre, ce qui sort et ce qui reste."
-        >
-          {argent.tresorerie && (
-            <CarteTresorerie
-              capital={capital}
-              flux={chiffres.flux}
-              periode={periode.libelle}
-              /* Crédits récents et retards confondus : pour le lecteur du
-                 solde, c'est le même argent — celui qui n'est pas rentré. */
-              duParLesClients={chiffres.paiements.aRecevoir + chiffres.paiements.enRetard}
-              montantVisible={droits.champVisible("capital", "montant")}
+      {/* Le milieu de l'Accueil : la journée, ce qui attend un geste,
+          tout ce qui se passe, et un chiffre par page dédiée. Le détail
+          vit dans les pages Bilan, Historique, Stock, Ventes. */}
+      <AccueilEssentiel
+        journee={
+          avecJournee ? (
+            <CarteMaJournee
+              vendu={chiffres.duJour.ventes}
+              nbVentes={chiffres.duJour.tickets}
+              encaisse={chiffres.duJour.encaisse}
+              resteDu={resteDuDuJour}
+              venduHier={chiffres.duJour.ventesHier}
+              montantsVisibles={montantsVentes}
+              onNouvelleVente={peutVendre ? versCreation("ventes") : undefined}
+              onEncaisser={voit("paiements") ? vers("paiements") : undefined}
+              onFluxArgent={droits.tuileVisible("activite") ? vers("historique") : undefined}
             />
-          )}
-          {/* Les quatre petits chiffres qui suivaient (total des entrées,
-              des sorties, solde, dernière opération) ne s'affichent plus
-              sous la trésorerie : elle les donne déjà, avec les cartes du
-              jour en haut de page.
-
-              Seul le total des sorties reste, pour qui voit les sorties
-              SANS la trésorerie — le gestionnaire de stock. Sans lui, sa
-              section « L'argent » n'aurait plus qu'une bannière. */}
-          {argent.sorties && !argent.tresorerie && (
-            <CarteArgentMinis
-              flux={chiffres.flux}
-              periode={periode.libelle}
-              solde={capital.tresorerieGlobaleActuelle}
-              derniere={{ jour: null, aujourdhui: 0 }}
-              montantVisible={droits.champVisible("capital", "montant")}
-              avec={{ entrees: false, sorties: true, solde: false, derniere: false }}
-              onSorties={() => setPanneau({ cle: "sorties" })}
+          ) : null
+        }
+        aFaire={alertesUtiles.length > 0 ? <CarteAFaire alertes={alertesUtiles} /> : undefined}
+        activite={
+          droits.tuileVisible("activite") ? (
+            <FilActivite
+              activites={activites}
+              montantsVisibles={montantsVentes}
+              onToutVoir={vers("historique")}
             />
-          )}
-          {(argent.resultat || argent.tresorerie) && (
-            <div
-              className={`g2 gap argent-bas${argent.resultat && argent.tresorerie ? "" : " une"}`}
-            >
-              {argent.resultat && (
-                <CarteResultat
-                  resultat={chiffres.resultat}
-                  periode={periode}
-                  visible={droits.champVisible("ventes", "marge")}
-                  onDetail={() => setPanneau({ cle: "resultat" })}
-                  onHistorique={vers("historique")}
-                />
-              )}
-              {argent.tresorerie && (
-                <CarteMouvementsArgent
-                  ventes={sales}
-                  achats={purchases}
-                  depenses={expenses}
-                  produits={products}
-                  achatsVisibles={droits.champVisible("achats", "prix_achat")}
-                  ventesVisibles={droits.champVisible("ventes", "montant")}
-                  onToutVoir={vers("historique")}
-                />
-              )}
-            </div>
-          )}
-          {(argent.paiements || argent.fournisseurs) && (
-            <div className={`g2 gap${argent.paiements && argent.fournisseurs ? "" : " une"}`}>
-              {argent.paiements && (
-                <CartePaiements
-                  paiements={chiffres.paiements}
-                  periode={periode}
-                  visible={droits.champVisible("paiements", "montant")}
-                  onEncaisse={() => setPanneau({ cle: "encaisse" })}
-                  onRecevoir={() => setPanneau({ cle: "recevoir" })}
-                  onRetard={() => setPanneau({ cle: "retard" })}
-                />
-              )}
-              {argent.fournisseurs && (
-                <CarteFournisseurs
-                  fournisseurs={chiffres.fournisseurs}
-                  periode={periode}
-                  onOuvrir={() => setPanneau({ cle: "fournisseurs" })}
-                />
-              )}
-            </div>
-          )}
-        </Section>
-      )}
-
-      {ventesCartes.length > 0 && (
-        <Section
-          id="ventes"
-          image={banniereVentes}
-          scene={SCENE_VENTES}
-          titre={aSoi ? "Mes ventes" : "Ventes"}
-          sousTitre="Les ventes, les clients et les produits qui partent le mieux."
-        >
-          {grille(ventesCartes, carteVente)}
-        </Section>
-      )}
-
-      {avecStock && (
-        <Section
-          id="stock"
-          image={banniereStock}
-          scene={SCENE_STOCK}
-          titre="Le stock"
-          sousTitre="Les quantités, les alertes et les mouvements de la marchandise."
-        >
-          {(stockCartes.stock || stockCartes.ruptures) && (
-            <CarteStockChiffres
-              stock={chiffres.stock}
-              valeurVisible={droits.champVisible("produits", "valeur_stock")}
-              avecRuptures={stockCartes.ruptures}
-              onRafraichir={rafraichir}
-              onVoirLaListe={() => setPanneau({ cle: "recommander" })}
-              onVoirRuptures={() => setPanneau({ cle: "ruptures" })}
-            />
-          )}
-          {(stockCartes.stock || stockCartes.mouvements) && (
-            <div
-              className={`g2 gap stock-milieu${stockCartes.stock && stockCartes.mouvements ? "" : " une"}`}
-            >
-              {stockCartes.stock && (
-                <CarteStock
-                  stock={chiffres.stock}
-                  valeurVisible={droits.champVisible("produits", "valeur_stock")}
-                  vignettes={vignettes}
-                  onProduit={(produit) => setPanneau({ cle: "produit", produit })}
-                  onVoirLaListe={() => setPanneau({ cle: "recommander" })}
-                  onCommander={onTelechargerLaListe}
-                />
-              )}
-              {stockCartes.mouvements && (
-                <CarteMouvements
-                  stock={chiffres.stock}
-                  periode={periode}
-                  selecteur={selecteurPeriode}
-                  erreur={donnees.erreurs.mouvements}
-                  onReessayer={donnees.recharger}
-                />
-              )}
-            </div>
-          )}
-          {stockCartes.mouvements && (
-            <CarteMouvementsStock
-              mouvements={donnees.mouvements}
-              produits={products}
-              prixVisibles={droits.champVisible("achats", "prix_achat")}
-              onToutVoir={vers("produits")}
-            />
-          )}
-        </Section>
-      )}
-
-      {avecPartenaires && (
-        <Section
-          id="fournisseurs"
-          image={banniereFournisseurs}
-          scene={SCENE_FOURNISSEURS}
-          titre="Fournisseurs & Prestataires"
-          sousTitre="Gérez vos fournisseurs de produits et vos prestataires de services facilement."
-        >
-          <SectionPartenaires
-            fournisseurs={partenaires.fournisseurs ? suppliers : null}
-            prestataires={partenaires.prestataires ? providers : null}
-            aPayer={partenaires.aPayer ? chiffres.fournisseurs : null}
-            achats={droits.champVisible("achats", "prix_achat") ? purchases : []}
-            produits={products}
-            reglements={droits.champVisible("achats", "prix_achat") ? supplierPayments : []}
-            onFournisseurs={vers("fournisseurs")}
-            onPrestataires={vers("prestataires")}
-            onAchats={vers("achats")}
-            onCreerCommande={onTelechargerLaListe}
-            onFicheFournisseur={versFiche("fournisseurs")}
-            onFichePrestataire={versFiche("prestataires")}
-            onAjouterFournisseur={versCreation("fournisseurs")}
-            onAjouterPrestataire={versCreation("prestataires")}
-          />
-        </Section>
-      )}
+          ) : null
+        }
+        raccourcis={
+          raccourcis.length > 0 ? <RaccourcisAccueil raccourcis={raccourcis} /> : undefined
+        }
+      />
 
       {/* L'inspiration du moment ouvre la fin de la page, juste avant les
           opérations du jour. */}

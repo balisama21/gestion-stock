@@ -69,7 +69,12 @@ import {
   type PaperFormatId,
 } from "../lib/paperFormats";
 import { dateDuJour } from "../lib/dates";
-import { useOuvertureFiche, useRechercheInitiale } from "../lib/cibleRecherche";
+import {
+  FILTRE_CREATION,
+  useFiltreInitial,
+  useOuvertureFiche,
+  useRechercheInitiale,
+} from "../lib/cibleRecherche";
 import { FiletDeSecurite } from "../features/documents/FiletDeSecurite";
 import { SortieDocument } from "../features/documents/SortieDocument";
 import { documentDeVente } from "../features/documents/lib/buildDocument";
@@ -302,6 +307,10 @@ export const VentesView: React.FC<VentesViewProps> = ({
   const showMargeCumulee = showMargeLigne && showField("benefice");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  // « Nouvelle vente » depuis l'Accueil : la caisse s'ouvre en arrivant.
+  useFiltreInitial("ventes", (f) => {
+    if (f === FILTRE_CREATION) setIsModalOpen(true);
+  });
   const [editingSale, setEditingSale] = useState<Sale | null>(null);
   const [erreurModification, setErreurModification] = useState<string | null>(null);
   const [modificationEnCours, setModificationEnCours] = useState(false);

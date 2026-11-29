@@ -2532,6 +2532,7 @@ function AppInner() {
                             reglagesAlertes={alertesStock.reglages}
                             onNavigateTab={(onglet) => setActiveTab(onglet as ActiveTab)}
                             peutVendre={peutEnregistrerUneVente}
+                            membres={storeMembers}
                           />
                         ) : (
                           <DashboardView
