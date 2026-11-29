@@ -18,8 +18,8 @@
 /* Sur téléphone, la table part du bord de l'écran, comme sur la maquette. */
 @container accueil (max-width: 859px) {
   .acc-pensee {
-    width: calc(100% + 8px);
-    margin-inline: -4px;
+    width: calc(100% + 2 * var(--acc-ecart, 12px));
+    margin-inline: calc(-1 * var(--acc-ecart, 12px));
     /* « Un peu de vert » suit de près le bas de la table, comme sur la
        maquette (12,5 points à cette largeur) : la marge de la section
        suivante est en partie reprise ici. */

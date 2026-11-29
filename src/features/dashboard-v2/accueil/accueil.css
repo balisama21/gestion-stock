@@ -20,26 +20,30 @@
   --acc-gris-pale: rgba(91, 102, 96, 0.1);
   /* Le fin contour gris des cartes, et le filet entre deux lignes. */
   --acc-trait: rgba(30, 45, 38, 0.12);
+  /* L'espace entre deux cartes, et entre une carte et le bord de
+     l'écran : le même partout. */
+  --acc-ecart: 12px;
 
   container: accueil / inline-size;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--acc-ecart);
   margin-block: 14px;
 }
 
 /* Les cartes ont presque la largeur de la photo du haut : comme elle,
-   elles débordent des marges de la page (`--gut`, voir tantana.css),
-   en gardant 4 px de chaque côté pour ne pas coller au bord. */
+   elles débordent des marges de la page (`--gut`, voir tantana.css).
+   De chaque côté, elles gardent jusqu'au bord exactement l'espace qui
+   sépare deux cartes l'une de l'autre. */
 .tn .acc-page {
-  margin-inline: calc(4px - var(--gut, 0px));
+  margin-inline: calc(var(--acc-ecart) - var(--gut, 0px));
 }
 
 .acc-haut,
 .acc-bas {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--acc-ecart);
 }
 
 @container accueil (min-width: 860px) {
