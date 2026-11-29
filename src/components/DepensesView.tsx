@@ -38,7 +38,12 @@ import { exporterPdf, exporterImage, imprimerDocument, nomDeFichier } from "../l
 import { reprendreApresDeploiement, messageDErreurExport } from "../lib/chunkRecovery";
 import { PAPER_FORMATS, getPaperFormat, type PaperFormatId } from "../lib/paperFormats";
 import { dateDuJour } from "../lib/dates";
-import { useOuvertureFiche, useRechercheInitiale } from "../lib/cibleRecherche";
+import {
+  FILTRE_CREATION,
+  useFiltreInitial,
+  useOuvertureFiche,
+  useRechercheInitiale,
+} from "../lib/cibleRecherche";
 import { symboleDeSaisie } from "../lib/affichageDevise";
 import { useConfirmation } from "../hooks/useConfirmation";
 
@@ -114,6 +119,10 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
   const marque = useMarque();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  // « Nouvelle dépense » depuis l'Accueil : la fenêtre s'ouvre en arrivant.
+  useFiltreInitial("depenses", (f) => {
+    if (f === FILTRE_CREATION) setIsModalOpen(true);
+  });
 
   // Search & Filter State
   const [searchTerm, setSearchTerm] = useState("");

@@ -16,10 +16,11 @@ import "./accueil.css";
  * côte à côte, puis l'activité à gauche et les raccourcis à droite.
  */
 
+/** Un bloc absent (`null`, `undefined`) est simplement omis. */
 interface AccueilEssentielProps {
-  journee: React.ReactNode;
+  journee?: React.ReactNode;
   aFaire?: React.ReactNode;
-  activite: React.ReactNode;
+  activite?: React.ReactNode;
   raccourcis?: React.ReactNode;
 }
 
@@ -28,15 +29,26 @@ export const AccueilEssentiel: React.FC<AccueilEssentielProps> = ({
   aFaire,
   activite,
   raccourcis,
-}) => (
-  <div className="acc-page">
-    <div className={`acc-haut${aFaire ? "" : " seul"}`}>
-      {journee}
-      {aFaire}
+}) => {
+  // Une rangée sans aucun bloc ne s'affiche pas ; la page entière non
+  // plus, si rien n'a quelque chose à dire.
+  const haut = [journee, aFaire].filter(Boolean);
+  const bas = [activite, raccourcis].filter(Boolean);
+  if (haut.length === 0 && bas.length === 0) return null;
+  return (
+    <div className="acc-page">
+      {haut.length > 0 && (
+        <div className={`acc-haut${haut.length === 1 ? " seul" : ""}`}>
+          {journee}
+          {aFaire}
+        </div>
+      )}
+      {bas.length > 0 && (
+        <div className={`acc-bas${bas.length === 1 ? " seul" : ""}`}>
+          {activite}
+          {raccourcis}
+        </div>
+      )}
     </div>
-    <div className={`acc-bas${raccourcis ? "" : " seul"}`}>
-      {activite}
-      {raccourcis}
-    </div>
-  </div>
-);
+  );
+};

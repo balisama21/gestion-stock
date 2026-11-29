@@ -79,7 +79,12 @@ import { reprendreApresDeploiement, messageDErreurExport } from "../lib/chunkRec
 import { PAPER_FORMATS, getPaperFormat, type PaperFormatId } from "../lib/paperFormats";
 import { dateDuJour } from "../lib/dates";
 import { envoyerFichier, supprimerFichier } from "../lib/stockageFichiers";
-import { useOuvertureFiche, useRechercheInitiale } from "../lib/cibleRecherche";
+import {
+  FILTRE_CREATION,
+  useFiltreInitial,
+  useOuvertureFiche,
+  useRechercheInitiale,
+} from "../lib/cibleRecherche";
 import { Equivalents } from "../lib/contexteDevises";
 import { symboleDeSaisie } from "../lib/affichageDevise";
 
@@ -413,6 +418,15 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
   const [designation, setDesignation] = useState("");
   /** Le produit repris du catalogue : l'achat va à lui, et à nul autre. */
   const [produitRecharge, setProduitRecharge] = useState("");
+  // « Nouvel achat » depuis l'Accueil : la fenêtre d'achat s'ouvre en
+  // arrivant, du bon côté — le catalogue s'il existe, sinon la création.
+  useFiltreInitial("achats", (f) => {
+    if (f !== FILTRE_CREATION) return;
+    if (!produitRecharge && !designation.trim()) {
+      setModeProduit(products.length > 0 ? "catalogue" : "nouveau");
+    }
+    setIsModalOpen(true);
+  });
   /** "" = à l'unité de base ; sinon l'identifiant du conditionnement. */
   const [conditionnementId, setConditionnementId] = useState("");
   // Le produit à créer : ce que la fiche « Nouveau produit » demande.

@@ -44,6 +44,7 @@ import { CarteAFaire, type AlerteAFaire } from "./accueil/CarteAFaire";
 import { FilActivite, type ActiviteAffichee } from "./accueil/FilActivite";
 import { versActivite } from "./accueil/journalAccueil";
 import { RaccourcisAccueil, type Raccourci } from "./accueil/RaccourcisAccueil";
+import { argentAEteBouge, bilanAMontrer, resteAEncaisser, vendeurEnTete } from "./accueil/regles";
 import type { ActiveTab } from "../../types";
 import { lireJournal } from "./lib/journal";
 import { agendaDuMois } from "./lib/agenda";
@@ -221,6 +222,9 @@ export interface DashboardV2PageProps {
   reglagesAlertes?: ReglagesAlertesStock;
   /** Faux quand la personne n'a pas le droit d'enregistrer une vente. */
   peutVendre?: boolean;
+  /** Le droit d'enregistrer un achat, puis une dépense : le bouton « Nouvelle sortie ». */
+  peutAcheter?: boolean;
+  peutDepenser?: boolean;
   /**
    * Les membres de la boutique, pour dire qui a fait chaque geste du fil
    * d'activité. Absents, le fil reste juste sans nom.
@@ -263,6 +267,8 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
   onTelechargerLaListe,
   reglagesAlertes = REGLAGES_PAR_DEFAUT,
   peutVendre = true,
+  peutAcheter = false,
+  peutDepenser = false,
   membres = AUCUN_MEMBRE,
 }) => {
   /**
@@ -370,6 +376,16 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
       attention: pointsDAttention(toutes, stock, aujourdhui),
     };
   }, [toutes, periode, aujourdhui, supplierPayments, reglagesAlertes]);
+
+  /**
+   * Le jour montré par « Ma journée » : aujourd'hui, ou un jour passé
+   * choisi dans son en-tête. Mêmes calculs qu'aujourd'hui, à ce jour-là.
+   */
+  const [jourJournee, setJourJournee] = useState(aujourdhui);
+  const journee = useMemo(
+    () => (jourJournee === aujourdhui ? chiffres.duJour : chiffresDuJour(toutes, jourJournee)),
+    [jourJournee, aujourdhui, chiffres.duJour, toutes],
+  );
 
   /** Qui a fait le geste : « Vous », un prénom, ou rien. */
   const moiId = user?.id ?? null;
@@ -571,10 +587,26 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
 
   const montantsVentes = droits.champVisible("ventes", "montant");
 
+  /**
+   * Les sorties du jour choisi : les achats payés et les dépenses. Pour
+   * qui voit les sorties ; les achats seulement pour qui voit leur prix.
+   */
+  const depensesDuJour = expenses
+    .filter((d) => d.date === jourJournee)
+    .reduce((acc, d) => acc + d.montant, 0);
+  const sortiesDuJour = droits.tuileVisible("sorties")
+    ? {
+        achats: droits.champVisible("achats", "prix_achat")
+          ? Math.max(0, journee.sorties - depensesDuJour)
+          : 0,
+        depenses: depensesDuJour,
+      }
+    : undefined;
+
   /** Ma journée : ce qui est vendu et encaissé aujourd'hui. */
   const avecJournee = droits.tuileVisible("ventes") || droits.tuileVisible("entrees");
   const resteDuDuJour = sales
-    .filter((v) => v.date === aujourdhui)
+    .filter((v) => v.date === jourJournee)
     .reduce((acc, v) => acc + Math.max(0, v.soldeDu), 0);
 
   /**
@@ -665,7 +697,7 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
 
   /** Aller plus loin : un chiffre par page dédiée. */
   const raccourcis: Raccourci[] = [];
-  if (voit("resultat") && aller) {
+  if (voit("resultat") && aller && bilanAMontrer(chiffres.resultat)) {
     const { benefice, beneficePrecedent } = chiffres.resultat;
     const visible = droits.champVisible("ventes", "marge");
     const ecart =
@@ -692,7 +724,7 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
       onOuvrir: () => aller("rapports"),
     });
   }
-  if (voit("stock") && aller) {
+  if (voit("stock") && aller && products.length > 0) {
     const entrees = chiffres.stock.parJour.reduce((acc, j) => acc + j.entrees, 0);
     const sorties = chiffres.stock.parJour.reduce((acc, j) => acc + j.sorties, 0);
     raccourcis.push({
@@ -700,12 +732,15 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
       icone: <Box />,
       titre: "Stock",
       valeur: sous("produits", "valeur_stock", chiffres.stock.valeur),
-      detail: `+${nombre(entrees)} / −${nombre(sorties)} u. ce mois`,
+      detail:
+        entrees + sorties > 0
+          ? `+${nombre(entrees)} / −${nombre(sorties)} u. ce mois`
+          : "aucun mouvement ce mois",
       onOuvrir: () => aller("produits"),
     });
   }
   const meilleur = chiffres.top[0];
-  if (voit("top") && aller && meilleur) {
+  if (voit("top") && aller && meilleur && meilleur.montant > 0) {
     raccourcis.push({
       cle: "top",
       icone: <Trophy />,
@@ -715,19 +750,33 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
       onOuvrir: () => aller("ventes"),
     });
   }
-  // L'équipe n'a de tuile que s'il y a une équipe.
-  const totalEquipe = sellers.reduce((acc, v) => acc + Math.max(0, v.totalVentesMontant), 0);
-  const enTete = [...sellers].sort((a, b) => b.totalVentesMontant - a.totalVentesMontant)[0];
-  if (voit("vendeurs") && aller && sellers.length > 1 && enTete && totalEquipe > 0) {
+  // L'équipe n'a de tuile que si la boutique a invité une équipe, et
+  // qu'elle a vendu.
+  const enTete = vendeurEnTete(sellers);
+  if (voit("vendeurs") && aller && enTete) {
     raccourcis.push({
       cle: "equipe",
       icone: <Users />,
       titre: "Équipe",
       valeur: enTete.nom,
-      detail: `en tête · ${pourcent((enTete.totalVentesMontant / totalEquipe) * 100)} des ventes`,
+      detail: `en tête · ${pourcent(enTete.part)} des ventes`,
       onOuvrir: () => aller("vendeurs"),
     });
   }
+
+  /** Encaisser : seulement si un client doit encore quelque chose. */
+  const avecEncaisser = voit("paiements") && resteAEncaisser(chiffres.paiements);
+  /** Les entrées et sorties d'argent : seulement si de l'argent a bougé. */
+  const avecFluxArgent =
+    droits.tuileVisible("activite") &&
+    argentAEteBouge({
+      ventes: sales.length,
+      achats: purchases.length,
+      depenses: expenses.length,
+      reglements: payments.length,
+    });
+  /** L'activité : seulement une fois le journal lu, et s'il a des lignes. */
+  const avecActivite = droits.tuileVisible("activite") && activites.length > 0;
 
   return (
     <div className="tn">
@@ -771,21 +820,25 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
         journee={
           avecJournee ? (
             <CarteMaJournee
-              vendu={chiffres.duJour.ventes}
-              nbVentes={chiffres.duJour.tickets}
-              encaisse={chiffres.duJour.encaisse}
+              jour={jourJournee}
+              aujourdhui={aujourdhui}
+              onChoisirJour={setJourJournee}
+              vendu={journee.ventes}
+              nbVentes={journee.tickets}
               resteDu={resteDuDuJour}
-              venduHier={chiffres.duJour.ventesHier}
+              sorties={sortiesDuJour}
               montantsVisibles={montantsVentes}
               onNouvelleVente={peutVendre ? versCreation("ventes") : undefined}
-              onEncaisser={voit("paiements") ? vers("paiements") : undefined}
-              onFluxArgent={droits.tuileVisible("activite") ? vers("historique") : undefined}
+              onEncaisser={avecEncaisser ? vers("paiements") : undefined}
+              onNouvelleDepense={peutDepenser ? versCreation("depenses") : undefined}
+              onNouvelAchat={peutAcheter ? versCreation("achats") : undefined}
+              onFluxArgent={avecFluxArgent ? vers("historique") : undefined}
             />
           ) : null
         }
         aFaire={alertesUtiles.length > 0 ? <CarteAFaire alertes={alertesUtiles} /> : undefined}
         activite={
-          droits.tuileVisible("activite") ? (
+          avecActivite ? (
             <FilActivite
               activites={activites}
               montantsVisibles={montantsVentes}

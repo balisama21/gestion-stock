@@ -1359,6 +1359,11 @@ function AppInner() {
     workspace.isOwner ||
     hasModuleAction(workspace.memberPermissionsDetailed ?? {}, "achats", "create");
 
+  /** Enregistrer une dépense : même règle, pour le bouton de l'Accueil. */
+  const peutEnregistrerUneDepense =
+    workspace.isOwner ||
+    hasModuleAction(workspace.memberPermissionsDetailed ?? {}, "depenses", "create");
+
   /** Enregistrer une vente : meme regle, pour le bouton « + Vendre ». */
   const peutEnregistrerUneVente =
     workspace.isOwner ||
@@ -2532,6 +2537,8 @@ function AppInner() {
                             reglagesAlertes={alertesStock.reglages}
                             onNavigateTab={(onglet) => setActiveTab(onglet as ActiveTab)}
                             peutVendre={peutEnregistrerUneVente}
+                            peutAcheter={peutEnregistrerUnAchat}
+                            peutDepenser={peutEnregistrerUneDepense}
                             membres={storeMembers}
                           />
                         ) : (
