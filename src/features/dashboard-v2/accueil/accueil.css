@@ -139,6 +139,57 @@
 
 /* ── Ma journée ── */
 
+/* Le sélecteur de jour : ‹ Aujourd'hui ›, à droite du titre. */
+.acc-jour-choix {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  border: 1px solid var(--acc-trait);
+  border-radius: 999px;
+}
+.acc-page .acc-jour-fleche {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  border-radius: 50%;
+  color: var(--foreground, #263a32);
+  cursor: pointer;
+}
+.acc-page .acc-jour-fleche svg {
+  width: 16px;
+  height: 16px;
+}
+.acc-page .acc-jour-date {
+  min-height: 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--acc-vert);
+  cursor: pointer;
+}
+.acc-page .acc-jour-fleche:hover,
+.acc-page .acc-jour-date:hover {
+  background: var(--acc-vert-pale);
+}
+/* Le champ date du système : invisible, il ne sert qu'à ouvrir le calendrier. */
+.acc-jour-calendrier {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .acc-journee-chiffres {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -147,6 +198,63 @@
 .acc-journee-chiffres > div + div {
   padding-left: 12px;
   border-left: 1px solid var(--acc-trait);
+}
+.acc-journee-chiffres.seul {
+  grid-template-columns: 1fr;
+}
+
+/* « ↙ Entrées » et « ↗ Sorties », au-dessus de chaque montant. */
+.acc-colonne {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground, #5b6660);
+}
+.acc-colonne svg {
+  width: 14px;
+  height: 14px;
+}
+.acc-colonne--entree svg {
+  color: var(--acc-vert);
+}
+.acc-colonne--sortie svg {
+  color: var(--acc-rouge);
+}
+
+/* Le reste à payer : petit, orange, avec son lien « Encaisser ». */
+.acc-page .acc-reste {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  min-height: 0;
+  margin-top: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--acc-orange);
+}
+.acc-page button.acc-reste {
+  cursor: pointer;
+}
+.acc-page .acc-reste svg {
+  width: 13px;
+  height: 13px;
+}
+.acc-page .acc-reste-lien {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+  color: var(--acc-vert);
+}
+.acc-page button.acc-reste:hover .acc-reste-lien {
+  text-decoration: underline;
 }
 .acc-grand {
   margin: 2px 0;
@@ -162,22 +270,8 @@
   color: var(--acc-vert);
 }
 
-.acc-barre {
-  height: 6px;
-  margin: 12px 0;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--acc-gris-pale);
-}
-.acc-barre span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--acc-vert);
-  transition: width 0.3s ease;
-}
-
 .acc-gestes {
+  margin-top: 12px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
@@ -260,6 +354,55 @@
   height: 15px;
 }
 .acc-page .acc-lien-ligne:hover .acc-lien-titre {
+  color: var(--acc-vert);
+}
+
+/* « Nouvelle sortie » et son petit menu Dépense / Achat. */
+.acc-sortie {
+  position: relative;
+  display: grid;
+}
+.acc-page .acc-geste-chevron {
+  width: 15px !important;
+  height: 15px !important;
+  margin-left: -2px;
+  opacity: 0.6;
+}
+.acc-sortie-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  min-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--acc-trait);
+  border-radius: 12px;
+  background: var(--card, #fff);
+  box-shadow: 0 12px 28px -12px rgba(20, 40, 30, 0.35);
+}
+.acc-page .acc-sortie-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  padding: 9px 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--foreground, #263a32);
+  cursor: pointer;
+}
+.acc-page .acc-sortie-menu button:hover,
+.acc-page .acc-sortie-menu button:focus-visible {
+  background: var(--acc-vert-pale);
+}
+.acc-page .acc-sortie-menu svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
   color: var(--acc-vert);
 }
 

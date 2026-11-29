@@ -1,0 +1,299 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { AccueilEssentiel } from "./AccueilEssentiel";
+import { CarteAFaire } from "./CarteAFaire";
+import { CarteMaJournee } from "./CarteMaJournee";
+import { FilActivite, type ActiviteAffichee } from "./FilActivite";
+import { RaccourcisAccueil } from "./RaccourcisAccueil";
+import { argentAEteBouge, bilanAMontrer, resteAEncaisser, vendeurEnTete } from "./regles";
+import { dateDuJour } from "../../../lib/dates";
+
+/**
+ * LA RÈGLE DE L'ACCUEIL : CE QUI N'A RIEN À DIRE NE S'AFFICHE PAS.
+ *
+ * Une boutique toute neuve, sans équipe, sans vente ni alerte, doit voir
+ * un Accueil court : pas de bloc vide, pas de tuile à zéro, pas de bouton
+ * qui ne mène à rien.
+ */
+afterEach(cleanup);
+
+describe("les règles d'affichage", () => {
+  it("la tuile Équipe attend une équipe invitée qui a vendu", () => {
+    // Le responsable seul : pas d'équipe.
+    expect(
+      vendeurEnTete([{ nom: "Mamy", nature: "responsable", totalVentesMontant: 50_000 }]),
+    ).toBeNull();
+    // Une équipe, mais personne n'a vendu.
+    expect(
+      vendeurEnTete([
+        { nom: "Mamy", nature: "responsable", totalVentesMontant: 0 },
+        { nom: "Lanto", nature: "membre", totalVentesMontant: 0 },
+      ]),
+    ).toBeNull();
+    // Une équipe qui a vendu : le premier, avec sa part.
+    expect(
+      vendeurEnTete([
+        { nom: "Mamy", nature: "responsable", totalVentesMontant: 25_000 },
+        { nom: "Lanto", nature: "membre", totalVentesMontant: 75_000 },
+      ]),
+    ).toEqual({ nom: "Lanto", part: 75 });
+  });
+
+  it("le bilan du mois attend un mois, ou un mois précédent, qui a bougé", () => {
+    expect(bilanAMontrer({ marge: 0, depenses: 0, beneficePrecedent: 0 })).toBe(false);
+    expect(bilanAMontrer({ marge: 0, depenses: 0, beneficePrecedent: 12_000 })).toBe(true);
+    expect(bilanAMontrer({ marge: 0, depenses: 5_000, beneficePrecedent: 0 })).toBe(true);
+  });
+
+  it("« Encaisser » attend un client qui doit encore quelque chose", () => {
+    expect(resteAEncaisser({ aRecevoir: 0, enRetard: 0 })).toBe(false);
+    expect(resteAEncaisser({ aRecevoir: 0, enRetard: 52_000 })).toBe(true);
+  });
+
+  it("les entrées et sorties d'argent attendent un premier mouvement", () => {
+    expect(argentAEteBouge({ ventes: 0, achats: 0, depenses: 0, reglements: 0 })).toBe(false);
+    expect(argentAEteBouge({ ventes: 0, achats: 1, depenses: 0, reglements: 0 })).toBe(true);
+  });
+});
+
+/** Un jour fixe, pour que les noms de jours ne dépendent pas de l'horloge. */
+const AUJ = "2026-11-29";
+
+describe("les blocs vides se cachent", () => {
+  it("À faire : rien à faire, aucun bloc", () => {
+    const { container } = render(<CarteAFaire alertes={[]} />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("Aller plus loin : aucune tuile, aucun titre", () => {
+    const { container } = render(<RaccourcisAccueil raccourcis={[]} />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("la page : sans aucun bloc, rien du tout ; un bloc seul prend la rangée", () => {
+    const vide = render(<AccueilEssentiel journee={null} activite={null} />);
+    expect(vide.container.innerHTML).toBe("");
+    vide.unmount();
+
+    const { container } = render(<AccueilEssentiel raccourcis={<p>tuiles</p>} />);
+    expect(container.querySelector(".acc-haut")).toBeNull();
+    expect(container.querySelector(".acc-bas")?.className).toContain("seul");
+  });
+
+  it("Ma journée, un jour sans vente : ni reste, ni sortie détaillée, ni bouton inutile", () => {
+    const nouvelleVente = vi.fn();
+    render(
+      <CarteMaJournee
+        vendu={0}
+        nbVentes={0}
+        resteDu={0}
+        sorties={{ achats: 0, depenses: 0 }}
+        jour={AUJ}
+        aujourdhui={AUJ}
+        onChoisirJour={() => {}}
+        montantsVisibles
+        onNouvelleVente={nouvelleVente}
+      />,
+    );
+    expect(screen.getByText("Entrées")).toBeTruthy();
+    expect(screen.getByText("Sorties")).toBeTruthy();
+    expect(screen.queryByText(/reste/)).toBeNull();
+    expect(screen.queryByText(/encaissé/)).toBeNull();
+    expect(screen.queryByText(/achats|dépenses/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Encaisser/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Entrées et sorties/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Nouvelle vente/ }));
+    expect(nouvelleVente).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Ma journée : entrées et sorties", () => {
+  const carte = (p: Partial<React.ComponentProps<typeof CarteMaJournee>> = {}) =>
+    render(
+      <CarteMaJournee
+        jour={AUJ}
+        aujourdhui={AUJ}
+        onChoisirJour={() => {}}
+        vendu={10_000}
+        nbVentes={1}
+        resteDu={0}
+        montantsVisibles
+        {...p}
+      />,
+    );
+
+  it("tout est payé : seulement le montant vendu", () => {
+    carte();
+    expect(screen.getByText("1 vente")).toBeTruthy();
+    expect(screen.queryByText(/encaissé/)).toBeNull();
+    expect(screen.queryByText(/reste/)).toBeNull();
+  });
+
+  it("un reste à payer : l'encaissé, puis le reste en petit avec son lien", () => {
+    const encaisser = vi.fn();
+    carte({ vendu: 21_000, resteDu: 1_000, onEncaisser: encaisser });
+    expect(screen.getByText(/encaissé 20/)).toBeTruthy();
+    const reste = screen.getByRole("button", { name: /reste 1.000.*Encaisser/ });
+    fireEvent.click(reste);
+    expect(encaisser).toHaveBeenCalledOnce();
+  });
+
+  it("un reste sans droit d'encaisser : le montant, sans lien", () => {
+    carte({ vendu: 21_000, resteDu: 1_000 });
+    expect(screen.getByText(/reste 1/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /reste/ })).toBeNull();
+  });
+
+  it("les sorties : le total, et le détail sans les parts nulles", () => {
+    carte({ sorties: { achats: 27_000, depenses: 0 } });
+    expect(screen.getByText(/achats 27/)).toBeTruthy();
+    expect(screen.queryByText(/dépenses/)).toBeNull();
+  });
+
+  it("sans droit sur les sorties : la colonne disparaît", () => {
+    carte({ sorties: undefined });
+    expect(screen.queryByText("Sorties")).toBeNull();
+  });
+});
+
+describe("Ma journée : le bouton de sortie", () => {
+  const carte = (p: Partial<React.ComponentProps<typeof CarteMaJournee>> = {}) =>
+    render(
+      <CarteMaJournee
+        jour={AUJ}
+        aujourdhui={AUJ}
+        onChoisirJour={() => {}}
+        vendu={0}
+        nbVentes={0}
+        resteDu={0}
+        montantsVisibles
+        onNouvelleVente={() => {}}
+        {...p}
+      />,
+    );
+
+  it("dépense et achat permis : un menu propose les deux", () => {
+    const depense = vi.fn();
+    const achat = vi.fn();
+    carte({ onNouvelleDepense: depense, onNouvelAchat: achat });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Nouvelle sortie/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Achat/ }));
+    expect(achat).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Nouvelle sortie/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Dépense/ }));
+    expect(depense).toHaveBeenCalledOnce();
+  });
+
+  it("un seul droit : le bouton y mène tout droit, sans menu", () => {
+    const depense = vi.fn();
+    carte({ onNouvelleDepense: depense });
+    fireEvent.click(screen.getByRole("button", { name: /Nouvelle dépense/ }));
+    expect(depense).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Nouvelle sortie/ })).toBeNull();
+  });
+
+  it("aucun droit de sortie : pas de bouton, « Nouvelle vente » prend la ligne", () => {
+    const { container } = carte();
+    expect(screen.queryByRole("button", { name: /sortie|dépense|achat/i })).toBeNull();
+    expect(container.querySelector(".acc-gestes")?.className).toContain("seul");
+    expect(screen.queryByRole("button", { name: /Encaisser/ })).toBeNull();
+  });
+});
+
+describe("le sélecteur de jour de « Ma journée »", () => {
+  const carte = (jour: string, onChoisirJour = vi.fn()) =>
+    render(
+      <CarteMaJournee
+        jour={jour}
+        aujourdhui={AUJ}
+        onChoisirJour={onChoisirJour}
+        vendu={13_500}
+        nbVentes={1}
+        resteDu={0}
+        montantsVisibles
+      />,
+    );
+
+  it("aujourd'hui : on remonte d'un jour, mais pas de jour suivant", () => {
+    const choisir = vi.fn();
+    carte(AUJ, choisir);
+    expect(screen.getByText("Aujourd'hui")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Jour suivant" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Jour précédent" }));
+    expect(choisir).toHaveBeenCalledWith("2026-11-28");
+  });
+
+  it("hier : le sélecteur dit « Hier », et l'on revient à aujourd'hui", () => {
+    const choisir = vi.fn();
+    carte("2026-11-28", choisir);
+    expect(screen.getByText("Hier")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Jour suivant" }));
+    expect(choisir).toHaveBeenCalledWith("2026-11-29");
+  });
+
+  it("un autre jour : sa date, et le calendrier ne va pas au-delà d'aujourd'hui", () => {
+    const choisir = vi.fn();
+    const { container } = carte("2026-11-18", choisir);
+    expect(screen.getByText("Mer. 18 nov.")).toBeTruthy();
+    const champ = container.querySelector<HTMLInputElement>('input[type="date"]')!;
+    expect(champ.max).toBe(AUJ);
+    fireEvent.change(champ, { target: { value: "2026-11-08" } });
+    expect(choisir).toHaveBeenCalledWith("2026-11-08");
+  });
+
+  it("le premier du mois s'écrit « 1er »", () => {
+    carte("2026-11-01");
+    expect(screen.getByText("Dim. 1er nov.")).toBeTruthy();
+  });
+});
+
+describe("le fil d'activité", () => {
+  const auj = dateDuJour();
+  const ligne = (p: Partial<ActiviteAffichee>): ActiviteAffichee => ({
+    id: Math.random(),
+    jour: auj,
+    heure: "10:00",
+    texte: "Vente · savon",
+    montant: 6_000,
+    famille: "vente",
+    action: "creation",
+    acteur: "Vous",
+    ...p,
+  });
+
+  it("un filtre n'apparaît que s'il a des lignes ; « Équipe » attend quelqu'un d'autre", () => {
+    render(<FilActivite activites={[ligne({})]} montantsVisibles />);
+    expect(screen.getByRole("button", { name: "Tout" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ventes" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Achats" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Stock" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Équipe" })).toBeNull();
+  });
+
+  it("chaque ligne dit son état, et le filtre Équipe ne garde que les autres", () => {
+    render(
+      <FilActivite
+        activites={[
+          ligne({ id: 1 }),
+          ligne({
+            id: 2,
+            texte: "Produit · P035",
+            famille: "stock",
+            action: "suppression",
+            montant: null,
+          }),
+          ligne({ id: 3, texte: "Achat · huile", famille: "achat", acteur: "Lanto" }),
+        ]}
+        montantsVisibles
+      />,
+    );
+    expect(screen.getByText("Supprimé")).toBeTruthy();
+    expect(screen.getByText("Achat")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Équipe" }));
+    expect(screen.queryByText("Vente · savon")).toBeNull();
+    expect(screen.getByText("Achat · huile")).toBeTruthy();
+  });
+});
