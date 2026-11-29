@@ -43,7 +43,7 @@ import { AvisIntrouvable } from "./shared/AvisIntrouvable";
 import { AvatarPersonne } from "./shared/AvatarPersonne";
 import { AvatarModifiable } from "./shared/ChoixAvatar";
 import { avoirsDesVentes, chiffreAffairesNet, type AvoirDeVente } from "../lib/ventes";
-import { Fiche, FicheSection } from "./shared/Fiche";
+import { Fiche, FicheBilan, FicheSection, FicheVide } from "./shared/Fiche";
 
 const AUCUN_AVOIR: AvoirDeVente[] = [];
 
@@ -136,18 +136,6 @@ const PastillePaiement: React.FC<{ statut: string; reste: number }> = ({ statut,
     </span>
   );
 };
-
-/** Un chiffre du bandeau de synthèse. */
-const Chiffre: React.FC<{ libelle: string; valeur: string; teinte?: string }> = ({
-  libelle,
-  valeur,
-  teinte = "text-foreground",
-}) => (
-  <div className="rounded-xl bg-muted p-3 text-center">
-    <div className={`font-mono text-base font-bold tabular-nums ${teinte}`}>{valeur}</div>
-    <div className="mt-0.5 text-[11px] text-muted-foreground">{libelle}</div>
-  </div>
-);
 
 const FORMULAIRE_VIDE = {
   nom: "",
@@ -435,6 +423,13 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     : [];
   const compteSelection = selection ? (comptes[selection.id] ?? compteVide) : compteVide;
+  // Le bilan n'a rien à dire quand tout est à zéro : il ne s'affiche pas.
+  const aDesChiffres =
+    compteSelection.totalAchete > 0 ||
+    compteSelection.totalPaye > 0 ||
+    compteSelection.resteDu > 0 ||
+    compteSelection.commandes > 0 ||
+    compteSelection.ventesCredit > 0;
 
   const champ = (cle: keyof typeof FORMULAIRE_VIDE) => ({
     value: formulaire[cle],
@@ -924,61 +919,57 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               )}
             </FicheSection>
 
-            {/* ── Statistiques ── */}
-            <FicheSection>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Chiffre
-                  libelle={compteSelection.ventesCredit > 0 ? "Commandes · ventes" : "Commandes"}
-                  valeur={
-                    compteSelection.ventesCredit > 0
-                      ? `${compteSelection.commandes} · ${compteSelection.ventesCredit}`
-                      : String(compteSelection.commandes)
+            {/* ── Le bilan d'argent : absent quand tout est à zéro ── */}
+            {aDesChiffres && (
+              <FicheSection>
+                <FicheBilan
+                  libelle="Total acheté"
+                  total={formatCurrency(compteSelection.totalAchete)}
+                  regle={compteSelection.totalPaye}
+                  reste={compteSelection.resteDu}
+                  libelleRegle="Déjà payé"
+                  libelleReste="Reste dû"
+                  format={formatCurrency}
+                  compteurs={[
+                    compteSelection.commandes > 0 &&
+                      `${compteSelection.commandes} commande${compteSelection.commandes > 1 ? "s" : ""}`,
+                    compteSelection.ventesCredit > 0 &&
+                      `${compteSelection.ventesCredit} vente${compteSelection.ventesCredit > 1 ? "s" : ""} à crédit`,
+                  ]}
+                  precision={
+                    compteSelection.rembourse > 0
+                      ? `Dont ${formatCurrency(compteSelection.rembourse)} remboursés.`
+                      : null
+                  }
+                  action={
+                    onNavigateToOrders && compteSelection.commandes > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => onNavigateToOrders(selection.id)}
+                        className="app-btn-secondary w-full sm:w-auto sm:self-start"
+                      >
+                        Voir dans Commandes
+                        <ArrowUpRight className="h-4 w-4" />
+                      </button>
+                    ) : null
                   }
                 />
-                <Chiffre
-                  libelle="Total acheté"
-                  valeur={formatCurrency(compteSelection.totalAchete)}
-                />
-                <Chiffre
-                  libelle="Déjà payé"
-                  valeur={formatCurrency(compteSelection.totalPaye)}
-                  teinte="t-success"
-                />
-                <Chiffre
-                  libelle="Reste dû"
-                  valeur={formatCurrency(compteSelection.resteDu)}
-                  teinte={compteSelection.resteDu > 0 ? "t-danger" : "text-muted-foreground"}
-                />
-              </div>
+              </FicheSection>
+            )}
 
-              {compteSelection.rembourse > 0 && (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Dont {formatCurrency(compteSelection.rembourse)} remboursés.
-                </p>
-              )}
+            {/* Rien d'enregistré pour ce client : une phrase, pas des
+                sections vides. */}
+            {!aDesChiffres &&
+              commandesDuClient.length === 0 &&
+              ventesDuClient.length === 0 &&
+              paiementsDuClient.length === 0 && <FicheVide />}
 
-              {onNavigateToOrders && compteSelection.commandes > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onNavigateToOrders(selection.id)}
-                  className="app-btn-secondary mt-4 w-full sm:w-auto"
-                >
-                  Voir dans Commandes
-                  <ArrowUpRight className="h-4 w-4" />
-                </button>
-              )}
-            </FicheSection>
-
-            {/* ── Éléments associés : les commandes ── */}
-            <FicheSection
-              titre={`Commandes (${commandesDuClient.length})`}
-              icone={<ShoppingBag className="h-4 w-4 t-info" aria-hidden="true" />}
-            >
-              {commandesDuClient.length === 0 ? (
-                <p className="py-4 text-center text-sm text-muted-foreground">
-                  Aucune commande pour ce client.
-                </p>
-              ) : (
+            {/* ── Éléments associés : les commandes (masquées si aucune) ── */}
+            {commandesDuClient.length > 0 && (
+              <FicheSection
+                titre={`Commandes (${commandesDuClient.length})`}
+                icone={<ShoppingBag className="h-4 w-4 t-info" aria-hidden="true" />}
+              >
                 <div className="app-list">
                   {commandesDuClient.map((commande) => (
                     <div key={commande.id} className="app-list-row justify-between gap-3">
@@ -1010,8 +1001,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     </div>
                   ))}
                 </div>
-              )}
-            </FicheSection>
+              </FicheSection>
+            )}
 
             {/* ── Ventes à crédit ── */}
             {ventesDuClient.length > 0 && (
@@ -1052,16 +1043,12 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               </FicheSection>
             )}
 
-            {/* ── Historique : les paiements ── */}
-            <FicheSection
-              titre={`Paiements reçus (${paiementsDuClient.length})`}
-              icone={<History className="h-4 w-4 t-success" aria-hidden="true" />}
-            >
-              {paiementsDuClient.length === 0 ? (
-                <p className="py-4 text-center text-sm text-muted-foreground">
-                  Aucun paiement enregistré pour ce client.
-                </p>
-              ) : (
+            {/* ── Historique : les paiements (masqués si aucun) ── */}
+            {paiementsDuClient.length > 0 && (
+              <FicheSection
+                titre={`Paiements reçus (${paiementsDuClient.length})`}
+                icone={<History className="h-4 w-4 t-success" aria-hidden="true" />}
+              >
                 <div className="app-list">
                   {paiementsDuClient.map((paiement) => (
                     <div key={paiement.id} className="app-list-row justify-between gap-3">
@@ -1079,8 +1066,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     </div>
                   ))}
                 </div>
-              )}
-            </FicheSection>
+              </FicheSection>
+            )}
 
             {/* ── Autres informations ── */}
             <ChampsPersoLecture

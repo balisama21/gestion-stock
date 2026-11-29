@@ -40,7 +40,7 @@ import { dateDuJour } from "../lib/dates";
 import { cleDeListe, lireLignesCsv, trierValeurs } from "../lib/listes";
 import { FILTRE_CREATION, useFicheInitiale, useFiltreInitial } from "../lib/cibleRecherche";
 import { AvisIntrouvable } from "./shared/AvisIntrouvable";
-import { Fiche, FicheSection } from "./shared/Fiche";
+import { Fiche, FicheBilan, FicheSection, FicheVide } from "./shared/Fiche";
 
 type Supplier = Database["public"]["Tables"]["suppliers"]["Row"];
 type SupplierInsert = Database["public"]["Tables"]["suppliers"]["Insert"];
@@ -173,18 +173,6 @@ const PastilleReglement: React.FC<{ statut: string; reste: number }> = ({ statut
     </span>
   );
 };
-
-/** Un chiffre du bandeau de synthèse. */
-const Chiffre: React.FC<{ libelle: string; valeur: string; teinte?: string }> = ({
-  libelle,
-  valeur,
-  teinte = "text-foreground",
-}) => (
-  <div className="rounded-xl bg-muted p-3 text-center">
-    <div className={`font-mono text-base font-bold tabular-nums ${teinte}`}>{valeur}</div>
-    <div className="mt-0.5 text-[11px] text-muted-foreground">{libelle}</div>
-  </div>
-);
 
 /**
  * Les fournisseurs.
@@ -528,6 +516,9 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
   const achatsDuFournisseur = selection ? (achatsParFournisseur[selection.id] ?? []) : [];
   const produitsDuFournisseur = selection ? (produitsParFournisseur[selection.id] ?? []) : [];
   const compteSelection = selection ? (comptes[selection.id] ?? compteVide) : compteVide;
+  // Le bilan n'a rien à dire quand tout est à zéro : il ne s'affiche pas.
+  const aDesChiffres =
+    compteSelection.total > 0 || compteSelection.du > 0 || compteSelection.achats > 0;
 
   const champ = (cle: keyof typeof FORMULAIRE_VIDE) => ({
     value: formulaire[cle],
@@ -1011,23 +1002,8 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
                   )}
                 </div>
               )}
-            </FicheSection>
-
-            {/* ── Statistiques ── */}
-            <FicheSection>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Chiffre libelle="Achats" valeur={String(compteSelection.achats)} />
-                <Chiffre libelle="Total acheté" valeur={formatCurrency(compteSelection.total)} />
-                <Chiffre libelle="Produits fournis" valeur={String(compteSelection.produits)} />
-                <Chiffre
-                  libelle="Reste dû"
-                  valeur={formatCurrency(compteSelection.du)}
-                  teinte={compteSelection.du > 0 ? "t-danger" : "text-muted-foreground"}
-                />
-              </div>
-
               {(selection.conditions_paiement || selection.delai_livraison_jours !== null) && (
-                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
                   {selection.conditions_paiement && (
                     <span className="flex items-center gap-1.5">
                       <ShoppingCart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1044,6 +1020,33 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
                 </div>
               )}
             </FicheSection>
+
+            {/* ── Le bilan d'argent : absent quand tout est à zéro ── */}
+            {aDesChiffres && (
+              <FicheSection>
+                <FicheBilan
+                  libelle="Total acheté"
+                  total={formatCurrency(compteSelection.total)}
+                  regle={compteSelection.regle}
+                  reste={compteSelection.du}
+                  libelleRegle="Déjà réglé"
+                  libelleReste="Reste dû"
+                  format={formatCurrency}
+                  compteurs={[
+                    compteSelection.achats > 0 &&
+                      `${compteSelection.achats} achat${compteSelection.achats > 1 ? "s" : ""}`,
+                    compteSelection.produits > 0 &&
+                      `${compteSelection.produits} produit${compteSelection.produits > 1 ? "s" : ""} fourni${compteSelection.produits > 1 ? "s" : ""}`,
+                  ]}
+                />
+              </FicheSection>
+            )}
+
+            {/* Rien d'enregistré chez ce fournisseur : une phrase, pas des
+                sections vides. */}
+            {!aDesChiffres &&
+              produitsDuFournisseur.length === 0 &&
+              achatsDuFournisseur.length === 0 && <FicheVide />}
 
             {/* ── Produits fournis ── */}
             {produitsDuFournisseur.length > 0 && (
@@ -1066,21 +1069,17 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
               </FicheSection>
             )}
 
-            {/* ── Historique : les achats ── */}
-            <FicheSection
-              titre={`Achats (${achatsDuFournisseur.length})`}
-              icone={<ShoppingCart className="h-4 w-4 t-success" aria-hidden="true" />}
-              sousTitre={
-                compteSelection.dernier
-                  ? `Dernier achat le ${new Date(compteSelection.dernier).toLocaleDateString("fr-FR")}. ${formatCurrency(compteSelection.regle)} déjà réglés.`
-                  : null
-              }
-            >
-              {achatsDuFournisseur.length === 0 ? (
-                <p className="py-4 text-center text-sm text-muted-foreground">
-                  Aucun achat enregistré auprès de ce fournisseur.
-                </p>
-              ) : (
+            {/* ── Historique : les achats (masqués si aucun) ── */}
+            {achatsDuFournisseur.length > 0 && (
+              <FicheSection
+                titre={`Achats (${achatsDuFournisseur.length})`}
+                icone={<ShoppingCart className="h-4 w-4 t-success" aria-hidden="true" />}
+                sousTitre={
+                  compteSelection.dernier
+                    ? `Dernier achat le ${new Date(compteSelection.dernier).toLocaleDateString("fr-FR")}.`
+                    : null
+                }
+              >
                 <div className="app-list">
                   {achatsDuFournisseur.map((achat) => (
                     <div key={achat.id} className="app-list-row flex-col items-stretch gap-2">
@@ -1229,8 +1228,8 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
                     </div>
                   ))}
                 </div>
-              )}
-            </FicheSection>
+              </FicheSection>
+            )}
 
             {/* ── Autres informations ── */}
             <ChampsPersoLecture
