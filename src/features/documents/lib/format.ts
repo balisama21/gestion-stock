@@ -1,4 +1,5 @@
 import type { LocaleSetting } from "../../../types";
+import { ecrireNombre } from "../../../lib/formateurNombre";
 import {
   conversionActive,
   deviseAffichee,
@@ -33,9 +34,7 @@ import {
  */
 export function nombre(valeur: number): string {
   if (!Number.isFinite(valeur)) return "—";
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 })
-    .format(valeur)
-    .replace(/\u202f/g, "\u00a0");
+  return ecrireNombre(valeur, 0);
 }
 
 /**
@@ -61,9 +60,7 @@ export function montant(
 export function argent(valeur: number, conversion?: ConversionImposee): string {
   if (!Number.isFinite(valeur)) return "\u2014";
   const dec = conversionActive(conversion) ? deviseAffichee(conversion).decimales : 0;
-  return new Intl.NumberFormat("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec })
-    .format(versAffichage(valeur, conversion))
-    .replace(/\u202f/g, "\u00a0");
+  return ecrireNombre(versAffichage(valeur, conversion), dec, dec);
 }
 
 export const argentOuTiret = (

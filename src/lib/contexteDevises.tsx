@@ -1,4 +1,5 @@
 import React, { createContext, useContext } from "react";
+import { ecrireNombre } from "./formateurNombre";
 
 /** Une devise dans laquelle on veut VOIR les montants, avec son taux du moment. */
 export interface DeviseAffichee {
@@ -44,12 +45,7 @@ export function useDevisesDisponibles(): (DeviseAffichee & { nom: string })[] {
 /** « 2,00 € » : un montant de la devise principale, converti. */
 export function convertir(montant: number, d: DeviseAffichee): string {
   const valeur = d.taux > 0 ? montant / d.taux : 0;
-  const txt = new Intl.NumberFormat("fr-FR", {
-    minimumFractionDigits: d.decimales,
-    maximumFractionDigits: d.decimales,
-  })
-    .format(valeur)
-    .replace(/\u202f/g, "\u00a0");
+  const txt = ecrireNombre(valeur, d.decimales, d.decimales);
   return `${txt}\u00a0${d.symbole}`;
 }
 

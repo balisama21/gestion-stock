@@ -7,8 +7,14 @@
  * manifeste mais ne génère aucun service worker. Le manifeste reste donc
  * déclaré dans vite.config.ts ; seul ce fichier est écrit à part.
  *
- * L’APK peut réutiliser le document public anonyme au démarrage.
- * Les données du compte et de la boutique sont toujours lues sur le réseau.
+ * Le document public anonyme (la page « / », la même pour tout le monde)
+ * est servi depuis le cache au démarrage, dans l’APK comme dans le
+ * navigateur, et relu en arrière-plan pour la fois suivante : son trajet
+ * par le réseau coûtait 0,8 à 1,9 seconde à chaque ouverture. Après une
+ * mise en ligne, l’ancienne copie sert une ouverture de plus ; un fichier
+ * disparu entre-temps fait recharger la page (`chunkRecovery.ts`), qui
+ * trouve alors la nouvelle copie. Les données du compte et de la
+ * boutique sont toujours lues sur le réseau.
  */
 
 const VERSION = "tantana-v7";
@@ -88,11 +94,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Seule l’entrée publique de l’APK peut être servie localement.
+  // Seule l’entrée publique, sans paramètre, peut être servie localement ;
+  // un rechargement forcé repasse toujours par le réseau.
   if (domaineTantana && request.mode === "navigate" && url.origin === self.location.origin &&
       url.pathname === "/" && !url.search && request.cache !== "reload" &&
-      !request.headers.has("authorization") &&
-      / TantanaAndroid(?:Essai)?\//.test(request.headers.get("user-agent") || self.navigator.userAgent)) {
+      !request.headers.has("authorization")) {
     const fresh = relireAccueil();
     event.waitUntil(fresh.then(() => {}, () => {}));
     event.respondWith((async () => {

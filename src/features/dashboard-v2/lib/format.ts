@@ -1,6 +1,8 @@
 import { formatCurrency } from "../../../utils/formulas";
 import { argent as argentConverti } from "../../documents/lib/format";
 import { deviseAffichee } from "../../../lib/affichageDevise";
+import { ecrireNombre } from "../../../lib/formateurNombre";
+import { heureMinute } from "../../../lib/formateurDate";
 
 /**
  * MISE EN FORME DES NOMBRES ET DES DATES DU TABLEAU DE BORD
@@ -55,9 +57,7 @@ export function montantEnDeux(valeur: number | string): {
 export const argent = (n: number): string => argentConverti(Math.round(n));
 
 export function nombre(n: number): string {
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 })
-    .format(Math.round(n))
-    .replace(/\u202f/g, "\u00a0");
+  return ecrireNombre(Math.round(n), 0);
 }
 
 /**
@@ -132,7 +132,7 @@ export function jourMoisChiffres(d: Date): string {
 
 /** « 18:42 » */
 export function heure(d: Date): string {
-  return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  return heureMinute(d);
 }
 
 /**

@@ -73,6 +73,7 @@ import { useAuth } from "./hooks/useAuth";
 import { useSessionTimeout } from "./hooks/useSessionTimeout";
 import { workspaceContext, useWorkspaceState, useWorkspace } from "./hooks/useWorkspace";
 import { prechargerEspace } from "./lib/lectureEspace";
+import { prechargerAuRepos, prechargerImage } from "./lib/prechargerAuRepos";
 import { useStoreData } from "./hooks/useStoreData";
 import { useStoreMembers } from "./hooks/useStoreMembers";
 import { useReglagesAlertesStock } from "./hooks/useReglagesAlertesStock";
@@ -124,6 +125,28 @@ import { cibleDeLAchat } from "./lib/cibleAchat";
 // La page d accueil et le formulaire de connexion ne servent qu une
 // fois : un commercant deja connecte n a aucune raison de les porter
 // dans chaque chargement.
+/**
+ * Les pages qu'on ouvre le plus, et ce qu'elles montrent d'abord. Elles
+ * restent séparées du premier chargement, mais sont demandées au repos
+ * une fois l'espace ouvert (`prechargerAuRepos`) : le premier clic sur
+ * Stock ou Ventes n'attend plus le réseau.
+ */
+const PAGES_PRINCIPALES = {
+  ProduitsView: () => import("./components/ProduitsView"),
+  VentesView: () => import("./components/VentesView"),
+  AchatsView: () => import("./components/AchatsView"),
+  ClientsView: () => import("./components/ClientsView"),
+  DepensesView: () => import("./components/DepensesView"),
+  // Stock l'affiche dans son en-tête.
+  ImportAssistant: () => import("./features/import/ImportAssistant"),
+};
+/** Les images d'en-tête de ces pages, demandées avec elles. */
+const IMAGES_DES_PAGES = [
+  () => import("./assets/produits/vitrine-produits.webp"),
+  () => import("./assets/ventes/vendeur.webp"),
+  () => import("./assets/achats/acheteur.webp"),
+];
+
 const AuthPage = lazy(() => import("./components/AuthPage").then((m) => ({ default: m.AuthPage })));
 const DashboardView = lazy(() =>
   import("./components/DashboardView").then((m) => ({ default: m.DashboardView })),
@@ -146,10 +169,10 @@ const CapitalView = lazy(() =>
   import("./components/CapitalView").then((m) => ({ default: m.CapitalView })),
 );
 const ProduitsView = lazy(() =>
-  import("./components/ProduitsView").then((m) => ({ default: m.ProduitsView })),
+  PAGES_PRINCIPALES.ProduitsView().then((m) => ({ default: m.ProduitsView })),
 );
 const AchatsView = lazy(() =>
-  import("./components/AchatsView").then((m) => ({ default: m.AchatsView })),
+  PAGES_PRINCIPALES.AchatsView().then((m) => ({ default: m.AchatsView })),
 );
 const FacturesAchatView = lazy(() =>
   import("./components/FacturesAchatView").then((m) => ({ default: m.FacturesAchatView })),
@@ -179,7 +202,7 @@ const FacturationPage = lazy(() =>
   import("./components/FacturationPage").then((m) => ({ default: m.FacturationPage })),
 );
 const VentesView = lazy(() =>
-  import("./components/VentesView").then((m) => ({ default: m.VentesView })),
+  PAGES_PRINCIPALES.VentesView().then((m) => ({ default: m.VentesView })),
 );
 const InventaireView = lazy(() =>
   import("./components/bar/InventaireView").then((m) => ({ default: m.InventaireView })),
@@ -266,7 +289,7 @@ const MaPaieView = lazy(() =>
   import("./components/MaPaieView").then((m) => ({ default: m.MaPaieView })),
 );
 const DepensesView = lazy(() =>
-  import("./components/DepensesView").then((m) => ({ default: m.DepensesView })),
+  PAGES_PRINCIPALES.DepensesView().then((m) => ({ default: m.DepensesView })),
 );
 const StatistiquesView = lazy(() =>
   import("./components/StatistiquesView").then((m) => ({ default: m.StatistiquesView })),
@@ -284,12 +307,12 @@ const CommandesView = lazy(() =>
   import("./components/CommandesView").then((m) => ({ default: m.CommandesView })),
 );
 const ClientsView = lazy(() =>
-  import("./components/ClientsView").then((m) => ({ default: m.ClientsView })),
+  PAGES_PRINCIPALES.ClientsView().then((m) => ({ default: m.ClientsView })),
 );
 // L'assistant d'import (CSV, Excel, Word ; PDF et images avec l'IA) :
 // chargé avec le premier écran qui le montre.
 const ImportAssistant = lazy(() =>
-  import("./features/import/ImportAssistant").then((m) => ({ default: m.ImportAssistant })),
+  PAGES_PRINCIPALES.ImportAssistant().then((m) => ({ default: m.ImportAssistant })),
 );
 const EspaceIAView = lazy(() =>
   import("./features/ia/EspaceIAView").then((m) => ({ default: m.EspaceIAView })),
@@ -510,6 +533,17 @@ function AppInner() {
    * canal n'est ouvert que là où il sert.
    */
   useTempsReel(workspace.activeStore?.id ?? null, true, [{ table: "rappels", relire: rechargerRappels }]);
+
+  // L'espace ouvert, les pages principales et leurs images se préparent
+  // au repos, l'une après l'autre. Voir `prechargerAuRepos`.
+  const espacePret = !workspace.loading && Boolean(workspace.activeStore) && !estLivreur;
+  useEffect(() => {
+    if (!espacePret) return;
+    return prechargerAuRepos([
+      ...Object.values(PAGES_PRINCIPALES),
+      ...IMAGES_DES_PAGES.map((image) => () => image().then((m) => prechargerImage(m.default))),
+    ]);
+  }, [espacePret]);
   useTempsReel(workspace.activeStore?.id ?? null, activeTab === "dashboard" && !estLivreur, [
     { table: "taches", relire: rechargerTaches },
     { table: "evenements", relire: rechargerAgenda },

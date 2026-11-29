@@ -1,4 +1,5 @@
 import { dateDuJour } from "../../../lib/dates";
+import { heureMinute } from "../../../lib/formateurDate";
 import { jourDe } from "./chiffres";
 
 /**
@@ -52,8 +53,7 @@ export interface SourcesAgenda {
 }
 
 /** « 15:00 » à partir d'un horodatage, en heure locale. */
-const heureDe = (instant: string): string =>
-  new Date(instant).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const heureDe = (instant: string): string => heureMinute(instant);
 
 /** Tous les jours d'un mois donné, au format « AAAA-MM-JJ ». */
 export function joursDuMois(annee: number, mois: number): string[] {

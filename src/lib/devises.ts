@@ -1,4 +1,5 @@
 import type { Database } from "./database.types";
+import { ecrireNombre } from "./formateurNombre";
 
 export type Devise = Database["public"]["Tables"]["devises"]["Row"];
 export type DeviseBoutique = Database["public"]["Tables"]["devises_boutique"]["Row"];
@@ -19,21 +20,14 @@ export function formaterMontant(
   devise?: Pick<Devise, "symbole" | "decimales">,
 ): string {
   const dec = devise?.decimales ?? 0;
-  const txt = new Intl.NumberFormat("fr-FR", {
-    minimumFractionDigits: dec,
-    maximumFractionDigits: dec,
-  })
-    .format(montant)
-    .replace(/\u202f/g, "\u00a0");
+  const txt = ecrireNombre(montant, dec, dec);
   return `${txt}\u00a0${devise?.symbole ?? "Ar"}`;
 }
 
 /** Un taux lisible : assez de chiffres significatifs, jamais une traînée de zéros. */
 export function formaterTaux(taux: number): string {
   const chiffres = taux >= 100 ? 2 : taux >= 1 ? 4 : 8;
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: chiffres })
-    .format(taux)
-    .replace(/\u202f/g, "\u00a0");
+  return ecrireNombre(taux, chiffres);
 }
 
 /** Convertit un montant d'une devise de la boutique vers sa devise principale. */

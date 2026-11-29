@@ -208,6 +208,15 @@ const isEmpty = (v: React.ReactNode) =>
  */
 const PAR_PAGE = 50;
 
+/**
+ * Les lignes peintes au tout premier affichage, avant les autres.
+ *
+ * Un téléphone n'en montre qu'une dizaine ; calculer d'emblée la mise en
+ * page des cinquante retardait l'apparition de la page. Les suivantes
+ * arrivent juste après, au premier moment calme, sous ce qu'on lit déjà.
+ */
+const PREMIER_JET = 20;
+
 export const DataList: React.FC<DataListProps> = ({
   items,
   emptyLabel,
@@ -242,6 +251,16 @@ export const DataList: React.FC<DataListProps> = ({
   const openItem = ouverte ? (items.find((i) => i.id === ouverte.id) ?? ouverte.copie) : null;
   const [introuvable, setIntrouvable] = useState(false);
   const [affichees, setAffichees] = useState(PAR_PAGE);
+  const [complete, setComplete] = useState(false);
+  const visibles = complete ? affichees : Math.min(affichees, PREMIER_JET);
+  useEffect(() => {
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(() => setComplete(true), { timeout: 300 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(() => setComplete(true), 0);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const cleOuverture = ouvrir?.cle;
   useEffect(() => {
@@ -287,7 +306,7 @@ export const DataList: React.FC<DataListProps> = ({
               </tr>
             </thead>
             <tbody>
-              {items.slice(0, affichees).map((item) => {
+              {items.slice(0, visibles).map((item) => {
                 const clickable = Boolean(item.details?.length || item.actions);
                 return (
                   <tr
@@ -346,7 +365,7 @@ export const DataList: React.FC<DataListProps> = ({
         </div>
       ) : (
         <div className={`app-list app-allure-${allure} app-sens-${sens} ${className}`}>
-          {regrouper(allure, items.slice(0, affichees)).map((bloc, i) => {
+          {regrouper(allure, items.slice(0, visibles)).map((bloc, i) => {
             const lignes = bloc.lignes.map((item) => {
               const meta = (item.meta ?? []).filter(Boolean) as string[];
               const clickable = Boolean(item.details?.length || item.actions);
@@ -460,7 +479,7 @@ export const DataList: React.FC<DataListProps> = ({
         </div>
       )}
 
-      {items.length > affichees && (
+      {complete && items.length > affichees && (
         <button
           type="button"
           onClick={() => setAffichees((n) => n + PAR_PAGE)}

@@ -21,10 +21,10 @@ export function enregistrerServiceWorker(): void {
   const enregistrer = async () => {
     try {
       await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-      if (/ TantanaAndroid(?:Essai)?\//.test(navigator.userAgent)) {
-        const registration = await navigator.serviceWorker.ready;
-        registration.active?.postMessage("preparer-accueil-apk");
-      }
+      // Le document d'accueil mis de côté dès la première visite : la
+      // prochaine ouverture n'attend plus le réseau (voir public/sw.js).
+      const registration = await navigator.serviceWorker.ready;
+      registration.active?.postMessage("preparer-accueil-apk");
     } catch { /* Le démarrage reste possible sans cache. */ }
   };
   if (document.readyState === "complete") void enregistrer();
