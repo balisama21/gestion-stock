@@ -17,6 +17,12 @@ interface ModalProps {
   /** Contenu additionnel dans l'en-tête (bascule de format, filtres…). */
   headerAside?: React.ReactNode;
   /**
+   * L'en-tête sur UNE ligne : titre et description côte à côte, puis
+   * `headerAside`, puis la croix. Pour une fenêtre dont le contenu doit
+   * avoir toute la hauteur — l'aperçu d'une facture.
+   */
+  enTeteEnLigne?: boolean;
+  /**
    * Empêche la fermeture par Échap, par clic extérieur et par
    * glissement — à utiliser pendant une opération irréversible en cours.
    */
@@ -113,6 +119,7 @@ export const Modal: React.FC<ModalProps> = ({
   size = "lg",
   footer,
   headerAside,
+  enTeteEnLigne = false,
   dismissible = true,
   tone = "default",
   premierPlan = false,
@@ -304,7 +311,9 @@ export const Modal: React.FC<ModalProps> = ({
 
         {hasHeader && (
           <header
-            className="app-modal-header app-modal-poignee shrink-0 border-b border-border p-4 sm:p-5"
+            className={`app-modal-header app-modal-poignee shrink-0 border-b border-border ${
+              enTeteEnLigne ? "px-4 py-2.5 sm:px-5 sm:py-3" : "p-4 sm:p-5"
+            }`}
             onTouchStart={debutGeste}
             onTouchMove={suivreGeste}
             onTouchEnd={finGeste}
@@ -314,10 +323,12 @@ export const Modal: React.FC<ModalProps> = ({
                 Elle occupait une ligne entière à elle seule sur
                 téléphone, parce qu'elle partageait un bloc avec
                 `headerAside` que l'en-tête empilait sous le titre. */}
-            <div className="flex items-start gap-3">
+            <div className={`flex gap-3 ${enTeteEnLigne ? "items-center" : "items-start"}`}>
               {icon && (
                 <span
-                  className={`app-modal-icone flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                  className={`app-modal-icone h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                    enTeteEnLigne ? "hidden sm:flex" : "flex"
+                  } ${
                     tone === "danger"
                       ? "border-danger-border bg-danger-soft t-danger"
                       : "border-border bg-muted text-muted-foreground"
@@ -334,9 +345,14 @@ export const Modal: React.FC<ModalProps> = ({
                     }`}
                   >
                     {title}
+                    {enTeteEnLigne && description && (
+                      <span className="ml-1.5 text-sm font-normal text-muted-foreground">
+                        {description}
+                      </span>
+                    )}
                   </h3>
                 )}
-                {description && (
+                {description && !enTeteEnLigne && (
                   <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
                     {description}
                   </p>
@@ -352,17 +368,20 @@ export const Modal: React.FC<ModalProps> = ({
                   place que prenait son cadre. Le trait reste à 20 pixels
                   et la zone touchable à 44 : c'est l'apparence qui
                   s'efface, pas la cible. */}
+              {enTeteEnLigne && headerAside && (
+                <div className="flex shrink-0 items-center gap-1.5">{headerAside}</div>
+              )}
               <button
                 type="button"
                 onClick={fermer}
-                className="-mr-2 -mt-2 flex shrink-0 items-center justify-center rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted"
+                className={`-mr-2 ${enTeteEnLigne ? "" : "-mt-2"} flex shrink-0 items-center justify-center rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted`}
                 aria-label="Fermer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {headerAside && (
+            {headerAside && !enTeteEnLigne && (
               <div className="mt-3 flex flex-wrap items-center gap-2">{headerAside}</div>
             )}
           </header>

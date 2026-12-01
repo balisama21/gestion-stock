@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Download, Image as ImageIcon, Printer } from "lucide-react";
 import { messageDErreurExport, reprendreApresDeploiement } from "../../lib/chunkRecovery";
 import type { Document, LigneDocument } from "./lib/buildDocument";
@@ -186,6 +187,12 @@ interface DocumentPreviewProps {
   /** Masque les boutons : l'aperçu en direct des réglages n'en a pas. */
   sansActions?: boolean;
   /**
+   * Où poser les boutons Imprimer, PDF et Image : le pied de la fenêtre
+   * qui montre le document, toujours à portée, hors de la zone qui
+   * défile. `null` le temps que ce pied existe. Absent : sous la feuille.
+   */
+  piedActions?: HTMLElement | null;
+  /**
    * Appelé quand les feuilles sont découpées et posées.
    *
    * Sert à l'export groupé, qui monte cet aperçu hors champ, attend que
@@ -242,6 +249,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   modele,
   dispositionId,
   sansActions,
+  piedActions,
   onPret,
   conversion,
 }) => {
@@ -497,6 +505,55 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
 
   // Tant que la mesure n'a pas eu lieu : une feuille unique, tout dessus.
   const repartition: Page[] = pages ?? [toutesLesLignes];
+
+  const pages_ = !rouleau && repartition.length > 1 && (
+    <span className="mr-auto text-xs text-muted-foreground">{repartition.length} pages</span>
+  );
+  /*
+   * « Imprimer » est l'action principale, et ce n'est pas un détail :
+   * elle produit du TEXTE réel, sélectionnable et net à toute taille. Le
+   * PDF, lui, est une photographie du bloc — fidèle, mais pesante et non
+   * sélectionnable. Le bouton qui donne le meilleur résultat doit être
+   * celui qu'on atteint sans réfléchir.
+   */
+  const imprimer = (
+    <button
+      type="button"
+      onClick={() =>
+        imprimerFeuille(rouleau ? { largeurMm, ticket: feuilles.current[0] ?? null } : null)
+      }
+      disabled={!imagesPretes}
+      className="app-btn-primary"
+    >
+      <Printer className="h-4 w-4" />
+      Imprimer
+    </button>
+  );
+  const pdf = (
+    <button
+      type="button"
+      onClick={() => exporter("pdf")}
+      disabled={exportEnCours !== null || !imagesPretes}
+      className="app-btn-secondary"
+      title="Un PDF fidèle à l'aperçu, à envoyer ou à archiver"
+    >
+      <Download className="h-4 w-4" />
+      {exportEnCours === "pdf" ? "Création…" : "PDF"}
+    </button>
+  );
+  const image = (
+    <button
+      type="button"
+      onClick={() => exporter("image")}
+      disabled={exportEnCours !== null || !imagesPretes}
+      className="app-btn-secondary"
+      title="Une image par page, pratique à envoyer par messagerie"
+    >
+      <ImageIcon className="h-4 w-4" />
+      {exportEnCours === "image" ? "Création…" : "Image"}
+    </button>
+  );
+
   const enMesure = !rouleau && pages === null;
 
   const poser = (rang: number) => (n: HTMLDivElement | null) => {
@@ -602,56 +659,27 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                 </div>
               </div>
 
-              {!sansActions && (
+              {!sansActions && piedActions === undefined && (
                 <div className="no-print mt-4 flex flex-wrap items-center justify-end gap-2">
-                  {!rouleau && repartition.length > 1 && (
-                    <span className="mr-auto text-xs text-muted-foreground">
-                      {repartition.length} pages
-                    </span>
-                  )}
-                  {/*
-                   * « Imprimer » est l'action principale, et ce n'est pas un
-                   * détail : elle produit du TEXTE réel, sélectionnable et net
-                   * à toute taille. Le PDF, lui, est une photographie du bloc
-                   * — fidèle, mais pesante et non sélectionnable. Le bouton
-                   * qui donne le meilleur résultat doit être celui qu'on
-                   * atteint sans réfléchir.
-                   */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      imprimerFeuille(
-                        rouleau ? { largeurMm, ticket: feuilles.current[0] ?? null } : null,
-                      )
-                    }
-                    disabled={!imagesPretes}
-                    className="app-btn-primary"
-                  >
-                    <Printer className="h-4 w-4" />
-                    Imprimer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => exporter("pdf")}
-                    disabled={exportEnCours !== null || !imagesPretes}
-                    className="app-btn-secondary"
-                    title="Un PDF fidèle à l'aperçu, à envoyer ou à archiver"
-                  >
-                    <Download className="h-4 w-4" />
-                    {exportEnCours === "pdf" ? "Création…" : "PDF"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => exporter("image")}
-                    disabled={exportEnCours !== null || !imagesPretes}
-                    className="app-btn-secondary"
-                    title="Une image par page, pratique à envoyer par messagerie"
-                  >
-                    <ImageIcon className="h-4 w-4" />
-                    {exportEnCours === "image" ? "Création…" : "Image"}
-                  </button>
+                  {pages_}
+                  {imprimer}
+                  {pdf}
+                  {image}
                 </div>
               )}
+              {/* Dans le pied de la fenêtre : l'action principale à droite,
+                  sous le pouce, les deux autres à côté. */}
+              {!sansActions &&
+                piedActions &&
+                createPortal(
+                  <>
+                    {pages_}
+                    {pdf}
+                    {image}
+                    {imprimer}
+                  </>,
+                  piedActions,
+                )}
             </div>
           </ContexteEquivalentsDuTotal.Provider>
         </ContexteEquivalents.Provider>

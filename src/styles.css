@@ -737,6 +737,17 @@ html.dark {
   }
 }
 
+/* Les pastilles de la fenêtre d'un document gardent leurs 36 pixels
+   sur écran tactile : l'en-tête tient sur une ligne, et le bouton des
+   options s'aligne sur la pastille du format. Hors couche, comme la
+   règle des 44 pixels qu'elle doit battre. */
+@media (max-width: 1023px) {
+  .app-doc-puce-bouton,
+  .app-doc-puce select {
+    min-height: 2.25rem;
+  }
+}
+
 /* ── Scrollbars ── */
 * {
   scrollbar-width: thin;
@@ -927,6 +938,18 @@ td {
     border-radius: 0 !important;
     background: none !important;
     backdrop-filter: none !important;
+  }
+
+  /* Le fond « bureau » sous la feuille et les notes de la fenêtre du
+     document : invisibles sur le papier, mais leur marge et leur
+     hauteur décaleraient la feuille. */
+  .app-doc-bureau {
+    padding: 0 !important;
+    background: none !important;
+    border-radius: 0 !important;
+  }
+  .app-doc-note {
+    display: none !important;
   }
 
   /* Cadre de prévisualisation : à l'écran il plafonne la largeur et
@@ -1486,6 +1509,75 @@ td {
   }
   .app-fiche-vide {
     @apply py-2 text-center text-sm text-muted-foreground;
+  }
+
+  /* ── La fenêtre d'un document (SortieDocument) ──
+     Professionnelle et sobre : l'en-tête tient sur UNE ligne — le
+     titre, le format, les options, la croix — et laisse toute la
+     hauteur à la feuille, posée sur un fond comme une page sur un
+     bureau. Les actions sont au pied de la fenêtre, toujours à portée.
+
+     Sur un téléphone, les options (devise, modèle, mise en page)
+     passent derrière un bouton et s'ouvrent dans un petit panneau. */
+  .app-doc-options {
+    @apply absolute right-0 top-full z-20 mt-2 hidden w-64 flex-col gap-2 rounded-xl border border-border bg-card p-3;
+    box-shadow: var(--elev-3);
+  }
+  .app-doc-options[data-ouvert="true"] {
+    @apply flex;
+  }
+  @media (min-width: 640px) {
+    .app-doc-options,
+    .app-doc-options[data-ouvert="true"] {
+      @apply static mt-0 flex w-auto flex-row items-center gap-1.5 border-0 bg-transparent p-0;
+      box-shadow: none;
+    }
+  }
+  .app-doc-puce,
+  .app-doc-puce-bouton {
+    @apply relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground;
+    transition: border-color 0.15s;
+  }
+  /* Dans le panneau du téléphone : une ligne par choix, son nom à
+     gauche, la valeur à droite. */
+  .app-doc-options .app-doc-puce,
+  .app-doc-options .app-doc-puce-bouton {
+    @apply w-full sm:w-auto;
+  }
+  .app-doc-puce-etiquette {
+    @apply mr-auto text-muted-foreground sm:hidden;
+  }
+  .app-doc-puce-icone {
+    @apply flex text-muted-foreground;
+  }
+  .app-doc-puce-valeur {
+    @apply max-w-[9rem] truncate;
+  }
+  /* Le vrai menu, invisible, sur toute la pastille. */
+  .app-doc-puce select {
+    @apply absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0;
+  }
+  .app-doc-puce:focus-within,
+  .app-doc-puce-bouton:focus-visible {
+    @apply outline-none ring-2 ring-primary ring-offset-1 ring-offset-background;
+  }
+  .app-doc-puce-bouton[aria-expanded="true"] {
+    @apply border-primary text-primary;
+  }
+  @media (hover: hover) {
+    .app-doc-puce:hover,
+    .app-doc-puce-bouton:hover {
+      @apply border-primary/60;
+    }
+  }
+  .app-doc-corps {
+    @apply space-y-3;
+  }
+  .app-doc-bureau {
+    @apply rounded-2xl bg-muted p-3 sm:p-6;
+  }
+  .app-doc-note {
+    @apply text-xs leading-relaxed text-muted-foreground;
   }
 
   /* ── Création d'une boutique (CreateStoreOnboarding) ──

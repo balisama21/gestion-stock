@@ -48,7 +48,9 @@ describe("modifier la mise en page depuis un document", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Enregistrer/ }));
 
     await waitFor(() => expect(document.querySelector(".doc-feuille--libre")).not.toBeNull());
-    const choix = screen.getByTitle(/Change le modèle pour ce document/) as HTMLSelectElement;
+    const choix = screen.getByRole("combobox", {
+      name: /Modèle, pour ce document seulement/,
+    }) as HTMLSelectElement;
     expect(choix.value).toMatch(/^libre:/);
   });
 
