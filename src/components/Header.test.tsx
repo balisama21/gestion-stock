@@ -167,9 +167,13 @@ describe("barre du haut — menu du profil", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Créer une boutique" })[0]);
     const fenetre = screen.getByRole("dialog");
     expect(fenetre.textContent).not.toMatch(/dupliquer|copie/i);
+    // L'activité d'abord : pas encore de champ pour le nom.
+    expect(fenetre.textContent).toContain("Quelle est son activité ?");
+    expect(screen.queryByLabelText("Nom de la pharmacie")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Pharmacie/ }));
+    // Puis le nom, aux mots du métier, et ce que devient l'abonnement.
+    expect(fenetre.textContent).toContain("Votre pharmacie");
     expect(fenetre.textContent).toContain("activé à vie");
-    expect(
-      (screen.getByPlaceholderText("Nom de la nouvelle boutique") as HTMLInputElement).value,
-    ).toBe("");
+    expect((screen.getByLabelText("Nom de la pharmacie") as HTMLInputElement).value).toBe("");
   });
 });

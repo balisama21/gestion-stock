@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActiveTab, StoreSettings } from "../types";
 import {
+  ArrowLeft,
   Store,
   Settings,
   Bell,
@@ -20,8 +21,9 @@ import { AvatarPersonne } from "./shared/AvatarPersonne";
 import { Icone } from "./shared/Icone";
 import { formatCurrency } from "../utils/formulas";
 import { Modal } from "./shared/Modal";
-import { ChoixNature } from "./shared/ChoixNature";
-import { NATURE_PAR_DEFAUT, type CleNature } from "../lib/natures";
+import { BarreEtapes, ChoixMetier, FormulaireNouvelleBoutique } from "./shared/CreationBoutique";
+import { ICONE_NATURE } from "./shared/iconesNature";
+import { motsDeCreation, natureParCle, type CleNature } from "../lib/natures";
 import { Sidebar } from "./Sidebar";
 import { MenuPlus } from "./MenuPlus";
 import { PanneauNotifications } from "./PanneauNotifications";
@@ -195,7 +197,10 @@ export const Header: React.FC<HeaderProps> = ({
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const [showCreateStoreModal, setShowCreateStoreModal] = useState(false);
   const [newStoreName, setNewStoreName] = useState("");
-  const [natureNouvelle, setNatureNouvelle] = useState<CleNature>(NATURE_PAR_DEFAUT);
+  // Choisie à l'étape 1 de la fenêtre ; `null` : on en est au choix du métier.
+  const [natureNouvelle, setNatureNouvelle] = useState<CleNature | null>(null);
+  const [telNouvelle, setTelNouvelle] = useState("");
+  const [adresseNouvelle, setAdresseNouvelle] = useState("");
   const [creatingStore, setCreatingStore] = useState(false);
   const [createStoreError, setCreateStoreError] = useState<string | null>(null);
 
@@ -232,12 +237,14 @@ export const Header: React.FC<HeaderProps> = ({
   // src/lib/abonnementNouvelleBoutique.ts, qui l'annonce dans la fenêtre.
   const handleCreateStore = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newStoreName.trim() || creatingStore) return;
+    if (!natureNouvelle || !newStoreName.trim() || creatingStore) return;
     setCreatingStore(true);
     setCreateStoreError(null);
     const { store, error } = await workspace.createStore({
       name: newStoreName.trim(),
       nature: natureNouvelle,
+      phone: telNouvelle.trim() || null,
+      address: adresseNouvelle.trim() || null,
     });
     setCreatingStore(false);
     if (error) {
@@ -247,13 +254,16 @@ export const Header: React.FC<HeaderProps> = ({
     if (store) {
       setShowCreateStoreModal(false);
       setNewStoreName("");
-      setNatureNouvelle(NATURE_PAR_DEFAUT);
+      setNatureNouvelle(null);
+      setTelNouvelle("");
+      setAdresseNouvelle("");
       setWorkspaceMenuOpen(false);
     }
   };
 
   const workspace = useWorkspace();
   const { user, profile, signOut } = useAuth();
+  const IconeNatureNouvelle = natureNouvelle ? ICONE_NATURE[natureNouvelle] : null;
 
   /** Ce que la fenêtre de création annonce de l'ouverture de la boutique. */
   const messageAbonnement = useMemo(() => {
@@ -866,9 +876,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Mobile Bottom Navigation — toujours visible : elle ne se
           replie plus au défilement, les raccourcis restent à portée
           du pouce pendant qu'on lit une page longue. */}
-      <nav
-        className="app-bar-bas lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur border-t border-border shadow-[0_-4px_18px_rgba(38,58,50,0.07)]"
-      >
+      <nav className="app-bar-bas lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur border-t border-border shadow-[0_-4px_18px_rgba(38,58,50,0.07)]">
         {/* Le nombre de colonnes suit le nombre de raccourcis. Il était
             figé à cinq : une boutique qui masquait un module laissait
             une colonne vide et voyait « Plus » se décaler vers la
@@ -922,69 +930,89 @@ export const Header: React.FC<HeaderProps> = ({
         onClose={() => {
           setShowCreateStoreModal(false);
           setCreateStoreError(null);
+          setNatureNouvelle(null);
         }}
-        size="2xl"
-        icon={<Store className="h-4 w-4" />}
-        title="Créer une boutique"
-        description="Vous en devenez propriétaire."
+        size="xl"
+        icon={
+          IconeNatureNouvelle ? (
+            <IconeNatureNouvelle className="h-4 w-4" />
+          ) : (
+            <Store className="h-4 w-4" />
+          )
+        }
+        title={natureNouvelle ? motsDeCreation(natureNouvelle).titre : "Créer une boutique"}
+        description={
+          natureNouvelle
+            ? `${natureParCle(natureNouvelle).nom} · étape 2 sur 2`
+            : "Étape 1 sur 2 · votre activité"
+        }
         dismissible={!creatingStore}
         footer={
-          <>
+          natureNouvelle ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setNatureNouvelle(null);
+                  setCreateStoreError(null);
+                }}
+                disabled={creatingStore}
+                className="app-btn-secondary"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Changer d&apos;activité
+              </button>
+              <button
+                type="submit"
+                form="create-store-form"
+                disabled={creatingStore || !newStoreName.trim()}
+                className="app-btn-primary"
+              >
+                {creatingStore ? "Création..." : motsDeCreation(natureNouvelle).bouton}
+              </button>
+            </>
+          ) : (
             <button
               type="button"
-              onClick={() => {
-                setShowCreateStoreModal(false);
-                setCreateStoreError(null);
-              }}
+              onClick={() => setShowCreateStoreModal(false)}
               className="app-btn-secondary"
             >
               Annuler
             </button>
-            <button
-              type="submit"
-              form="create-store-form"
-              disabled={creatingStore}
-              className="app-btn-primary"
-            >
-              {creatingStore ? "Création..." : "Créer la boutique"}
-            </button>
-          </>
+          )
         }
       >
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          Une boutique neuve, indépendante des autres : ses produits, ventes, clients et réglages
-          lui sont propres.
-        </p>
-
-        {messageAbonnement && (
-          <p className={`mt-3 text-sm font-medium ${messageAbonnement.ton}`}>
-            {messageAbonnement.texte}
-          </p>
-        )}
-
-        <form onSubmit={handleCreateStore} id="create-store-form" className="mt-4 space-y-4">
-          <input
-            type="text"
-            required
-            autoFocus
-            value={newStoreName}
-            onChange={(e) => setNewStoreName(e.target.value)}
-            placeholder="Nom de la nouvelle boutique"
-            aria-label="Nom de la nouvelle boutique"
-            className="app-field"
+        {natureNouvelle ? (
+          <FormulaireNouvelleBoutique
+            id="create-store-form"
+            nature={natureNouvelle}
+            nom={newStoreName}
+            onNom={setNewStoreName}
+            telephone={telNouvelle}
+            onTelephone={setTelNouvelle}
+            adresse={adresseNouvelle}
+            onAdresse={setAdresseNouvelle}
+            onSubmit={handleCreateStore}
+            erreur={createStoreError}
+            note={
+              messageAbonnement && (
+                <p className={`text-sm font-medium ${messageAbonnement.ton}`}>
+                  {messageAbonnement.texte}
+                </p>
+              )
+            }
           />
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Type d&apos;activité
+        ) : (
+          <>
+            <BarreEtapes etape={1} />
+            <h3 className="mt-3 text-lg font-bold text-foreground">Quelle est son activité ?</h3>
+            <p className="mb-4 mt-1 text-sm leading-relaxed text-muted-foreground">
+              Une boutique neuve, indépendante des autres : ses produits, ventes, clients et
+              réglages lui sont propres. L&apos;application s&apos;adapte à son métier.
             </p>
-            <ChoixNature
-              valeur={natureNouvelle}
-              onChange={setNatureNouvelle}
-              desactive={creatingStore}
-            />
-          </div>
-          {createStoreError && <p className="text-sm font-medium t-danger">{createStoreError}</p>}
-        </form>
+            <ChoixMetier onChoisir={setNatureNouvelle} />
+          </>
+        )}
       </Modal>
 
       {/* ── Rejoindre une boutique avec un code d'invitation ── */}
