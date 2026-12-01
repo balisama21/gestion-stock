@@ -28,6 +28,8 @@ interface Props {
   onDisposition?: (id: string) => void;
   /** L'éditeur couvre l'écran : la fenêtre du dessous ne doit plus se fermer à Échap. */
   onOuverture?: (ouvert: boolean) => void;
+  /** Un petit bouton « Mise en page », rangé avec les options du tirage. */
+  discret?: boolean;
 }
 
 /** « Modifier sur la feuille » depuis un document réel, pour qui a le droit de régler les documents. */
@@ -39,6 +41,7 @@ export const ModifierMiseEnPage: React.FC<Props> = ({
   pieceFigee,
   onDisposition,
   onOuverture,
+  discret,
 }) => {
   const { confirmer, modaleConfirmation } = useConfirmation();
   const ctx = useReglagesModifiables();
@@ -109,15 +112,16 @@ export const ModifierMiseEnPage: React.FC<Props> = ({
       <button
         type="button"
         onClick={ouvrir}
-        className="app-btn-secondary"
+        className={discret ? "app-doc-puce-bouton" : "app-btn-secondary"}
+        aria-label={discret ? "Modifier sur la feuille" : undefined}
         title={
           pieceFigee
             ? "Cette pièce est déjà émise et garde sa présentation. Les changements vaudront pour les suivantes."
             : "Écrire les textes sur la feuille, déplacer les blocs, poser le cachet et la signature"
         }
       >
-        <LayoutTemplate className="h-4 w-4" />
-        Modifier sur la feuille
+        <LayoutTemplate className={discret ? "h-3.5 w-3.5" : "h-4 w-4"} />
+        {discret ? "Mise en page" : "Modifier sur la feuille"}
       </button>
       {erreur && !edition && (
         <span role="alert" className="text-xs t-danger">
