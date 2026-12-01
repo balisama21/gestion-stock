@@ -1,3 +1,4 @@
+import { ProgressionPaiement } from "./shared/ProgressionPaiement";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Sale, Product, Seller, LocaleSetting, StoreSettings } from "../types";
 import { aUneEquipe } from "../lib/vendeurs";
@@ -981,31 +982,52 @@ export const VentesView: React.FC<VentesViewProps> = ({
         statut: badgePaiement(s.statutCredit),
       },
       detailTitle: nom,
-      detailSubtitle: `Vente ${s.numero}`,
+      detailSubtitle: "Vente " + s.numero,
+      detailBody: (
+        <>
+          {showPaiement && showSolde && (
+            <ProgressionPaiement paye={s.montantPaye} reste={s.soldeDu} />
+          )}
+          {s.productId && (
+            <div className="detail-photo-produit">
+              <VignetteProduit nom={nom} chemin={vignettes.get(s.productId)} taille={72} />
+              <span className="min-w-0 text-sm">{nom}</span>
+            </div>
+          )}
+        </>
+      ),
       details: [
         { label: "Date", value: formatDateLocale(s.date, locale) },
         { label: "Référence", value: s.numero },
-        { label: "Code produit", value: prod?.numero ?? "—" },
+        { group: "Produit", label: "Code produit", value: prod?.numero ?? "—" },
         {
+          group: "Produit",
           label: "Quantité",
           value: qte.detail ? `${qte.principal} (${qte.detail})` : qte.principal,
         },
         ...(showMontant
           ? [
-              { label: "Prix unitaire", value: formatCurrency(s.prixVenteUnit) },
-              { label: "Total", value: formatCurrency(s.totalVente) },
+              { group: "Produit", label: "Prix unitaire", value: formatCurrency(s.prixVenteUnit) },
+              {
+                group: "Paiement",
+                prominent: true,
+                label: "Total",
+                value: formatCurrency(s.totalVente),
+              },
             ]
           : []),
         ...(showMargeLigne
           ? [
               {
+                group: "Paiement",
                 label: "Marge",
                 value: <span className="t-success">+{formatCurrency(s.margeTotale)}</span>,
               },
             ]
           : []),
-        { label: "Vendeur", value: s.vendeur },
+        { group: "Intervenants", label: "Vendeur", value: s.vendeur },
         {
+          group: "Intervenants",
           label: "Client",
           value: s.clientCredit ? (
             <span className="inline-flex items-center gap-2">
@@ -1018,18 +1040,27 @@ export const VentesView: React.FC<VentesViewProps> = ({
           hideIfEmpty: true,
         },
         ...(showMontant && s.montantAvoire > 0
-          ? [{ label: "Annulé par avoir", value: formatCurrency(s.montantAvoire) }]
+          ? [
+              {
+                group: "Paiement",
+                label: "Annulé par avoir",
+                value: formatCurrency(s.montantAvoire),
+              },
+            ]
           : []),
-        ...(showPaiement ? [{ label: "Payé", value: formatCurrency(s.montantPaye) }] : []),
+        ...(showPaiement
+          ? [{ group: "Paiement", label: "Payé", value: formatCurrency(s.montantPaye) }]
+          : []),
         ...(showSolde && s.soldeDu > 0
           ? [
               {
+                group: "Paiement",
                 label: "Reste à payer",
                 value: <span className="t-warning">{formatCurrency(s.soldeDu)}</span>,
               },
             ]
           : []),
-        { label: "Statut", value: s.statutCredit },
+        { group: "Paiement", label: "Statut", value: s.statutCredit },
       ],
       actions: (
         <>
@@ -1157,7 +1188,8 @@ export const VentesView: React.FC<VentesViewProps> = ({
       detailTitle: `${lignes.length} produits`,
       detailSubtitle: `Vente du ${formatDateLocale(premiere.date, locale)}`,
       detailBody: (
-        <div className="app-list mb-2 rounded-xl border border-border">
+        <div>
+          {showPaiement && showSolde && <ProgressionPaiement paye={paye} reste={du} />}
           {lignes.map((v) => {
             const prod = products.find((p) => p.id === v.productId);
             const nom = prod ? getProductLabel(prod, products) : getSaleLabel(v, products);
@@ -1231,25 +1263,31 @@ export const VentesView: React.FC<VentesViewProps> = ({
           ),
           hideIfEmpty: true,
         },
-        ...(showMontant ? [{ label: "Total", value: formatCurrency(total) }] : []),
+        ...(showMontant
+          ? [{ group: "Paiement", prominent: true, label: "Total", value: formatCurrency(total) }]
+          : []),
         ...(showMargeLigne
           ? [
               {
+                group: "Paiement",
                 label: "Marge",
                 value: <span className="t-success">+{formatCurrency(marge)}</span>,
               },
             ]
           : []),
-        ...(showPaiement ? [{ label: "Payé", value: formatCurrency(paye) }] : []),
+        ...(showPaiement
+          ? [{ group: "Paiement", label: "Payé", value: formatCurrency(paye) }]
+          : []),
         ...(showSolde && du > 0
           ? [
               {
+                group: "Paiement",
                 label: "Reste à payer",
                 value: <span className="t-warning">{formatCurrency(du)}</span>,
               },
             ]
           : []),
-        { label: "Statut", value: statut },
+        { group: "Paiement", label: "Statut", value: statut },
       ],
       actions: (
         <button

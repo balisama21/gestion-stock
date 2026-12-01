@@ -1,3 +1,4 @@
+import { ProgressionPaiement } from "./shared/ProgressionPaiement";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { Purchase, Product, LocaleSetting, StoreSettings } from "../types";
 import { useMarque } from "../hooks/useMarque";
@@ -1063,11 +1064,15 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
       ) : null,
     },
     detailTitle: getPurchaseLabel(p, products),
-    detailSubtitle: `Achat ${p.numero}`,
+    detailSubtitle: "Achat " + p.numero,
+    detailBody: showPrix ? (
+      <ProgressionPaiement paye={p.montantPaye} reste={p.soldeDu} />
+    ) : undefined,
     details: [
       { label: "Date", value: formatDateLocale(p.date, locale) },
       { label: "Référence", value: p.numero },
       {
+        group: "Produit",
         label: "Quantité",
         value: quantiteAchetee(p).detail
           ? `${quantiteAchetee(p).principal} (${quantiteAchetee(p).detail})`
@@ -1075,15 +1080,22 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
       },
       ...(showPrix
         ? [
-            { label: "Prix unitaire", value: formatCurrency(p.prixAchatUnit) },
-            { label: "Total", value: formatCurrency(p.totalAchat) },
+            { group: "Produit", label: "Prix unitaire", value: formatCurrency(p.prixAchatUnit) },
             {
+              group: "Règlement",
+              prominent: true,
+              label: "Total",
+              value: formatCurrency(p.totalAchat),
+            },
+            {
+              group: "Règlement",
               label: "Réglé au fournisseur",
               value: formatCurrency(p.montantPaye),
             },
             ...(p.soldeDu > 0
               ? [
                   {
+                    group: "Règlement",
                     label: "Reste à payer",
                     value: <span className="t-warning">{formatCurrency(p.soldeDu)}</span>,
                   },
@@ -1092,7 +1104,14 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
           ]
         : []),
       ...(showFournisseur
-        ? [{ label: "Fournisseur", value: p.fournisseur || "-", hideIfEmpty: true }]
+        ? [
+            {
+              group: "Fournisseur",
+              label: "Fournisseur",
+              value: p.fournisseur || "-",
+              hideIfEmpty: true,
+            },
+          ]
         : []),
     ],
     actions: (

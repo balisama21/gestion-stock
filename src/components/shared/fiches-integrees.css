@@ -1,0 +1,108 @@
+/* Scoped to the three detail areas: lists, forms and other fiches retain their styles. */
+.fiche-integree {
+  min-width: 0;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--foreground);
+}
+.fiche-integree > .app-fiche-section {
+  padding: 16px 18px;
+}
+.fiche-integree .app-fiche-titre {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted-foreground);
+  margin-bottom: 12px;
+}
+.fiche-integree .app-bilan {
+  gap: 12px;
+}
+.fiche-integree .app-bilan-tete {
+  background: var(--success-soft);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.fiche-integree .app-bilan-total {
+  color: var(--primary);
+  font-size: clamp(24px, 5vw, 30px);
+  overflow-wrap: anywhere;
+}
+.fiche-integree .app-bilan-legende > div:last-child {
+  text-align: left;
+}
+.fiche-integree .app-bilan-legende > div:last-child dt {
+  justify-content: flex-start;
+}
+.fiche-integree .app-bilan-legende > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fiche-integree .app-bilan-jauge {
+  height: 6px;
+  background: var(--muted);
+}
+.fiche-integree .app-bilan-jauge > span {
+  background: var(--primary);
+}
+.fiche-integree-coordonnees {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.fiche-integree-coordonnees > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fiche-integree-coordonnees a {
+  min-height: 36px;
+}
+.fiche-integree-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fiche-integree-actions > button {
+  min-height: 40px;
+}
+.fiche-integree .app-list-row {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.fiche-integree-commande {
+  padding: 16px 18px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 18px;
+}
+.fiche-integree-articles {
+  display: grid;
+}
+.fiche-integree-article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 13px;
+}
+.fiche-integree-article + .fiche-integree-article {
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 420px) {
+  .fiche-integree > .app-fiche-section,
+  .fiche-integree-commande {
+    padding: 14px;
+  }
+  .fiche-integree-coordonnees {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .fiche-integree-article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

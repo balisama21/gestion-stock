@@ -31,6 +31,7 @@ interface ModalProps {
   premierPlan?: boolean;
   children: React.ReactNode;
   bodyClassName?: string;
+  detail?: boolean;
 }
 
 /**
@@ -117,6 +118,7 @@ export const Modal: React.FC<ModalProps> = ({
   premierPlan = false,
   children,
   bodyClassName = "",
+  detail = false,
 }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const idRef = useRef<symbol>(Symbol("modal"));
@@ -389,7 +391,7 @@ export const Modal: React.FC<ModalProps> = ({
             className="app-modal-footer flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-5 sm:pb-5"
             style={{ boxShadow: "var(--elev-2)" }}
           >
-            <PiedActions>{footer}</PiedActions>
+            <PiedActions rangerDanger={detail}>{footer}</PiedActions>
           </footer>
         )}
       </div>

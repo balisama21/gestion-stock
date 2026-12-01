@@ -26,6 +26,7 @@ import { DataList, type DataListItem } from "./shared/DataList";
 import { VignetteProduit, vignettesParProduit } from "./shared/VignetteProduit";
 import { Deux, Stock, Texte } from "./shared/Cellules";
 import { Modal } from "./shared/Modal";
+import { PhotoProduitFiche } from "./produits/PhotoProduitFiche";
 import { DetailsProduit } from "./produits/DetailsProduit";
 import { ChampPrixAchat, ChoixUnite, PrixDeVenteDuProduit } from "./produits/UniteEtPrix";
 import { PRIX_AUTO_DEFAUT, type ReglagesPrixAuto } from "../lib/prixAuto";
@@ -756,27 +757,87 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
       },
       detailTitle: getProductLabel(p, products),
       detailSubtitle: p.numero,
+      detailBody: (
+        <>
+          <PhotoProduitFiche
+            key={storeId + ":" + p.id}
+            nom={getProductLabel(p, products)}
+            productId={p.id}
+            storeId={storeId}
+            images={productImages}
+            modifiable={canEdit}
+            onAdd={onAddProductImage}
+            onDelete={onDeleteProductImage}
+          />
+          <span
+            className={
+              "app-badge " +
+              (rupture ? "app-badge-danger" : bas ? "app-badge-warning" : "app-badge-success")
+            }
+          >
+            {!suivi
+              ? "Stock non suivi"
+              : rupture
+                ? "Rupture de stock"
+                : bas
+                  ? "Stock faible"
+                  : "Stock suffisant"}
+          </span>
+        </>
+      ),
       details: [
         { label: "Référence", value: p.numero },
         {
+          group: "Disponibilité",
           label: "Stock actuel",
           value: `${quantiteEnMots(p.stockActuel, p.unite)}${enCartons ? ` (${enCartons})` : ""}`,
         },
-        { label: "Stock réservé", value: `${p.stockReserve}`, hideIfEmpty: true },
-        { label: "Stock disponible", value: `${p.stockDisponible}` },
-        { label: "Seuil d'alerte", value: `${p.seuilAlerte}` },
-        ...(showPrixAchat ? [{ label: "Prix d'achat", value: formatCurrency(p.prixAchat) }] : []),
         {
+          group: "Disponibilité",
+          label: "Stock réservé",
+          value: `${p.stockReserve}`,
+          hideIfEmpty: true,
+        },
+        { group: "Disponibilité", label: "Stock disponible", value: `${p.stockDisponible}` },
+        { group: "Disponibilité", label: "Seuil d'alerte", value: `${p.seuilAlerte}` },
+        ...(showPrixAchat
+          ? [
+              {
+                group: "Prix et rentabilité",
+                label: "Prix d'achat",
+                value: formatCurrency(p.prixAchat),
+              },
+            ]
+          : []),
+        {
+          prominent: true,
           label: p.unite ? `Prix de vente (${p.unite})` : "Prix de vente",
           value: formatCurrency(p.prixVenteDefaut),
         },
+        ...(showPrixAchat && showField("prix_vente")
+          ? [
+              {
+                group: "Prix et rentabilité",
+                label: "Marge brute unitaire",
+                value: formatCurrency(p.prixVenteDefaut - p.prixAchat),
+              },
+            ]
+          : []),
         ...p.conditionnements.map((c) => ({
+          group: "Conditionnements",
           label: c.nom.charAt(0).toUpperCase() + c.nom.slice(1),
           value: `${libelleConditionnement(c, p.unite)} · ${formatCurrency(prixVenteDe(c, p))}`,
         })),
-        { label: "Catégorie", value: categorie ?? "", hideIfEmpty: true },
+        { group: "Informations", label: "Catégorie", value: categorie ?? "", hideIfEmpty: true },
         ...(showFournisseur
-          ? [{ label: "Fournisseur", value: p.fournisseur || "-", hideIfEmpty: true }]
+          ? [
+              {
+                group: "Informations",
+                label: "Fournisseur",
+                value: p.fournisseur || "-",
+                hideIfEmpty: true,
+              },
+            ]
           : []),
       ],
       actions: (

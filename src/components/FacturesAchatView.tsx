@@ -391,13 +391,19 @@ export const FacturesAchatView: React.FC<Props> = ({
       details: [
         { label: "Date", value: formatDateLocale(f.date, "FR") },
         {
+          group: "Règlement",
           label: "Échéance",
           value: f.date_echeance ? formatDateLocale(f.date_echeance, "FR") : "—",
         },
         { label: "N° du fournisseur", value: f.numero_fournisseur || "—" },
-        { label: "Total", value: formatCurrency(f.total ?? 0) },
-        { label: "Déjà réglé", value: formatCurrency(f.montant_paye ?? 0) },
-        { label: "Reste à régler", value: formatCurrency(reste) },
+        {
+          group: "Règlement",
+          prominent: true,
+          label: "Total",
+          value: formatCurrency(f.total ?? 0),
+        },
+        { group: "Règlement", label: "Déjà réglé", value: formatCurrency(f.montant_paye ?? 0) },
+        { group: "Règlement", label: "Reste à régler", value: formatCurrency(reste) },
         { label: "Note", value: f.note || "-", hideIfEmpty: true },
       ],
       actions: (
