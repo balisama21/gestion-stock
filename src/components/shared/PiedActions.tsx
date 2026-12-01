@@ -52,7 +52,10 @@ const useEffetDeMiseEnPage = typeof window === "undefined" ? useEffect : useLayo
 /** Au plus, ce nombre d'actions courantes restent en vue. */
 const VISIBLES_MAX = 2;
 
-export const PiedActions: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const PiedActions: React.FC<{ children: React.ReactNode; rangerDanger?: boolean }> = ({
+  children,
+  rangerDanger = false,
+}) => {
   const [ouvert, setOuvert] = useState(false);
   const [visibles, setVisibles] = useState(VISIBLES_MAX);
   const zone = useRef<HTMLDivElement>(null);
@@ -90,7 +93,12 @@ export const PiedActions: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const elements = deplier(children);
-  if (elements.length < SEUIL || !elements.every(estBouton)) return <>{children}</>;
+  if (
+    !elements.every(estBouton) ||
+    (elements.length < SEUIL &&
+      !(rangerDanger && elements.some((b) => classe(b).includes("app-btn-danger"))))
+  )
+    return <>{children}</>;
   const boutons = elements as Bouton[];
 
   const principale = boutons.find((b) => classe(b).includes("app-btn-primary")) ?? null;

@@ -1,3 +1,5 @@
+import { PiedActions } from "./shared/PiedActions";
+import "./shared/fiches-integrees.css";
 import React, { useMemo, useState } from "react";
 import { repartirVentesParClient } from "../lib/ventesClients";
 import { montantCommande, resteDuCommande } from "../lib/commandes";
@@ -784,14 +786,14 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             id="fiche-client"
             cle={selection.id}
             libelle={`Fiche de ${selection.nom}`}
-            className="lg:col-span-2"
+            className="lg:col-span-2 fiche-integree"
           >
             {/* ── Identité ── */}
-            <FicheSection className="space-y-4">
+            <FicheSection className="space-y-4 fiche-integree-identite">
               <div className="flex items-start justify-between gap-3">
                 <AvatarModifiable nom={selection.nom} taille={52} />
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-lg font-bold text-foreground">
+                  <h3 className="break-words text-lg font-bold text-foreground">
                     {selection.nom}
                     {selection.prenom ? ` ${selection.prenom}` : ""}
                   </h3>
@@ -815,32 +817,34 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelection(null)}
+                  className="app-btn-icon h-9 w-9"
+                  aria-label="Fermer la fiche"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="fiche-integree-actions">
+                <PiedActions key={selection.id} rangerDanger>
                   <button
                     type="button"
                     onClick={() => ouvrirEdition(selection)}
-                    className="app-btn-icon h-9 w-9"
+                    className="app-btn-secondary"
                     aria-label={`Modifier ${selection.nom}`}
                   >
-                    <Pencil className="h-4 w-4" />
+                    <Pencil className="h-4 w-4" /> Modifier
                   </button>
                   <button
                     type="button"
                     onClick={() => setSuppressionDemandee(true)}
-                    className="app-btn-icon h-9 w-9"
+                    className="app-btn-danger"
                     aria-label={`Supprimer ${selection.nom}`}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" /> Supprimer
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelection(null)}
-                    className="app-btn-icon h-9 w-9"
-                    aria-label="Fermer la fiche"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
+                </PiedActions>
               </div>
 
               {/* Une suppression ne se déclenche jamais au premier clic. */}
@@ -879,7 +883,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 selection.entreprise ||
                 selection.adresse ||
                 selection.ville) && (
-                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                <div className="fiche-integree-coordonnees">
                   {selection.entreprise && (
                     <span className="flex items-center gap-1.5">
                       <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

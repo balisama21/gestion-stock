@@ -1,3 +1,5 @@
+import { PiedActions } from "./shared/PiedActions";
+import "./shared/fiches-integrees.css";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   Building2,
@@ -866,13 +868,13 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
             id="fiche-fournisseur"
             cle={selection.id}
             libelle={`Fiche de ${selection.nom}`}
-            className="lg:col-span-2"
+            className="lg:col-span-2 fiche-integree"
           >
             {/* ── Identité ── */}
-            <FicheSection className="space-y-4">
+            <FicheSection className="space-y-4 fiche-integree-identite">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="truncate text-lg font-bold text-foreground">{selection.nom}</h3>
+                  <h3 className="break-words text-lg font-bold text-foreground">{selection.nom}</h3>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     {nomDuType(selection) && (
                       <span className="app-badge app-badge-info">{nomDuType(selection)}</span>
@@ -893,36 +895,38 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
                     )}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelection(null)}
+                  className="app-btn-icon h-9 w-9"
+                  aria-label="Fermer la fiche"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="fiche-integree-actions">
+                <PiedActions key={selection.id} rangerDanger>
                   {peutModifier && (
                     <button
                       type="button"
                       onClick={() => ouvrirEdition(selection)}
-                      className="app-btn-icon h-9 w-9"
+                      className="app-btn-secondary"
                       aria-label={`Modifier ${selection.nom}`}
                     >
-                      <Pencil className="h-4 w-4" />
+                      <Pencil className="h-4 w-4" /> Modifier
                     </button>
                   )}
                   {peutSupprimer && (
                     <button
                       type="button"
                       onClick={() => setSuppressionDemandee(true)}
-                      className="app-btn-icon h-9 w-9"
+                      className="app-btn-danger"
                       aria-label={`Supprimer ${selection.nom}`}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" /> Supprimer
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setSelection(null)}
-                    className="app-btn-icon h-9 w-9"
-                    aria-label="Fermer la fiche"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
+                </PiedActions>
               </div>
 
               {suppressionDemandee && (
@@ -961,7 +965,7 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
                 selection.telephone ||
                 selection.email ||
                 selection.ville) && (
-                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                <div className="fiche-integree-coordonnees">
                   {selection.entreprise && (
                     <span className="flex items-center gap-1.5">
                       <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1003,7 +1007,7 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
                 </div>
               )}
               {(selection.conditions_paiement || selection.delai_livraison_jours !== null) && (
-                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                <div className="fiche-integree-coordonnees">
                   {selection.conditions_paiement && (
                     <span className="flex items-center gap-1.5">
                       <ShoppingCart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

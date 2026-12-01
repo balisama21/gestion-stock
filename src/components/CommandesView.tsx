@@ -1,3 +1,6 @@
+import { PiedActions } from "./shared/PiedActions";
+import { FicheBilan } from "./shared/Fiche";
+import "./shared/fiches-integrees.css";
 import React, { useState, useMemo } from "react";
 import { montantCommande, resteDuCommande } from "../lib/commandes";
 import {
@@ -487,20 +490,29 @@ export const CommandesView: React.FC<CommandesViewProps> = ({
    * ligne du tableau).
    */
   const detailCommande = (order: Order) => (
-    <div className="border-t border-border px-4 pb-4 pt-3 space-y-3">
+    <section
+      className="fiche-integree fiche-integree-commande"
+      aria-label={"Détail de la commande " + order.numero}
+    >
+      <FicheBilan
+        libelle="Total de la commande"
+        total={formatCurrency(order.montant_total)}
+        regle={order.montant_paye}
+        reste={order.reste_a_payer ?? 0}
+        libelleRegle="Déjà payé"
+        libelleReste="Reste à payer"
+        format={formatCurrency}
+      />
       {/* Items */}
       {order.items && order.items.length > 0 && (
         <div>
           <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
             Produits commandés
           </div>
-          <div className="space-y-1">
+          <div className="fiche-integree-articles">
             {order.items.map((item) => (
-              <div
-                key={item.id}
-                className="flex justify-between text-xs p-2 bg-muted/40 rounded-lg"
-              >
-                <span className="text-foreground font-medium">
+              <div key={item.id} className="fiche-integree-article">
+                <span className="min-w-0 break-words text-foreground font-medium">
                   {getOrderItemLabel(item, products)} ·{" "}
                   {quantiteEnMots(
                     item.quantite,
@@ -516,73 +528,51 @@ export const CommandesView: React.FC<CommandesViewProps> = ({
         </div>
       )}
 
-      {/* Payment summary */}
-      <div className="grid grid-cols-3 gap-2 text-xs">
-        <div className="bg-muted/50 rounded-lg p-2 text-center">
-          <div className="font-mono font-bold text-foreground">
-            {formatCurrency(order.montant_total)}
-          </div>
-          <div className="text-muted-foreground">Total</div>
-        </div>
-        <div className="bg-emerald-500/10 rounded-lg p-2 text-center border border-emerald-500/20">
-          <div className="font-mono font-bold t-success">{formatCurrency(order.montant_paye)}</div>
-          <div className="text-muted-foreground">Payé</div>
-        </div>
-        <div
-          className={`rounded-lg p-2 text-center border ${(order.reste_a_payer ?? 0) > 0 ? "bg-red-500/10 border-red-500/20" : "bg-muted/50 border-border"}`}
-        >
-          <div
-            className={`font-mono font-bold ${(order.reste_a_payer ?? 0) > 0 ? "t-danger" : "text-muted-foreground"}`}
-          >
-            {formatCurrency(order.reste_a_payer ?? 0)}
-          </div>
-          <div className="text-muted-foreground">Reste</div>
-        </div>
-      </div>
-
       {order.note && <p className="text-xs text-muted-foreground italic">{order.note}</p>}
 
       {/* Actions */}
-      <div className="flex flex-wrap gap-2 pt-1">
-        {(order.reste_a_payer ?? 0) > 0 && (
-          <button
-            onClick={() => {
-              setSelectedOrder(order);
-              setPaymentAttemptKey(
-                typeof crypto !== "undefined" && crypto.randomUUID
-                  ? crypto.randomUUID()
-                  : `payment-${Date.now()}-${Math.random()}`,
-              );
-              setShowPaymentModal(true);
-            }}
-            className="app-btn-primary text-xs"
-          >
-            <CreditCard className="w-3.5 h-3.5" />
-            Enregistrer paiement
-          </button>
-        )}
-        {order.statut_commande !== "livre" && order.statut_commande !== "annule" && (
-          <button
-            onClick={() => handleDeliver(order)}
-            disabled={processingOrderId === order.id}
-            className="app-btn-secondary text-xs"
-          >
-            <Truck className="w-3.5 h-3.5" />
-            {processingOrderId === order.id ? "..." : "Marquer livré"}
-          </button>
-        )}
-        {isOwner && order.statut_commande !== "annule" && (
-          <button
-            onClick={() => requestCancel(order)}
-            disabled={processingOrderId === order.id}
-            className="app-btn-danger text-xs"
-          >
-            <XCircle className="w-3.5 h-3.5" />
-            {processingOrderId === order.id ? "..." : "Annuler"}
-          </button>
-        )}
+      <div className="fiche-integree-actions">
+        <PiedActions key={order.id} rangerDanger>
+          {(order.reste_a_payer ?? 0) > 0 && (
+            <button
+              onClick={() => {
+                setSelectedOrder(order);
+                setPaymentAttemptKey(
+                  typeof crypto !== "undefined" && crypto.randomUUID
+                    ? crypto.randomUUID()
+                    : `payment-${Date.now()}-${Math.random()}`,
+                );
+                setShowPaymentModal(true);
+              }}
+              className="app-btn-primary text-xs"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              Enregistrer paiement
+            </button>
+          )}
+          {order.statut_commande !== "livre" && order.statut_commande !== "annule" && (
+            <button
+              onClick={() => handleDeliver(order)}
+              disabled={processingOrderId === order.id}
+              className="app-btn-secondary text-xs"
+            >
+              <Truck className="w-3.5 h-3.5" />
+              {processingOrderId === order.id ? "..." : "Marquer livré"}
+            </button>
+          )}
+          {isOwner && order.statut_commande !== "annule" && (
+            <button
+              onClick={() => requestCancel(order)}
+              disabled={processingOrderId === order.id}
+              className="app-btn-danger text-xs"
+            >
+              <XCircle className="w-3.5 h-3.5" />
+              {processingOrderId === order.id ? "..." : "Annuler"}
+            </button>
+          )}
+        </PiedActions>
       </div>
-    </div>
+    </section>
   );
 
   return (

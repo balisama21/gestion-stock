@@ -412,12 +412,13 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
     details: [
       { label: "Date", value: formatDateLocale(e.date, locale) },
       { label: "Référence", value: e.numero },
-      { label: "Vendeur", value: e.vendeur },
-      { label: "Type", value: e.type },
-      { label: "Note", value: e.note || "-", hideIfEmpty: true },
+      { group: "Informations", label: "Vendeur", value: e.vendeur },
+      { group: "Informations", label: "Type", value: e.type },
+      { group: "Justificatif", label: "Note", value: e.note || "-", hideIfEmpty: true },
       ...(e.justificatif
         ? [
             {
+              group: "Justificatif",
               label: "Reçu",
               value: (
                 <button
@@ -431,8 +432,9 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
             },
           ]
         : []),
-      { label: "Montant", value: formatCurrency(e.montant) },
+      { group: "Trésorerie", prominent: true, label: "Montant", value: formatCurrency(e.montant) },
       {
+        group: "Trésorerie",
         label: "Effet sur la trésorerie",
         value: <span className="t-danger">{formatCurrency(e.impactTresorerieGlobale)}</span>,
       },

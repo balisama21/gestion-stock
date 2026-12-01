@@ -444,8 +444,9 @@ export const DevisView: React.FC<DevisViewProps> = ({
           label: "Valable jusqu'au",
           value: devis.valide_jusqu_au ? formatDateLocale(devis.valide_jusqu_au, "FR") : "—",
         },
-        { label: "Total", value: formatCurrency(devis.total) },
+        { group: "Montants", prominent: true, label: "Total", value: formatCurrency(devis.total) },
         {
+          group: "Suivi",
           label: "Statut",
           // Tant que le devis attend une réponse, son statut se change
           // ici, d'un geste, plutôt que par trois boutons de plus au

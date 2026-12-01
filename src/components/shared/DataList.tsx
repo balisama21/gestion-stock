@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ChevronRight, Inbox, MoreVertical } from "lucide-react";
+import { DetailsFiche } from "./DetailsFiche";
 import { Modal } from "./Modal";
 import { AvisIntrouvable } from "./AvisIntrouvable";
 import { useEcranTableau } from "../../hooks/useEcranTableau";
@@ -9,6 +10,8 @@ export interface DetailField {
   value: React.ReactNode;
   /** Ligne masquée si la valeur est vide, nulle, « - » ou « 0 ». */
   hideIfEmpty?: boolean;
+  group?: string;
+  prominent?: boolean;
 }
 
 export interface DataListItem {
@@ -499,22 +502,14 @@ export const DataList: React.FC<DataListProps> = ({
             (typeof openItem.primary === "string" ? openItem.primary : "Détail")
           }
           description={openItem.detailSubtitle}
+          detail
           footer={openItem.actions}
         >
-          {/* Ce qui ne tient pas dans un couple libellé / valeur : les
-              lignes d'un ticket, par exemple, qui ont chacune leur
-              montant et leurs propres actions. */}
-          {openItem.detailBody}
-          <dl className="divide-y divide-border">
-            {(openItem.details ?? [])
-              .filter((f) => !(f.hideIfEmpty && isEmpty(f.value)))
-              .map((f, i) => (
-                <div key={i} className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
-                  <dt className="shrink-0 text-muted-foreground">{f.label}</dt>
-                  <dd className="min-w-0 text-right font-medium text-foreground">{f.value}</dd>
-                </div>
-              ))}
-          </dl>
+          <DetailsFiche
+            fields={(openItem.details ?? []).filter((f) => !(f.hideIfEmpty && isEmpty(f.value)))}
+          >
+            {openItem.detailBody}
+          </DetailsFiche>
         </Modal>
       )}
 

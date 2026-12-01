@@ -243,9 +243,9 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
     detailSubtitle: `Apport du ${formatDateLocale(app.date, locale)}`,
     details: [
       { label: "Date", value: formatDateLocale(app.date, locale) },
-      { label: "Source", value: app.source },
-      { label: "Montant", value: formatCurrency(app.montant) },
-      { label: "Note", value: app.note || "", hideIfEmpty: true },
+      { group: "Apport", label: "Source", value: app.source },
+      { group: "Apport", prominent: true, label: "Montant", value: formatCurrency(app.montant) },
+      { group: "Informations", label: "Note", value: app.note || "", hideIfEmpty: true },
     ],
     actions: (
       <button

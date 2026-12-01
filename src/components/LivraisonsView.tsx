@@ -405,20 +405,32 @@ export const LivraisonsView: React.FC<LivraisonsViewProps> = ({
         </div>
       ),
       details: [
-        { label: "Statut", value: libelleStatutLivraison(l.statut) },
+        { group: "Suivi de livraison", label: "Statut", value: libelleStatutLivraison(l.statut) },
         {
+          group: "Suivi de livraison",
           label: "Prévue le",
           value: l.date_prevue ? formatDateLocale(l.date_prevue, "FR") : "—",
         },
-        { label: "Confiée à", value: aQui(l) ?? "personne", hideIfEmpty: true },
         {
+          group: "Suivi de livraison",
+          label: "Confiée à",
+          value: aQui(l) ?? "personne",
+          hideIfEmpty: true,
+        },
+        {
+          group: "Encaissement",
           label: "À encaisser",
           value: l.montant_a_encaisser > 0 ? formatCurrency(l.montant_a_encaisser) : "rien",
         },
         ...(l.statut === "livree"
           ? [
-              { label: "Encaissé", value: formatCurrency(l.montant_encaisse) },
               {
+                group: "Encaissement",
+                label: "Encaissé",
+                value: formatCurrency(l.montant_encaisse),
+              },
+              {
+                group: "Encaissement",
                 label: "Argent rendu",
                 value: l.argent_remis_le
                   ? new Date(l.argent_remis_le).toLocaleString("fr-FR")
@@ -431,15 +443,27 @@ export const LivraisonsView: React.FC<LivraisonsViewProps> = ({
         ...(l.prise_en_charge_le
           ? [
               {
+                group: "Suivi de livraison",
                 label: "Prise en charge",
                 value: new Date(l.prise_en_charge_le).toLocaleString("fr-FR"),
               },
             ]
           : []),
         ...(l.remise_le
-          ? [{ label: "Remise", value: new Date(l.remise_le).toLocaleString("fr-FR") }]
+          ? [
+              {
+                group: "Suivi de livraison",
+                label: "Remise",
+                value: new Date(l.remise_le).toLocaleString("fr-FR"),
+              },
+            ]
           : []),
-        { label: "Motif de l'échec", value: l.motif_echec ?? "-", hideIfEmpty: true },
+        {
+          group: "Suivi de livraison",
+          label: "Motif de l'échec",
+          value: l.motif_echec ?? "-",
+          hideIfEmpty: true,
+        },
         { label: "Note", value: l.note ?? "-", hideIfEmpty: true },
       ],
       actions: (
