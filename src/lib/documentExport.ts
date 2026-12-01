@@ -37,7 +37,6 @@ const ECHELLE = 3;
 /** Millimètres → pixels CSS, à 96 points par pouce. */
 const mmEnPx = (mm: number) => (mm * 96) / 25.4;
 
-
 /**
  * Photographie le document.
  *
@@ -217,21 +216,30 @@ export async function exporterPdf(
  * saut, et le document sortait précédé d'une page blanche. Une règle
  * `@page` unique, posée le temps de l'impression, ne pose pas ce
  * problème.
+ *
+ * Elle n'est retirée qu'APRÈS l'impression (`afterprint`), et non dès
+ * le retour de `window.print()` : sur Android l'appel rend la main
+ * aussitôt, avant la mise en pages, et la règle disparaissait trop tôt —
+ * un ticket sortait sur une A4. Et un rouleau prend la hauteur du reçu
+ * mesuré : `80mm auto` n'est pas une taille valide, le navigateur
+ * ignorait la déclaration entière.
  */
 export function imprimerDocument(paper: PaperFormat): void {
-  const taille =
-    paper.heightMm === null ? `${paper.widthMm}mm auto` : `${paper.widthMm}mm ${paper.heightMm}mm`;
+  let hauteurMm = paper.heightMm;
+  if (hauteurMm === null) {
+    const recu = document.querySelector<HTMLElement>(".printable-receipt");
+    const px = recu?.offsetHeight ?? 0;
+    hauteurMm = px > 0 ? Math.ceil((px * 25.4) / 96) + 2 * paper.marginMm + 2 : 297;
+  }
 
+  document.getElementById("format-impression")?.remove();
   const style = document.createElement("style");
   style.id = "format-impression";
-  style.textContent = `@media print { @page { size: ${taille}; margin: ${paper.marginMm}mm; } }`;
+  style.textContent = `@media print { @page { size: ${paper.widthMm}mm ${hauteurMm}mm; margin: ${paper.marginMm}mm; } }`;
   document.head.appendChild(style);
+  window.addEventListener("afterprint", () => style.remove(), { once: true });
 
-  try {
-    window.print();
-  } finally {
-    style.remove();
-  }
+  window.print();
 }
 
 /** Nom de fichier sans caractère qu'un système de fichiers refuserait. */

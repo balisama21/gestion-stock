@@ -78,11 +78,15 @@ export function useBonsDePreparation(
         }),
       );
       document.body.classList.add("impression-bon");
-      try {
-        imprimerFeuille(reglages.largeur);
-      } finally {
-        document.body.classList.remove("impression-bon");
-      }
+      // Retirée APRÈS l'impression : sur Android, `window.print()` rend
+      // la main avant la mise en pages, et la retirer aussitôt imprimait
+      // la note à l'écran au lieu des bons.
+      window.addEventListener(
+        "afterprint",
+        () => document.body.classList.remove("impression-bon"),
+        { once: true },
+      );
+      imprimerFeuille(reglages.largeur);
       return null;
     },
     [reglages.largeur, storeId],

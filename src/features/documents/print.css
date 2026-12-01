@@ -145,6 +145,17 @@
     margin: 0 !important;
   }
 
+  /* La feuille garde sur le papier la hauteur qu'elle a à l'écran : le
+     pied (remerciement, coordonnées) et les signatures restent en bas
+     de page, là où l'aperçu les montre. La règle générale de
+     l'application (`.printable-receipt * { min-height: 0 }`) la
+     ramenait à la hauteur de son contenu : un devis d'une ligne sortait
+     avec son pied collé sous le tableau. Un millimètre de moins que la
+     page : un arrondi ne doit pas pousser une page blanche derrière. */
+  .doc-feuille.printable-receipt {
+    min-height: 296mm !important;
+  }
+
   /* ── Pagination ────────────────────────────────────────────────────
      UNE FEUILLE PAR PAGE, posées à la suite par le composant qui a
      mesuré le contenu. C'est le seul moyen d'afficher un « Page 1/2 »

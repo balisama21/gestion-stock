@@ -3,7 +3,7 @@ import { Download, Image as ImageIcon, Printer } from "lucide-react";
 import { messageDErreurExport, reprendreApresDeploiement } from "../../lib/chunkRecovery";
 import type { Document, LigneDocument } from "./lib/buildDocument";
 import { exporterFeuillesImage, exporterFeuillesPdf, exporterRouleauPdf } from "./lib/exporter";
-import { imprimerFeuille } from "./lib/imprimer";
+import { imprimerFeuille, poserPageDImpression, retirerPageDImpression } from "./lib/imprimer";
 import {
   mentionDePage,
   repartirLesPages,
@@ -465,6 +465,17 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
     return () => obs.disconnect();
   }, [mettreALEchelle]);
 
+  /* La page d'impression suit le document affiché tant que sa fenêtre
+     est ouverte : A4, ou rouleau à la hauteur du ticket. Elle n'est
+     retirée qu'à la fermeture — sur Android, `window.print()` rend la
+     main avant la mise en pages (voir `lib/imprimer.ts`). Un aperçu sans
+     actions, celui des réglages, n'imprime pas : il n'y touche pas. */
+  useEffect(() => {
+    if (sansActions) return;
+    poserPageDImpression(rouleau ? { largeurMm, ticket: feuilles.current[0] ?? null } : null);
+  }, [sansActions, rouleau, largeurMm, hauteur]);
+  useEffect(() => (sansActions ? undefined : retirerPageDImpression), [sansActions]);
+
   const exporter = async (type: "pdf" | "image") => {
     const noeuds = noeudsPoses();
     if (noeuds.length === 0 || exportEnCours || !imagesPretes) return;
@@ -608,7 +619,11 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                    */}
                   <button
                     type="button"
-                    onClick={() => imprimerFeuille(rouleau ? largeurMm : undefined)}
+                    onClick={() =>
+                      imprimerFeuille(
+                        rouleau ? { largeurMm, ticket: feuilles.current[0] ?? null } : null,
+                      )
+                    }
                     disabled={!imagesPretes}
                     className="app-btn-primary"
                   >
