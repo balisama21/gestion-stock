@@ -141,6 +141,8 @@ describe("les bons de préparation", () => {
     const impression = vi.spyOn(window, "print").mockImplementation(() => {
       classePendantImpression = document.body.classList.contains("impression-bon");
       contenu = document.querySelector(".bon-impression")?.textContent ?? "";
+      // Comme un vrai navigateur, une fois l'impression faite.
+      window.dispatchEvent(new Event("afterprint"));
     });
     const Essai = () => {
       const bons = useBonsDePreparation(
