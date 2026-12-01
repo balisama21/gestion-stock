@@ -1469,6 +1469,81 @@ td {
     @apply py-2 text-center text-sm text-muted-foreground;
   }
 
+  /* ── Création d'une boutique (CreateStoreOnboarding) ──
+     L'activité d'abord, en cartes ; le nom ensuite, dans une fenêtre. */
+  .app-etapes {
+    @apply flex gap-1.5;
+  }
+  .app-etapes > span {
+    @apply h-1.5 w-8 rounded-full bg-border;
+  }
+  .app-etapes > span.est-faite {
+    @apply bg-primary;
+  }
+  .app-carte-metier {
+    @apply flex h-full w-full items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s,
+      transform 0.15s;
+  }
+  @media (min-width: 640px) {
+    .app-carte-metier {
+      @apply flex-col items-start;
+    }
+  }
+  /* Le survol, seulement à la souris : sur téléphone, il resterait
+     collé à la carte touchée. */
+  @media (hover: hover) {
+    .app-carte-metier:hover {
+      @apply border-primary;
+      box-shadow: var(--elev-2);
+      transform: translateY(-2px);
+    }
+    .app-carte-metier:hover .app-carte-metier-icone {
+      @apply bg-primary text-primary-foreground;
+    }
+    .app-carte-metier:hover .app-carte-metier-fleche {
+      @apply text-primary;
+      transform: translateX(3px);
+    }
+  }
+  .app-carte-metier:focus-visible {
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
+  }
+  .app-carte-metier:active {
+    transform: translateY(0) scale(0.99);
+  }
+  .app-carte-metier-icone {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-soft text-primary;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  .app-carte-metier-fleche {
+    @apply text-muted-foreground;
+    transition:
+      transform 0.15s,
+      color 0.15s;
+  }
+  @media (min-width: 640px) {
+    /* Sur PC, la carte est verticale : la flèche se range en bas. */
+    .app-carte-metier-fleche {
+      @apply mt-auto self-end;
+    }
+  }
+  .app-puce-bientot {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-2.5 py-1 text-xs text-muted-foreground;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .app-carte-metier,
+    .app-carte-metier:hover,
+    .app-carte-metier:active,
+    .app-carte-metier:hover .app-carte-metier-fleche {
+      transform: none;
+    }
+  }
+
   /* ── Le bilan d'argent d'une fiche (FicheBilan) ──
      Le total en grand, une jauge de ce qui est réglé, une légende à
      deux entrées. Pas de tuiles grises : le chiffre se lit sur le fond

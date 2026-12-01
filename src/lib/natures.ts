@@ -107,6 +107,46 @@ export const natureParCle = (cle: CleNature): Nature =>
 export const natureChoisissable = (cle: CleNature | null | undefined): CleNature =>
   cle && natureParCle(cle).disponible ? cle : NATURE_PAR_DEFAUT;
 
+/**
+ * Les mots de la création d'une boutique, selon le métier choisi : on ne
+ * crée pas « une boutique » quand on ouvre une pharmacie.
+ */
+export interface MotsDeCreation {
+  /** Le titre de la fenêtre : « Votre pharmacie ». */
+  titre: string;
+  /** Le libellé du champ du nom : « Nom de la pharmacie ». */
+  libelleNom: string;
+  /** L'exemple dans le champ du nom. */
+  exemple: string;
+  /** Le bouton qui crée : « Créer ma pharmacie ». */
+  bouton: string;
+}
+
+const MOTS_DE_CREATION: Partial<Record<CleNature, MotsDeCreation>> = {
+  karaoke: {
+    titre: "Votre bar-karaoké",
+    libelleNom: "Nom du bar",
+    exemple: "Ex : Le Micro d'Or",
+    bouton: "Créer mon bar",
+  },
+  pharmacie: {
+    titre: "Votre pharmacie",
+    libelleNom: "Nom de la pharmacie",
+    exemple: "Ex : Pharmacie de l'Espoir",
+    bouton: "Créer ma pharmacie",
+  },
+};
+
+const MOTS_BOUTIQUE: MotsDeCreation = {
+  titre: "Votre boutique",
+  libelleNom: "Nom de la boutique",
+  exemple: "Ex : Quincaillerie Andry",
+  bouton: "Créer ma boutique",
+};
+
+export const motsDeCreation = (cle: CleNature | null | undefined): MotsDeCreation =>
+  (cle && MOTS_DE_CREATION[cle]) || MOTS_BOUTIQUE;
+
 /* ─────────────────────────────────────────────────────────────
  * L'intérieur propre à chaque nature
  * ───────────────────────────────────────────────────────────── */

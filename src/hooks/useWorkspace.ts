@@ -283,21 +283,30 @@ export function useWorkspaceState(): WorkspaceContext {
         });
         if (error) return { store: null, error: error.message };
         let boutique = ouverte as Store;
-        // La fonction de la base ne connaît que le nom : la nature se pose
-        // ensuite. Un échec ici laisse une boutique standard, pas d'erreur.
+        // La fonction de la base ne connaît que le nom : la nature, le
+        // téléphone et l'adresse se posent ensuite. Un échec ici laisse
+        // une boutique standard sans coordonnées, pas d'erreur.
+        const complements: Partial<Store> = {};
+        if (data.phone) complements.phone = data.phone;
+        if (data.address) complements.address = data.address;
         if (nature !== NATURE_PAR_DEFAUT) {
-          const personnalisation = { ...lirePersonnalisation(boutique.personnalisation), nature };
+          complements.personnalisation = {
+            ...lirePersonnalisation(boutique.personnalisation),
+            nature,
+          } as unknown as Store["personnalisation"];
+        }
+        if (Object.keys(complements).length > 0) {
           const { data: posee } = await supabase
             .from("stores")
-            .update({ personnalisation } as any)
+            .update(complements as any)
             .eq("id", boutique.id)
             .select("*")
             .single();
           if (posee) boutique = posee as Store;
-          if (nature === "karaoke") await adapterRubriquesAuBar(boutique.id, user.id);
-          if (nature === "pharmacie")
-            await adapterRubriques(boutique.id, user.id, RUBRIQUES_PHARMACIE, DEPENSES_PHARMACIE);
         }
+        if (nature === "karaoke") await adapterRubriquesAuBar(boutique.id, user.id);
+        if (nature === "pharmacie")
+          await adapterRubriques(boutique.id, user.id, RUBRIQUES_PHARMACIE, DEPENSES_PHARMACIE);
         setOwnedStores((prev) => [...prev, boutique]);
         setActiveStoreIdState(boutique.id);
         retenirBoutiqueActive(user.id, boutique.id);
@@ -308,6 +317,9 @@ export function useWorkspaceState(): WorkspaceContext {
       const payload = {
         name: data.name ?? "Ma Boutique",
         subtitle: data.subtitle ?? null,
+        // Repris tels quels sur les factures et les tickets.
+        phone: data.phone ?? null,
+        address: data.address ?? null,
         owner_id: user.id,
         currency_symbol: data.currency_symbol ?? "Ar",
         tva_rate: data.tva_rate ?? 0,
