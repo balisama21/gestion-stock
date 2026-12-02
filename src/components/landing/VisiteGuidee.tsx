@@ -10,6 +10,16 @@ import creances from "./visite/creances.jpg";
 import creancesPetit from "./visite/creances-800.jpg";
 import tableau from "./visite/tableau.jpg";
 import tableauPetit from "./visite/tableau-800.jpg";
+import PhotoComptoir640 from "./visite/metier-comptoir-640.webp";
+import PhotoComptoir1100 from "./visite/metier-comptoir-1100.webp";
+import PhotoReserve640 from "./visite/metier-reserve-640.webp";
+import PhotoReserve1100 from "./visite/metier-reserve-1100.webp";
+import PhotoCredits640 from "./visite/metier-credits-640.webp";
+import PhotoCredits1100 from "./visite/metier-credits-1100.webp";
+import PhotoCaisse640 from "./visite/metier-caisse-640.webp";
+import PhotoCaisse1100 from "./visite/metier-caisse-1100.webp";
+import tresorerie from "./visite/tresorerie.jpg";
+import tresoreriePetit from "./visite/tresorerie-800.jpg";
 
 /**
  * La visite guidée : une vraie boutique, puis le vrai écran.
@@ -19,20 +29,15 @@ import tableauPetit from "./visite/tableau-800.jpg";
  * l'écran de l'application qui lui correspond, accompagné de ses légendes.
  *
  * Les captures viennent d'une boutique de démonstration aux données
- * inventées. Les photos sont publiées sous licence Unsplash (usage libre,
- * y compris commercial), servies par leur CDN à la largeur demandée,
- * comme celles du tableau de bord.
+ * inventées. Les photos illustrent des scènes fictives de commerces malgaches.
  */
-
-const photo = (id: string, largeur: number) =>
-  `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${largeur}&q=70`;
 
 interface Etape {
   icone: React.ElementType;
   etiquette: string;
   titre: string;
   points: string[];
-  photo: { id: string; legende: string; cadrage?: string };
+  photo: { src: string; petit: string; legende: string; cadrage?: string };
   capture: {
     src: string;
     petit: string;
@@ -56,7 +61,8 @@ const ETAPES: Etape[] = [
       "Payé comptant, en partie, ou à crédit",
     ],
     photo: {
-      id: "1687422808311-a776f467a468",
+      src: PhotoComptoir1100,
+      petit: PhotoComptoir640,
       legende: "Au comptoir, le panier se remplit pendant que le client attend.",
       cadrage: "50% 40%",
     },
@@ -112,7 +118,8 @@ const ETAPES: Etape[] = [
       "Correction d'inventaire tracée, avec son motif",
     ],
     photo: {
-      id: "1707059259782-21afb503b751",
+      src: PhotoReserve1100,
+      petit: PhotoReserve640,
       legende: "Ce qui est sur l'étagère est ce que l'écran affiche.",
     },
     capture: {
@@ -166,7 +173,8 @@ const ETAPES: Etape[] = [
       "Espèces, Mobile Money ou virement",
     ],
     photo: {
-      id: "1687422809654-579d81c29d32",
+      src: PhotoCredits1100,
+      petit: PhotoCredits640,
       legende: "Le client revient payer : le solde se met à jour aussitôt.",
       cadrage: "50% 35%",
     },
@@ -201,6 +209,61 @@ const ETAPES: Etape[] = [
           cote: "droite",
           titre: "Le reste dû",
           texte: "Ce qui manque encore, sur le total de la vente.",
+        },
+      ],
+    },
+  },
+  {
+    icone: Wallet,
+    etiquette: "La caisse",
+    titre: "Votre trésorerie, au franc près",
+    points: [
+      "Alerte si la trésorerie passe sous votre seuil",
+      "Apports, dépenses et remboursements",
+      "Le détail jour par jour dans l'historique",
+    ],
+    photo: {
+      src: PhotoCaisse1100,
+      petit: PhotoCaisse640,
+      legende: "Chaque ariary entré ou sorti a sa ligne.",
+    },
+    capture: {
+      src: tresorerie,
+      petit: tresoreriePetit,
+      largeur: 1600,
+      hauteur: 1136,
+      ecran: "Capital & trésorerie",
+      alt: "Écran de trésorerie avec la composition des entrées et sorties",
+      reperes: [
+        {
+          y: 24.8,
+          cote: "gauche",
+          titre: "L'argent disponible",
+          texte: "Ce qu'il y a dans la caisse, maintenant.",
+        },
+        {
+          y: 8.5,
+          cote: "droite",
+          titre: "Ajouter un apport",
+          texte: "Une injection d'argent, notée avec sa source.",
+        },
+        {
+          y: 20.1,
+          cote: "droite",
+          titre: "Saine ou basse",
+          texte: "Le signal passe à l'orange sous votre seuil.",
+        },
+        {
+          y: 59,
+          cote: "droite",
+          titre: "Ce qui est entré",
+          texte: "Les ventes et commandes encaissées.",
+        },
+        {
+          y: 66.5,
+          cote: "droite",
+          titre: "Ce qui est sorti",
+          texte: "Les achats de stock et les dépenses.",
         },
       ],
     },
@@ -321,8 +384,8 @@ const BlocPhoto: React.FC<{ etape: Etape; aDroite: boolean }> = ({ etape, aDroit
       <div className={aDroite ? "lg:order-2" : undefined}>
         <div className="relative">
           <img
-            src={photo(etape.photo.id, 1100)}
-            srcSet={`${photo(etape.photo.id, 640)} 640w, ${photo(etape.photo.id, 1100)} 1100w`}
+            src={etape.photo.src}
+            srcSet={`${etape.photo.petit} 640w, ${etape.photo.src} 1100w`}
             sizes="(min-width: 1024px) 34rem, 100vw"
             width={1100}
             height={733}
@@ -490,7 +553,7 @@ export const VisiteGuidee: React.FC = () => (
       </div>
 
       <p className="mt-16 text-center text-[0.75rem]" style={{ color: "var(--carbone-doux)" }}>
-        Écrans de l'application, chiffres d'exemple · Photos : Unsplash
+        Écrans de l'application, chiffres d'exemple · Photos d’illustration générées par IA
       </p>
     </div>
   </section>
