@@ -51,8 +51,7 @@ export const SectionTarif: React.FC<{ onCommencer: () => void }> = ({ onCommence
           Essayez un mois. Payez ensuite comme vous voulez.
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-center text-sm text-muted-foreground">
-          {ESSAI_JOURS} jours pour vous faire une idée, sans rien payer. Ensuite, au mois si vous
-          préférez avancer doucement, ou une seule fois pour ne plus y penser.
+          {ESSAI_JOURS} jours sans rien payer. Ensuite, au mois ou une seule fois.
         </p>
       </Revele>
 
@@ -73,8 +72,7 @@ export const SectionTarif: React.FC<{ onCommencer: () => void }> = ({ onCommence
               {ESSAI_JOURS} jours, sans paiement à l&apos;inscription.
             </p>
             <p className="mt-4 flex-1 text-sm leading-relaxed text-muted-foreground">
-              Tout est ouvert pendant l&apos;essai — ce n&apos;est pas une version réduite. Ce que
-              vous saisissez reste là ensuite.
+              Tout est ouvert. Ce que vous saisissez reste ensuite.
             </p>
             <button onClick={onCommencer} className="app-btn-secondary mt-6 w-full">
               Créer ma boutique
@@ -91,8 +89,7 @@ export const SectionTarif: React.FC<{ onCommencer: () => void }> = ({ onCommence
             </p>
             <p className="mt-1 text-sm text-muted-foreground">Par mois et par boutique.</p>
             <p className="mt-4 flex-1 text-sm leading-relaxed text-muted-foreground">
-              Vous renouvelez quand vous voulez, et vous arrêtez quand vous voulez. Rien n&apos;est
-              prélevé automatiquement : c&apos;est vous qui payez le mois suivant.
+              Sans engagement. Rien n&apos;est prélevé automatiquement.
             </p>
             <button onClick={onCommencer} className="app-btn-secondary mt-6 w-full">
               Commencer
@@ -111,8 +108,7 @@ export const SectionTarif: React.FC<{ onCommencer: () => void }> = ({ onCommence
               Par boutique, une seule fois, à vie.
             </p>
             <p className="mt-4 flex-1 text-sm leading-relaxed text-muted-foreground">
-              Vous payez une fois et la boutique reste ouverte, sans échéance ni renouvellement.
-              Au-delà d&apos;un an et demi d&apos;usage, c&apos;est la formule la moins chère.
+              Une fois, sans renouvellement. La moins chère au-delà d&apos;un an et demi.
             </p>
             <button onClick={onCommencer} className="app-btn-secondary mt-6 w-full">
               Commencer

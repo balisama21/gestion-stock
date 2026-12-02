@@ -30,3 +30,6 @@ export const APP_ACCROCHE_SEO = `${APP_NAME} · Stock, caisse et facturation`;
  * réinitialisation passe donc par une personne.
  */
 export const APP_SUPPORT_PHONE = "+261 38 97 234 12";
+
+/** Adresse de contact publique, affichée sur la vitrine et les pages légales. */
+export const APP_CONTACT_EMAIL = "contact@tantana-suite.com";

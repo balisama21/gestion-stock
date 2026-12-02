@@ -12,6 +12,8 @@ import { PanneauMarque, PanneauMarqueClient } from "./landing/PanneauMarque";
 import { PageAccueilMarque, PanneauEspaceEquipe, PiedMarque } from "./landing/PageAccueilMarque";
 import { SectionTarif } from "./landing/SectionTarif";
 import { SectionQuestions } from "./landing/SectionQuestions";
+import { SectionMetiersEquipe } from "./landing/SectionMetiersEquipe";
+import { PiedDePage } from "./landing/PiedDePage";
 import { MotSymbole } from "./shared/MotSymbole";
 import { useDefilement } from "./landing/useDefilement";
 import { CarteConnexion } from "./ui/sign-in-card";
@@ -133,6 +135,22 @@ export const AuthPage: React.FC = () => {
       setMode((current) => (current === "forgot-password" ? current : "login"));
     }
   }, [user, profile]);
+
+  // Lien « /#inscription » ou « /#connexion » (pied de page, pages
+  // légales) : le bon formulaire, ouvert et amené à l'écran.
+  useEffect(() => {
+    const lireAncre = () => {
+      const ancre = window.location.hash;
+      if (ancre !== "#inscription" && ancre !== "#connexion") return;
+      setMode(ancre === "#inscription" ? "register" : "login");
+      setError(null);
+      setSuccess(null);
+      ancreConnexion.current?.scrollIntoView({ block: "start" });
+    };
+    lireAncre();
+    window.addEventListener("hashchange", lireAncre);
+    return () => window.removeEventListener("hashchange", lireAncre);
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -267,6 +285,8 @@ export const AuthPage: React.FC = () => {
           <SectionTicket />
 
           <VisiteGuidee />
+
+          <SectionMetiersEquipe />
 
           <ModulesApplication />
 
@@ -711,7 +731,7 @@ export const AuthPage: React.FC = () => {
             </div>
           </div>
 
-          {!landing && (
+          {!landing && !vitrine && (
             <p className="mt-10 text-center text-[11px]" style={{ color: "var(--carbone-doux)" }}>
               {marque.slogan ? `${marque.nom} — ${marque.slogan}` : marque.nom}
             </p>
@@ -722,15 +742,12 @@ export const AuthPage: React.FC = () => {
       {landing && <PiedMarque marque={marque} />}
 
       {vitrine && (
-        <footer className="reglure px-5 py-10 text-center">
-          <div className="mx-auto flex max-w-3xl flex-col items-center gap-2">
-            <img src="/logo.svg" alt="" width={42} height={40} className="h-10 w-auto" />
-            <MotSymbole hauteur={34} couleur="var(--carbone)" className="mt-1" />
-            <p className="mt-1 text-xs" style={{ color: "var(--carbone-doux)" }}>
-              {marque.slogan}
-            </p>
-          </div>
-        </footer>
+        <PiedDePage
+          onCompte={(m) => {
+            switchMode(m);
+            allerAuFormulaire();
+          }}
+        />
       )}
     </div>
   );

@@ -8,7 +8,8 @@ import { Revele } from "./Revele";
  *
  * La visite guidée montre le travail quotidien ; cette grille dit
  * l'étendue. Chaque écran porte le libellé exact du menu — le visiteur
- * retrouvera ces mots une fois entré — et une phrase sur ce qu'il fait.
+ * retrouvera ces mots une fois entré. Les noms seuls, en étiquettes : la
+ * phrase de chaque écran (`quoi`) reste en infobulle, pour qui la cherche.
  */
 
 const ICONES: Record<string, React.ElementType> = {
@@ -43,18 +44,17 @@ export const ModulesApplication: React.FC = () => (
           className="mt-5 max-w-[54ch] text-[1.0625rem] leading-relaxed"
           style={{ color: "var(--carbone-doux)" }}
         >
-          De la caisse à la paie, chaque écran a sa place dans le menu. Vous n'activez que ce qui
-          vous sert ; le reste attend sans encombrer.
+          Vous n'activez que ce qui vous sert.
         </p>
       </Revele>
 
-      <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {GROUPES_ECRANS.map((groupe, i) => {
           const Icone = ICONES[groupe.titre] ?? BarChart3;
           return (
             <Revele key={groupe.titre} delai={(i % 3) * 70}>
               <div
-                className="h-full rounded-3xl border bg-white p-6"
+                className="h-full rounded-3xl border bg-white p-5"
                 style={{
                   borderColor: "var(--reglure)",
                   boxShadow: "0 14px 34px -26px rgba(28,27,24,.5)",
@@ -82,19 +82,15 @@ export const ModulesApplication: React.FC = () => (
                     </span>
                   </span>
                 </div>
-                <ul className="mt-5 space-y-3">
+                <ul className="mt-4 flex flex-wrap gap-1.5">
                   {groupe.ecrans.map((e) => (
-                    <li key={e.nom} className="flex gap-2.5">
-                      <span
-                        className="mt-[0.45rem] h-1.5 w-1.5 flex-none rounded-full"
-                        style={{ background: "var(--primary)" }}
-                      />
-                      <span className="text-[0.9rem] leading-snug">
-                        <span className="font-semibold" style={{ color: "var(--carbone)" }}>
-                          {e.nom}
-                        </span>
-                        <span style={{ color: "var(--carbone-doux)" }}> — {e.quoi}</span>
-                      </span>
+                    <li
+                      key={e.nom}
+                      title={e.quoi}
+                      className="rounded-lg border px-2.5 py-1 text-[0.82rem] font-medium"
+                      style={{ borderColor: "var(--reglure)", color: "var(--carbone)" }}
+                    >
+                      {e.nom}
                     </li>
                   ))}
                 </ul>
