@@ -15,6 +15,8 @@ import { MOT_OFFRE } from "./motsOffre";
 const AUTORISES: Record<string, string> = {
   "components/landing/SectionTarif.tsx": "vitrine Tantana seulement",
   "components/landing/SectionQuestions.tsx": "vitrine Tantana seulement",
+  "components/landing/PiedDePage.tsx": "vitrine et pages légales (ancre #tarif)",
+  "components/landing/textesLegaux.ts": "pages légales, renvoyées à l'accueil hors Tantana",
   "components/settings/BillingSection.tsx": "onglet masqué pour une boutique de marque",
   "components/settings/SettingsLayout.tsx": "onglet Abonnement filtré par sansAbonnement",
   "components/StoreLockedScreen.tsx": "une boutique de marque n'est jamais verrouillée",

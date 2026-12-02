@@ -23,6 +23,8 @@ const LECTEURS_AUTORISES = new Set([
   "components/landing/TicketImprime.tsx", // vitrine
   "components/landing/HeroAccueil.tsx", // vitrine
   "components/landing/SectionQuestions.tsx", // vitrine
+  "components/landing/PiedDePage.tsx", // vitrine et pages légales
+  "components/landing/textesLegaux.ts", // pages légales, renvoyées à l'accueil hors Tantana
 ]);
 
 /** Peuvent écrire le mot en clair. */

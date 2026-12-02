@@ -108,7 +108,8 @@ export const HeroAccueil: React.FC<HeroAccueilProps> = ({ onRejoindreConnexion }
           </span>
         </h1>
         <p className="mt-5 max-w-[42ch] text-[1.0625rem] leading-relaxed text-white/80">
-          {APP_NAME} est un logiciel de gestion de stock, de caisse et de facturation pour les boutiques, les pharmacies et les PME de Madagascar. Chaque vente met à jour vos produits, vos paiements et votre bilan.
+          {APP_NAME} : stock, caisse et factures pour les boutiques, pharmacies et PME de
+          Madagascar. Une vente saisie, tout se met à jour.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <button

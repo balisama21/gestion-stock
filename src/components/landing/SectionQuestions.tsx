@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Mail } from "lucide-react";
 import { Revele } from "./Revele";
 import { ESSAI_JOURS, prixAVie, prixMensuel } from "../../lib/offres";
-import { APP_NAME, APP_SHORT_NAME } from "../../lib/appConfig";
+import { APP_CONTACT_EMAIL, APP_NAME, APP_SHORT_NAME } from "../../lib/appConfig";
 
 /**
  * Les questions qu'on se pose avant de s'inscrire.
@@ -21,55 +21,47 @@ import { APP_NAME, APP_SHORT_NAME } from "../../lib/appConfig";
 const QUESTIONS: { q: string; r: string }[] = [
   {
     q: `Que peut-on gérer avec ${APP_NAME} ?`,
-    r: `${APP_NAME} est un logiciel de gestion commerciale pour les boutiques et les PME. Vous suivez les stocks, les achats fournisseurs, les ventes, les devis, les factures et les paiements clients. Le tableau de bord regroupe les entrées et sorties de trésorerie pour suivre votre activité.`,
+    r: "Stock, achats, ventes, devis, factures, paiements clients et trésorerie. Le tableau de bord résume tout.",
   },
   {
     q: "Est-ce fait pour les commerces de Madagascar ?",
-    r: "Oui. Les prix et les comptes sont en ariary, le paiement de l'abonnement passe par MVola, les dates suivent l'heure de Madagascar, et un client peut régler en espèces ou par Mobile Money. Le logiciel sert aussi bien une boutique à Antananarivo qu'un commerce en province : il suffit d'une connexion Internet.",
+    r: "Oui : prix en ariary, paiement par MVola ou espèces, heure de Madagascar. À Antananarivo comme en province, il suffit d'Internet.",
   },
   {
-    q: "Comment suivre les ventes à crédit et les paiements clients ?",
-    r: "Une vente payée en partie conserve son solde à recevoir. Vous retrouvez les créances et l’historique des règlements de chaque client, puis enregistrez un paiement en espèces, par Mobile Money ou par virement.",
+    q: "Comment suivre les ventes à crédit ?",
+    r: "Une vente payée en partie garde son reste dû. Chaque client a son solde et l'historique de ses paiements.",
   },
   {
     q: "Faut-il Internet pour s'en servir ?",
-    r: "Oui. Vos données vivent sur un serveur, et le logiciel les lit à chaque écran. Il n'y a pas de mode hors ligne : afficher un stock ou un solde enregistré la veille vous ferait prendre une décision sur un chiffre faux, et nous préférons une erreur franche. Une connexion mobile ordinaire suffit — l'application est légère et ne recharge que ce qui a changé.",
+    r: "Oui, il n'y a pas de mode hors ligne : vous voyez toujours les vrais chiffres. Une connexion mobile ordinaire suffit.",
   },
   {
     q: "Est-ce que je peux l'installer sur mon téléphone ?",
-    r: `Sur Android, téléchargez l’APK ${APP_SHORT_NAME} depuis le site, puis ouvrez le fichier pour l’installer. Sur iPhone, ajoutez le site à l’écran d’accueil depuis Safari. Sur ordinateur, vous pouvez utiliser le navigateur ou installer l’application web.`,
+    r: `Sur Android, avec l'APK ${APP_SHORT_NAME} du site. Sur iPhone, ajoutez le site à l'écran d'accueil depuis Safari. Sur ordinateur, le navigateur suffit.`,
   },
   {
     q: "Plusieurs personnes peuvent-elles travailler dessus ?",
-    r: "Oui. Vous invitez vos collaborateurs par courriel et vous choisissez ce que chacun voit : un vendeur peut enregistrer des ventes sans voir vos prix d'achat, un comptable peut lire sans rien modifier, un livreur ne voit que ses propres courses. Ces limites sont posées sur le serveur, pas seulement dans l'écran.",
-  },
-  {
-    q: `Que se passe-t-il au bout des ${ESSAI_JOURS} jours d'essai ?`,
-    r: "La boutique se verrouille en lecture : rien n'est effacé, rien n'est perdu, vous ne pouvez simplement plus enregistrer de nouvelles écritures tant qu'elle n'est pas activée. Une fois le paiement fait et le code saisi, tout reprend là où vous vous étiez arrêté.",
-  },
-  {
-    q: "Faut-il s'abonner, ou payer une fois ?",
-    r: `Les deux existent, au choix : ${prixMensuel()} par mois et par boutique, à renouveler quand vous le voulez, ou ${prixAVie()} une seule fois et la boutique reste active à vie. Les deux formules ouvrent exactement le même logiciel. Si vous ouvrez une seconde boutique, elle demande sa propre activation.`,
-  },
-  {
-    q: "Le paiement mensuel est-il prélevé automatiquement ?",
-    r: "Non, et c'est volontaire : rien n'est prélevé sur votre compte. Vous payez le mois suivant quand vous le décidez, par MVola, et vous recevez un code. Si vous arrêtez de payer, la boutique se verrouille en lecture — vos données restent, et repartent dès le paiement suivant.",
-  },
-  {
-    q: "Est-ce que ça marche sans code-barres ?",
-    r: "Oui, et c'est le cas le plus courant. Vous choisissez le produit dans une liste. Si vous étiquetez vos articles, le code-barres devient un raccourci : une douchette ou l'appareil photo du téléphone remplit le panier tout seul.",
-  },
-  {
-    q: "Puis-je imprimer des reçus ?",
-    r: "Oui, au format d'un ticket de caisse — 58 ou 80 mm — pour une imprimante thermique, ou en A4 pour une facture. Chaque document s'enregistre aussi en PDF ou en image, ce qui permet de l'envoyer par message quand le client n'est pas devant vous.",
+    r: "Oui. Vous invitez votre équipe par e-mail et chaque rôle a ses accès : un vendeur ne voit pas vos prix d'achat, un livreur ne voit que ses courses.",
   },
   {
     q: "Est-ce adapté à mon métier ?",
-    r: "Épicerie, quincaillerie, boutique de vêtements, grossiste, pharmacie ou bar : le logiciel se règle. Une pharmacie suit ses lots, ses dates de péremption et son ordonnancier ; un bar suit ses tables et ses habitués. Vous renommez les modules avec vos mots, vous retirez ceux qui ne vous servent pas, et vous ajoutez vos propres champs aux fiches. Une boutique qui vend au comptoir n'affiche ni commandes ni livraisons ; une autre qui livre les active.",
+    r: "Vous choisissez votre activité à la création : boutique, pharmacie (lots, péremptions, ordonnancier) ou bar-karaoké (tables, notes ouvertes). D'autres métiers arrivent.",
+  },
+  {
+    q: `Que se passe-t-il au bout des ${ESSAI_JOURS} jours d'essai ?`,
+    r: "La boutique passe en lecture seule. Rien n'est effacé : tout reprend dès l'activation.",
+  },
+  {
+    q: "Faut-il s'abonner, ou payer une fois ?",
+    r: `Au choix : ${prixMensuel()} par mois, ou ${prixAVie()} une seule fois. Même logiciel, par boutique. Rien n'est prélevé automatiquement.`,
+  },
+  {
+    q: "Puis-je imprimer des reçus sans code-barres ?",
+    r: "Oui. Ticket 58 ou 80 mm, facture A4, PDF ou image. Le code-barres est un raccourci, pas une obligation.",
   },
   {
     q: "Mes données m'appartiennent-elles ?",
-    r: "Oui. Vous pouvez à tout moment exporter vos ventes, vos achats et vos dépenses dans un tableur. Chaque boutique est isolée des autres : personne d'autre que vous et les personnes que vous invitez ne peut lire vos chiffres.",
+    r: "Oui. Vous les exportez à tout moment dans un tableur, et chaque boutique est isolée des autres.",
   },
 ];
 
@@ -112,6 +104,17 @@ export const SectionQuestions: React.FC = () => {
             ))}
           </div>
         </Revele>
+
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          Une autre question ?{" "}
+          <a
+            href={`mailto:${APP_CONTACT_EMAIL}`}
+            className="inline-flex items-center gap-1 font-semibold t-success hover:underline"
+          >
+            <Mail className="h-3.5 w-3.5" aria-hidden />
+            {APP_CONTACT_EMAIL}
+          </a>
+        </p>
       </div>
     </section>
   );

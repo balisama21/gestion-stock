@@ -1,5 +1,5 @@
 import React from "react";
-import { BarChart3, Boxes, CreditCard, ShoppingCart, Truck, Wallet } from "lucide-react";
+import { BarChart3, Boxes, CreditCard, ShoppingCart, Wallet } from "lucide-react";
 import { Revele } from "./Revele";
 import { CaptureAnnotee, type Repere } from "./CaptureAnnotee";
 import caisse from "./visite/caisse.jpg";
@@ -8,21 +8,14 @@ import stock from "./visite/stock.jpg";
 import stockPetit from "./visite/stock-800.jpg";
 import creances from "./visite/creances.jpg";
 import creancesPetit from "./visite/creances-800.jpg";
-import tresorerie from "./visite/tresorerie.jpg";
-import tresoreriePetit from "./visite/tresorerie-800.jpg";
-import commandes from "./visite/commandes.jpg";
-import commandesPetit from "./visite/commandes-800.jpg";
 import tableau from "./visite/tableau.jpg";
 import tableauPetit from "./visite/tableau-800.jpg";
-import facture from "./visite/facture.jpg";
-import facturePetit from "./visite/facture-500.jpg";
-import ticket from "./visite/ticket.jpg";
 
 /**
  * La visite guidée : une vraie boutique, puis le vrai écran.
  *
  * Chaque étape s'ouvre sur une photo du métier — le comptoir, la réserve,
- * le marché, le camion — pour que le visiteur s'y reconnaisse, puis montre
+ * le client qui revient payer — pour que le visiteur s'y reconnaisse, puis montre
  * l'écran de l'application qui lui correspond, accompagné de ses légendes.
  *
  * Les captures viennent d'une boutique de démonstration aux données
@@ -38,7 +31,6 @@ interface Etape {
   icone: React.ElementType;
   etiquette: string;
   titre: string;
-  texte: string;
   points: string[];
   photo: { id: string; legende: string; cadrage?: string };
   capture: {
@@ -58,8 +50,6 @@ const ETAPES: Etape[] = [
     icone: ShoppingCart,
     etiquette: "Au comptoir",
     titre: "Une vente encaissée en quelques secondes",
-    texte:
-      "Le client attend : on scanne ou on choisit le produit, on ajuste la quantité, on encaisse. Le ticket sort aussitôt.",
     points: [
       "Plusieurs articles sur un même ticket",
       "Prix prérempli, modifiable pour une vente",
@@ -116,8 +106,6 @@ const ETAPES: Etape[] = [
     icone: Boxes,
     etiquette: "Dans la réserve",
     titre: "Le stock se tient tout seul",
-    texte:
-      "Chaque achat ajoute, chaque vente retire, chaque commande réserve. Vous voyez ce qui manque avant que le client ne le demande.",
     points: [
       "Seuil d'alerte par produit",
       "Valeur du stock au prix d'achat",
@@ -172,8 +160,6 @@ const ETAPES: Etape[] = [
     icone: CreditCard,
     etiquette: "Les crédits clients",
     titre: "Qui vous doit quoi, sans chercher",
-    texte:
-      "Les ventes à crédit et les commandes non soldées se rangent d'elles-mêmes. Un paiement reçu ? Un clic, et le reste diminue.",
     points: [
       "Total à recevoir toujours à jour",
       "Historique des paiements de chaque client",
@@ -215,112 +201,6 @@ const ETAPES: Etape[] = [
           cote: "droite",
           titre: "Le reste dû",
           texte: "Ce qui manque encore, sur le total de la vente.",
-        },
-      ],
-    },
-  },
-  {
-    icone: Wallet,
-    etiquette: "La caisse",
-    titre: "Votre trésorerie, au franc près",
-    texte:
-      "Ce qui est entré, ce qui est sorti, ce qu'il reste. Chaque montant se rattache à une vente, un achat ou une dépense.",
-    points: [
-      "Alerte si la trésorerie passe sous votre seuil",
-      "Apports, dépenses et remboursements",
-      "Le détail jour par jour dans l'historique",
-    ],
-    photo: {
-      id: "1579621970795-87facc2f976d",
-      legende: "Chaque ariary entré ou sorti a sa ligne.",
-    },
-    capture: {
-      src: tresorerie,
-      petit: tresoreriePetit,
-      largeur: 1600,
-      hauteur: 1136,
-      ecran: "Capital & trésorerie",
-      alt: "Écran de trésorerie avec la composition des entrées et sorties",
-      reperes: [
-        {
-          y: 24.8,
-          cote: "gauche",
-          titre: "L'argent disponible",
-          texte: "Ce qu'il y a dans la caisse, maintenant.",
-        },
-        {
-          y: 8.5,
-          cote: "droite",
-          titre: "Ajouter un apport",
-          texte: "Une injection d'argent, notée avec sa source.",
-        },
-        {
-          y: 20.1,
-          cote: "droite",
-          titre: "Saine ou basse",
-          texte: "Le signal passe à l'orange sous votre seuil.",
-        },
-        {
-          y: 59,
-          cote: "droite",
-          titre: "Ce qui est entré",
-          texte: "Les ventes et commandes encaissées.",
-        },
-        {
-          y: 66.5,
-          cote: "droite",
-          titre: "Ce qui est sorti",
-          texte: "Les achats de stock et les dépenses.",
-        },
-      ],
-    },
-  },
-  {
-    icone: Truck,
-    etiquette: "Commandes et livraisons",
-    titre: "De la commande à la livraison",
-    texte:
-      "Une commande réserve la marchandise pour le client. Livrée, elle sort du stock ; annulée, elle est remboursée.",
-    points: [
-      "Stock réservé, jamais vendu deux fois",
-      "Paiements par acomptes",
-      "Bon de commande imprimable",
-    ],
-    photo: {
-      id: "1601584115197-04ecc0da31d7",
-      legende: "La marchandise part : le stock et la commande suivent.",
-    },
-    capture: {
-      src: commandes,
-      petit: commandesPetit,
-      largeur: 1600,
-      hauteur: 977,
-      ecran: "Commandes",
-      alt: "Liste des commandes avec leur statut et leur paiement",
-      reperes: [
-        {
-          y: 52.6,
-          cote: "gauche",
-          titre: "Statut et paiement",
-          texte: "En attente, en cours, livré · impayé, partiel, payé.",
-        },
-        {
-          y: 91.6,
-          cote: "gauche",
-          titre: "Marquer livré",
-          texte: "La marchandise réservée sort du stock.",
-        },
-        {
-          y: 29.2,
-          cote: "droite",
-          titre: "Les impayés",
-          texte: "Ce qui reste à encaisser sur les commandes.",
-        },
-        {
-          y: 82.6,
-          cote: "droite",
-          titre: "Total, payé, reste",
-          texte: "Chaque commande, au clair.",
         },
       ],
     },
@@ -471,12 +351,6 @@ const BlocPhoto: React.FC<{ etape: Etape; aDroite: boolean }> = ({ etape, aDroit
         <h3 className="titre-section mt-4 text-[clamp(1.5rem,3.6vw,2.2rem)] font-bold leading-tight tracking-tight">
           {etape.titre}
         </h3>
-        <p
-          className="mt-4 text-[1.0625rem] leading-relaxed"
-          style={{ color: "var(--carbone-doux)" }}
-        >
-          {etape.texte}
-        </p>
         <ul className="mt-5 space-y-2.5">
           {etape.points.map((p) => (
             <li
@@ -516,9 +390,8 @@ export const VisiteGuidee: React.FC = () => (
             className="mt-5 max-w-[50ch] text-[1.0625rem] leading-relaxed"
             style={{ color: "var(--carbone-doux)" }}
           >
-            Une vente saisie une fois se retrouve dans le stock, dans la caisse et dans le bilan.
-            Suivez une journée de boutique, du comptoir à la caisse : voici les vrais écrans de
-            l'application.
+            Une vente saisie une fois : le stock, la caisse et le bilan suivent. Voici les vrais
+            écrans.
           </p>
         </Revele>
         <Revele delai={120}>
@@ -563,8 +436,7 @@ export const VisiteGuidee: React.FC = () => (
             className="mx-auto mt-4 max-w-[56ch] text-[1.0625rem] leading-relaxed"
             style={{ color: "var(--carbone-doux)" }}
           >
-            Le tableau de bord rassemble ce que les écrans précédents ont enregistré : les ventes du
-            jour, l'argent entré et sorti, le stock qui baisse, et ce qui attend.
+            Ventes du jour, argent entré et sorti, stock qui baisse.
           </p>
         </Revele>
         <Revele delai={80} className="mt-12">
@@ -614,86 +486,6 @@ export const VisiteGuidee: React.FC = () => (
               },
             ]}
           />
-        </Revele>
-      </div>
-
-      {/* Les documents. */}
-      <div className="mt-28 sm:mt-36">
-        <Revele className="text-center">
-          <Pastille>Ce que vous remettez au client</Pastille>
-          <h3 className="titre-section mx-auto mt-4 max-w-[24ch] text-[clamp(1.5rem,3.6vw,2.2rem)] font-bold leading-tight tracking-tight">
-            Un ticket ou une facture, prêts en un clic
-          </h3>
-          <p
-            className="mx-auto mt-4 max-w-[56ch] text-[1.0625rem] leading-relaxed"
-            style={{ color: "var(--carbone-doux)" }}
-          >
-            Ticket de caisse 58 ou 80 mm, facture A4 à vos couleurs, devis et proformas : imprimés,
-            enregistrés en PDF ou envoyés par WhatsApp.
-          </p>
-        </Revele>
-        <Revele delai={80} className="mt-12">
-          <div className="grid items-center gap-10 lg:grid-cols-[15rem_1fr]">
-            <figure className="m-0 mx-auto w-full max-w-[15rem]">
-              <img
-                src={ticket}
-                width={470}
-                height={745}
-                alt="Ticket de caisse de 80 mm avec son code-barres"
-                loading="lazy"
-                decoding="async"
-                className="block h-auto w-full rotate-[-2deg] rounded-lg"
-                style={{ boxShadow: "0 24px 50px -24px rgba(28,27,24,.5)" }}
-              />
-              <figcaption
-                className="mt-4 text-center text-[0.85rem]"
-                style={{ color: "var(--carbone-doux)" }}
-              >
-                Le ticket 80 mm, avec le code-barres du numéro de vente.
-              </figcaption>
-            </figure>
-            <CaptureAnnotee
-              src={facture}
-              srcPetit={facturePetit}
-              largeur={900}
-              hauteur={1275}
-              alt="Facture A4 avec le tampon Reste à payer et le montant en lettres"
-              ecran="Facture A4"
-              largeurMax="26rem"
-              reperes={[
-                {
-                  y: 7.2,
-                  cote: "gauche",
-                  titre: "Votre identité",
-                  texte: "Logo, coordonnées, NIF et STAT.",
-                },
-                {
-                  y: 42,
-                  cote: "gauche",
-                  titre: "Le détail",
-                  texte: "Articles, quantités, prix.",
-                },
-                {
-                  y: 55.2,
-                  cote: "gauche",
-                  titre: "Le montant en lettres",
-                  texte: "La mention qui tranche en cas de désaccord.",
-                },
-                {
-                  y: 20.4,
-                  cote: "droite",
-                  titre: "Le tampon",
-                  texte: "Payé, ou reste à payer.",
-                },
-                {
-                  y: 61.4,
-                  cote: "droite",
-                  titre: "Total et reste dû",
-                  texte: "Ce qui a été réglé et ce qui manque.",
-                },
-              ]}
-            />
-          </div>
         </Revele>
       </div>
 

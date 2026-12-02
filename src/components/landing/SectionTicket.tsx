@@ -60,9 +60,7 @@ export const SectionTicket: React.FC = () => (
             className="mt-6 max-w-[46ch] text-[1.0625rem] leading-relaxed"
             style={{ color: "var(--carbone-doux)" }}
           >
-            Ticket 58 ou 80 mm pour l&apos;imprimante thermique du comptoir, facture A4 pour un
-            client qui la demande, PDF ou image pour l&apos;envoyer par message — au format exact du
-            papier.
+            Ticket thermique, facture A4, PDF ou image à envoyer par message.
           </p>
 
           {/* Trois colonnes dès le téléphone : empilées, ces trois
