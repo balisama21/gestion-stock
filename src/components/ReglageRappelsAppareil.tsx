@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useMarqueDHabillage } from "../hooks/useMarque";
 import { activerRappelsPush, desactiverRappelsPush, rappelsPushActifs } from "../lib/rappelsPush";
 
 export function ReglageRappelsAppareil() {
+  const { nomCourt } = useMarqueDHabillage();
   const [etat, setEtat] = useState("off");
   const [native, setNative] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -43,8 +45,8 @@ export function ReglageRappelsAppareil() {
       <strong>Rappels sur cet appareil</strong>
       <p className="text-sm">
         {native
-          ? "Recevez vos rappels synchronisés même lorsque Tantana est fermée."
-          : "Recevez vos rappels même après avoir fermé l’onglet Tantana."}
+          ? `Recevez vos rappels synchronisés même lorsque ${nomCourt} est fermée.`
+          : `Recevez vos rappels même après avoir fermé l’onglet ${nomCourt}.`}
       </p>
       <button type="button" className="underline" disabled={busy} onClick={regler}>
         {etat === "ready"

@@ -183,7 +183,7 @@ export const InstallPrompt: React.FC = () => {
 
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-foreground">
-            Installer {marque.parDefaut ? "Tantana" : marque.nom}
+            Installer {marque.parDefaut ? marque.nomCourt : marque.nom}
           </p>
 
           {apk ? (

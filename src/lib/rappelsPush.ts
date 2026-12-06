@@ -1,3 +1,4 @@
+import { marqueCourante } from "./marque";
 import { supabase } from "./supabase";
 
 const ownerKey = "tantana-rappels-push-compte";
@@ -20,11 +21,11 @@ export async function desactiverRappelsPush() {
 export async function activerRappelsPush() {
   if (!("Notification" in window) || !("PushManager" in window) || !navigator.serviceWorker)
     throw new Error(
-      "Ce navigateur ne prend pas en charge les rappels. Sur iPhone, ajoutez Tantana à l’écran d’accueil, puis ouvrez l’application.",
+      `Ce navigateur ne prend pas en charge les rappels. Sur iPhone, ajoutez ${marqueCourante().nomCourt} à l’écran d’accueil, puis ouvrez l’application.`,
     );
   if ((await Notification.requestPermission()) !== "granted")
     throw new Error(
-      "Autorisez les notifications de Tantana dans les réglages de votre navigateur.",
+      `Autorisez les notifications de ${marqueCourante().nomCourt} dans les réglages de votre navigateur.`,
     );
   const {
     data: { session },
