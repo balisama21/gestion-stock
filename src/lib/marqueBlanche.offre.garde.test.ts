@@ -29,6 +29,9 @@ const AUTORISES: Record<string, string> = {
     "étiquettes internes ; « marque » sur un domaine client, rien d'affiché",
   "lib/aide.ts": "question marquée `offre`, filtrée hors Tantana",
   "lib/seo.ts": "description et données structurées de Tantana seulement (`parDefaut`)",
+  "lib/natures.ts":
+    "bouton « Créer ma boutique », affiché seulement par la création de boutique (CreateStoreOnboarding et Header, déjà autorisés)",
+  "lib/pwa.ts": "identifiant du paquet Android d'essai, jamais affiché",
   "hooks/useAbonnementAlertesStock.ts": "message conditionné par la marque",
   "hooks/useReglagesAlertesStock.ts": "message conditionné par la marque",
   // Vocabulaire métier, sans rapport avec l'offre du logiciel.

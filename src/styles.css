@@ -380,7 +380,7 @@ html {
   --papier-accueil: #fdfcfa;
   --fond-barre-etat: var(--background);
 }
-:root[data-accueil-tantana] {
+:root[data-tantana-accueil] {
   --fond-barre-etat: var(--papier-accueil);
 }
 body::before {
