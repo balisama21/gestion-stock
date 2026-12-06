@@ -86,7 +86,7 @@ export function accorderLaBarreDEtat(): () => void {
   const observateur = new MutationObserver(accorder);
   observateur.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["class", "data-theme", "data-accueil-tantana", "style"],
+    attributeFilter: ["class", "data-theme", "data-tantana-accueil", "style"],
   });
 
   const reglageDuTelephone = window.matchMedia("(prefers-color-scheme: dark)");

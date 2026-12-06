@@ -53,8 +53,8 @@ export const AuthPage: React.FC = () => {
   const vitrine = marque.parDefaut;
   useEffect(() => {
     if (!vitrine) return;
-    document.documentElement.setAttribute("data-accueil-tantana", "");
-    return () => document.documentElement.removeAttribute("data-accueil-tantana");
+    document.documentElement.setAttribute("data-tantana-accueil", "");
+    return () => document.documentElement.removeAttribute("data-tantana-accueil");
   }, [vitrine]);
   // Marque cliente avec sa propre page d'accueil (branding.landing).
   const landing = vitrine ? null : (marque.landing ?? null);

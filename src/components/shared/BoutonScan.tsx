@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ScanLine } from "lucide-react";
+import { marqueCourante } from "../../lib/marque";
 import { Modal } from "./Modal";
 
 /**
@@ -190,7 +191,7 @@ export const BoutonScan: React.FC<BoutonScanProps> = ({
         setErreur(
           nom === "NotAllowedError"
             ? /; wv\)/.test(navigator.userAgent)
-              ? "L'accès à la caméra a été refusé. Autorisez-le dans les réglages du téléphone (Applications › Tantana › Autorisations › Caméra), ou tapez le code à la main."
+              ? `L'accès à la caméra a été refusé. Autorisez-le dans les réglages du téléphone (Applications › ${marqueCourante().nomCourt} › Autorisations › Caméra), ou tapez le code à la main.`
               : "L'accès à la caméra a été refusé. Autorisez-le dans votre navigateur, ou tapez le code à la main."
             : nom === "NotFoundError"
               ? "Aucune caméra n'a été trouvée sur cet appareil."
