@@ -513,18 +513,20 @@ export const AuthPage: React.FC = () => {
                       </div>
                     </Field>
 
+                    {/* Pendant la gratuité de lancement, pas d'encadré : il
+                        n'y a ni essai ni paiement à annoncer à l'inscription. */}
                     {vitrine ? (
-                      <div className="rounded-xl border border-success-border bg-success-soft p-4 text-sm">
-                        <p className="font-semibold t-success mb-1">
-                          {GRATUITE_LANCEMENT
-                            ? "Gratuit pour le moment"
-                            : `${ESSAI_JOURS} jours d'essai gratuit`}
-                        </p>
-                        <p className="t-success text-xs leading-relaxed">
-                          Créez votre boutique et utilisez-la immédiatement. Aucun paiement requis
-                          pour commencer.
-                        </p>
-                      </div>
+                      !GRATUITE_LANCEMENT && (
+                        <div className="rounded-xl border border-success-border bg-success-soft p-4 text-sm">
+                          <p className="font-semibold t-success mb-1">
+                            {ESSAI_JOURS} jours d'essai gratuit
+                          </p>
+                          <p className="t-success text-xs leading-relaxed">
+                            Créez votre boutique et utilisez-la immédiatement. Aucun paiement requis
+                            pour commencer.
+                          </p>
+                        </div>
+                      )
                     ) : (
                       <p className="text-xs leading-relaxed text-muted-foreground">
                         Après votre inscription, rejoignez votre boutique avec le code d'invitation
