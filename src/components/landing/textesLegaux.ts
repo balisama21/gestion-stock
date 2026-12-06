@@ -1,5 +1,6 @@
 import { APP_CONTACT_EMAIL, APP_NAME } from "../../lib/appConfig";
-import { ESSAI_JOURS, prixAVie, prixMensuel } from "../../lib/offres";
+import { ESSAI_JOURS, GRATUITE_LANCEMENT, prixAVie, prixMensuel } from "../../lib/offres";
+import { DELAI_REPRISE_JOURS } from "../../lib/periodeDeLancement";
 
 /**
  * Les deux pages légales de la vitrine : politique de confidentialité et
@@ -32,6 +33,8 @@ export interface TexteLegal {
 }
 
 const MISE_A_JOUR = "2 décembre 2026";
+/** Les conditions ont changé avec la gratuité de lancement. */
+const MISE_A_JOUR_CONDITIONS = "6 décembre 2026";
 
 export const CONFIDENTIALITE: TexteLegal = {
   titre: "Politique de confidentialité",
@@ -113,7 +116,7 @@ export const CGU: TexteLegal = {
   titre: "Conditions générales d'utilisation",
   titreDePage: `Conditions générales d'utilisation — ${APP_NAME}`,
   description: `Les règles d'utilisation de ${APP_NAME} : compte, équipe, essai, paiement, données et responsabilités.`,
-  miseAJour: MISE_A_JOUR,
+  miseAJour: MISE_A_JOUR_CONDITIONS,
   intro: `En créant un compte, vous acceptez ces conditions. Elles tiennent en quelques règles simples.`,
   sections: [
     {
@@ -136,16 +139,28 @@ export const CGU: TexteLegal = {
         "Il reste responsable des accès qu'il accorde.",
       ],
     },
-    {
-      titre: "Essai et paiement",
-      points: [
-        `${ESSAI_JOURS} jours d'essai gratuit, sans paiement à l'inscription.`,
-        `Ensuite, par boutique : ${prixMensuel()} par mois, ou ${prixAVie()} une seule fois.`,
-        "Paiement par Mobile Money, activation par code. Rien n'est prélevé automatiquement.",
-        "Sans paiement, la boutique passe en lecture seule. Vos données restent.",
-      ],
-      texte: "Les prix en vigueur sont ceux affichés sur le site et dans l'application.",
-    },
+    GRATUITE_LANCEMENT
+      ? {
+          titre: "Gratuité et paiement",
+          points: [
+            "Pendant la période de lancement, le service est gratuit pour toutes les boutiques, sans durée fixée à l'avance.",
+            `Quand l'abonnement reviendra, il sera annoncé sur le site et dans l'application. Chaque boutique disposera alors de ${DELAI_REPRISE_JOURS} jours pour choisir une formule.`,
+            `Formules prévues, par boutique : ${prixMensuel()} par mois, ou ${prixAVie()} une seule fois.`,
+            "Paiement par Mobile Money, activation par code. Rien n'est prélevé automatiquement.",
+            "Sans paiement après ce délai, la boutique passe en lecture seule. Vos données restent.",
+          ],
+          texte: "Les prix en vigueur sont ceux affichés sur le site et dans l'application.",
+        }
+      : {
+          titre: "Essai et paiement",
+          points: [
+            `${ESSAI_JOURS} jours d'essai gratuit, sans paiement à l'inscription.`,
+            `Ensuite, par boutique : ${prixMensuel()} par mois, ou ${prixAVie()} une seule fois.`,
+            "Paiement par Mobile Money, activation par code. Rien n'est prélevé automatiquement.",
+            "Sans paiement, la boutique passe en lecture seule. Vos données restent.",
+          ],
+          texte: "Les prix en vigueur sont ceux affichés sur le site et dans l'application.",
+        },
     {
       titre: "Ce qui est interdit",
       points: [

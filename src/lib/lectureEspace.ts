@@ -3,6 +3,7 @@ import type { Database } from "./database.types";
 import { normalizePermissions, type PermissionsMap } from "./permissions";
 import { boutiqueDuDomaineCourant } from "./domaines";
 import { lireAccesMarque, type AccesMarque } from "./marquesBoutiques";
+import { lireEtatGratuite, type EtatGratuite } from "./periodeDeLancement";
 
 type Store = Database["public"]["Tables"]["stores"]["Row"];
 
@@ -91,7 +92,7 @@ export async function lireBoutiquesDuCompte(userId: string): Promise<BoutiquesDu
   return { owned, memberStoreList, roles, permissionsDetailed };
 }
 
-export type LectureEspace = [BoutiquesDuCompte, string | null, AccesMarque];
+export type LectureEspace = [BoutiquesDuCompte, string | null, AccesMarque, EtatGratuite | null];
 
 /** Tout ce que l'espace de travail attend avant de s'ouvrir, en une fois. */
 export function lireEspace(userId: string): Promise<LectureEspace> {
@@ -99,6 +100,8 @@ export function lireEspace(userId: string): Promise<LectureEspace> {
     lireBoutiquesDuCompte(userId),
     boutiqueDuDomaineCourant(),
     lireAccesMarque(),
+    // Jamais en échec : une erreur vaut « pas de gratuité » (voir periodeDeLancement.ts).
+    lireEtatGratuite(),
   ]);
 }
 

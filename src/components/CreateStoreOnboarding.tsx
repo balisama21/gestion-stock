@@ -8,7 +8,7 @@ import { supabase } from "../lib/supabase";
 import { MotSymbole } from "./shared/MotSymbole";
 import { LogoMarque } from "./landing/LogoMarque";
 import { Modal } from "./shared/Modal";
-import { ESSAI_JOURS } from "../lib/offres";
+import { ESSAI_JOURS, GRATUITE_LANCEMENT } from "../lib/offres";
 import { hoteVisite } from "../lib/marquesBoutiques";
 import { SuppressionCompteModal } from "./settings/SuppressionCompteModal";
 import { ICONE_NATURE } from "./shared/iconesNature";
@@ -280,7 +280,9 @@ export const CreateStoreOnboarding: React.FC = () => {
                 <div className="flex items-center gap-2 rounded-xl border border-success-border bg-success-soft px-3.5 py-2.5 text-xs t-success">
                   <Sparkles className="h-3.5 w-3.5 shrink-0" />
                   <span>
-                    {ESSAI_JOURS} jours d'essai gratuit inclus, sans paiement à l'inscription.
+                    {GRATUITE_LANCEMENT
+                      ? "Gratuit pour le moment : toutes les fonctions, sans paiement."
+                      : `${ESSAI_JOURS} jours d'essai gratuit inclus, sans paiement à l'inscription.`}
                   </span>
                 </div>
               )

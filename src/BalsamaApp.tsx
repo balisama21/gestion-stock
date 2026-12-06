@@ -65,6 +65,7 @@ import type { SettingsTab } from "./components/settings/SettingsLayout";
 import { CreateStoreOnboarding } from "./components/CreateStoreOnboarding";
 import { StoreLockedScreen } from "./components/StoreLockedScreen";
 import { boutiqueEstVerrouillee, vueAffichee, VUE_VERROUILLEE } from "./lib/verrouillage";
+import { echeanceEffective } from "./lib/periodeDeLancement";
 import { PinLockScreen } from "./components/PinLockScreen";
 import { AppLoader } from "./components/shared/AppLoader";
 import { LimiteChargement } from "./components/shared/LimiteChargement";
@@ -1845,16 +1846,24 @@ function AppInner() {
         alertesStock: notificationPrefs.stockAlerts,
         prealertes,
         // Boutique de marque : aucune échéance d'essai ni d'abonnement à annoncer.
+        // Pendant la gratuité, aucune non plus ; juste après, celle du délai
+        // laissé pour s'abonner (voir lib/periodeDeLancement.ts).
         boutique:
           workspace.activeStore && !workspace.activeStore.marque_id
             ? {
                 statut: workspace.activeStore.activation_status,
-                finEssai: workspace.activeStore.trial_ends_at
-                  ? new Date(workspace.activeStore.trial_ends_at)
-                  : null,
-                finAbonnement: workspace.activeStore.abonnement_jusqu_au
-                  ? new Date(workspace.activeStore.abonnement_jusqu_au)
-                  : null,
+                finEssai: echeanceEffective(
+                  workspace.activeStore.trial_ends_at
+                    ? new Date(workspace.activeStore.trial_ends_at)
+                    : null,
+                  workspace.gratuite,
+                ),
+                finAbonnement: echeanceEffective(
+                  workspace.activeStore.abonnement_jusqu_au
+                    ? new Date(workspace.activeStore.abonnement_jusqu_au)
+                    : null,
+                  workspace.gratuite,
+                ),
                 jeSuisProprietaire: workspace.isOwner,
               }
             : null,
@@ -1893,6 +1902,7 @@ function AppInner() {
       prealertes,
       workspace.activeStore,
       workspace.isOwner,
+      workspace.gratuite,
       avancesEnAttente,
       personnalisation.rappels,
     ],
@@ -2383,7 +2393,7 @@ function AppInner() {
    * exactement la même règle, et deux copies finissent par diverger.
    */
   const boutiqueActive = workspace.activeStore;
-  const boutiqueVerrouillee = boutiqueEstVerrouillee(boutiqueActive);
+  const boutiqueVerrouillee = boutiqueEstVerrouillee(boutiqueActive, workspace.gratuite);
 
   /*
    * L'onglet RÉELLEMENT affiché.
@@ -2403,7 +2413,7 @@ function AppInner() {
      de blocage ne soit jamais une impasse. */
   const autresBoutiques = workspace.accessibleStores
     .filter((b) => b.id !== boutiqueActive.id)
-    .map((b) => ({ id: b.id, nom: b.name, verrouillee: boutiqueEstVerrouillee(b) }));
+    .map((b) => ({ id: b.id, nom: b.name, verrouillee: boutiqueEstVerrouillee(b, workspace.gratuite) }));
 
   if (storeData.loading) {
     return <AppLoader etape="Chargement de vos données…" />;

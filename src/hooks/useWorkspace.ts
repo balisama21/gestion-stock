@@ -16,6 +16,7 @@ import {
   reprendreEspacePrecharge,
 } from "../lib/lectureEspace";
 import { boutiqueEstVerrouillee } from "../lib/verrouillage";
+import type { EtatGratuite } from "../lib/periodeDeLancement";
 import {
   ACCES_SANS_MARQUE,
   boutiquesDuDomaine,
@@ -49,6 +50,8 @@ interface WorkspaceState {
   memberPermissionsDetailed: PermissionsMap | null;
   /** Marque du domaine visité et droit d'y créer des boutiques. */
   accesMarque: AccesMarque;
+  /** La gratuité de lancement, telle que la base la décrit (voir lib/periodeDeLancement.ts). */
+  gratuite: EtatGratuite | null;
   loading: boolean;
   error: string | null;
 }
@@ -95,6 +98,7 @@ export function useWorkspaceState(): WorkspaceContext {
   const { user, profile } = useAuth();
   const adminPlateforme = profile?.is_platform_admin === true;
   const [accesMarque, setAccesMarque] = useState<AccesMarque>(ACCES_SANS_MARQUE);
+  const [etatLancement, setEtatLancement] = useState<EtatGratuite | null>(null);
   // ÉTAPE 6 (18/08/2026) : un compte peut désormais posséder PLUSIEURS
   // boutiques. `ownedStores` est un TABLEAU (auparavant un seul objet
   // récupéré via .maybeSingle(), qui plantait dès qu'un utilisateur avait
@@ -138,9 +142,14 @@ export function useWorkspaceState(): WorkspaceContext {
     try {
       // La lecture lancée dès l'ouverture de la session (voir
       // lectureEspace.ts), sinon une nouvelle.
-      const [{ owned, memberStoreList, roles, permissionsDetailed }, boutiqueDuDomaine, acces] =
-        await (reprendreEspacePrecharge(user.id) ?? lireEspace(user.id));
+      const [
+        { owned, memberStoreList, roles, permissionsDetailed },
+        boutiqueDuDomaine,
+        acces,
+        etatGratuite,
+      ] = await (reprendreEspacePrecharge(user.id) ?? lireEspace(user.id));
       setAccesMarque(acces);
+      setEtatLancement(etatGratuite);
       setOwnedStores(owned);
       setMemberStores(memberStoreList);
       setMemberRoles(roles);
@@ -378,7 +387,7 @@ export function useWorkspaceState(): WorkspaceContext {
        * ne fait que traduire son refus.
        */
       const cible = [...ownedStores, ...memberStores].find((s) => s.id === storeId);
-      if (cible && boutiqueEstVerrouillee(cible)) {
+      if (cible && boutiqueEstVerrouillee(cible, etatLancement)) {
         return {
           store: null,
           error: "Cette boutique est verrouillée : activez-la pour modifier ses réglages.",
@@ -417,7 +426,7 @@ export function useWorkspaceState(): WorkspaceContext {
         error: null,
       };
     },
-    [ownedStores, memberStores, logos],
+    [ownedStores, memberStores, logos, etatLancement],
   );
 
   const copyStore = useCallback(
@@ -499,6 +508,7 @@ export function useWorkspaceState(): WorkspaceContext {
     memberPermissions,
     memberPermissionsDetailed,
     accesMarque,
+    gratuite: etatLancement,
     loading,
     error,
     switchStore,

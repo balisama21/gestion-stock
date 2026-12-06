@@ -3755,6 +3755,10 @@ export type Database = {
       demander_les_resumes_par_email: { Args: never; Returns: number };
       est_dans_la_boutique: { Args: { p_store_id: string }; Returns: boolean };
       est_invite_a: { Args: { p_evenement_id: string }; Returns: boolean };
+      etat_gratuite: {
+        Args: never;
+        Returns: { gratuite_debut: string | null; gratuite_fin: string | null }[];
+      };
       fixer_commission_de_vente: {
         Args: { p_montant: number; p_sale_id: string };
         Returns: number;

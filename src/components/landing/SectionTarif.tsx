@@ -1,8 +1,10 @@
 import React from "react";
-import { Check } from "lucide-react";
+import { Check, Gift } from "lucide-react";
+import { DELAI_REPRISE_JOURS } from "../../lib/periodeDeLancement";
 import { Revele } from "./Revele";
 import {
   ESSAI_JOURS,
+  GRATUITE_LANCEMENT,
   INCLUS_DANS_TOUTES_LES_OFFRES,
   prixAVie,
   prixMensuel,
@@ -40,7 +42,69 @@ import {
  * une page d'accueil inviterait à payer avant d'avoir quoi que ce soit à
  * activer.
  */
-export const SectionTarif: React.FC<{ onCommencer: () => void }> = ({ onCommencer }) => (
+export const SectionTarif: React.FC<{ onCommencer: () => void }> = ({ onCommencer }) =>
+  GRATUITE_LANCEMENT ? <TarifGratuit onCommencer={onCommencer} /> : <TarifPayant onCommencer={onCommencer} />;
+
+/**
+ * Pendant la gratuité de lancement (voir `GRATUITE_LANCEMENT`).
+ *
+ * Une seule carte : il n'y a rien à comparer. Les prix à venir sont
+ * quand même écrits, en petit et au futur : les taire laisserait croire
+ * à « gratuit pour toujours », et c'est exactement ce qui rendrait le
+ * retour de l'abonnement brutal.
+ */
+const TarifGratuit: React.FC<{ onCommencer: () => void }> = ({ onCommencer }) => (
+  <section id="tarif" className="px-4 py-16 sm:py-24">
+    <div className="mx-auto max-w-3xl">
+      <Revele>
+        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+          Le prix
+        </p>
+        <h2 className="mt-3 text-center text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Gratuit pour le moment. Tout est ouvert.
+        </h2>
+        <p className="mx-auto mt-3 max-w-xl text-center text-sm text-muted-foreground">
+          Pendant le lancement, le logiciel ne coûte rien : ni essai à surveiller, ni paiement.
+        </p>
+      </Revele>
+
+      <Revele delai={120}>
+        <div className="app-card mt-10 border-success-border p-6 sm:p-8">
+          <div className="flex items-start gap-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-success-soft t-success">
+              <Gift className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-mono text-3xl font-bold tracking-tight text-foreground">0 Ar</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Pour toutes les boutiques, sans limite de durée annoncée.
+              </p>
+            </div>
+          </div>
+          <ul className="mt-6 grid gap-2 sm:grid-cols-2">
+            {INCLUS_DANS_TOUTES_LES_OFFRES.map((ligne) => (
+              <li key={ligne} className="flex items-start gap-2 text-sm text-foreground">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 t-success" aria-hidden="true" />
+                <span>{ligne}</span>
+              </li>
+            ))}
+          </ul>
+          <button onClick={onCommencer} className="app-btn-primary mt-6 w-full sm:w-auto">
+            Créer ma boutique
+          </button>
+          <p className="mt-6 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
+            Quand l&apos;abonnement reviendra, ce sera {prixMensuel()} par mois ou {prixAVie()}{" "}
+            une seule fois, par boutique. Vous aurez alors {DELAI_REPRISE_JOURS} jours pour
+            choisir : rien ne se fermera du jour au lendemain, et ce que vous avez saisi reste à
+            vous.
+          </p>
+        </div>
+      </Revele>
+    </div>
+  </section>
+);
+
+const TarifPayant: React.FC<{ onCommencer: () => void }> = ({ onCommencer }) => (
   <section id="tarif" className="px-4 py-16 sm:py-24">
     <div className="mx-auto max-w-5xl">
       <Revele>
