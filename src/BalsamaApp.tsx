@@ -16,6 +16,7 @@ import {
 } from "./types";
 import type { Json, OrderStatus } from "./lib/database.types";
 import { calculerTresorerie } from "./lib/tresorerie";
+import { calculerPatrimoine } from "./lib/patrimoine";
 import { avoirsDesVentes, chiffreAffairesNet } from "./lib/ventes";
 import { formatCurrency, getProductLabel } from "./utils/formulas";
 import {
@@ -1814,6 +1815,23 @@ function AppInner() {
     ],
   );
 
+  // Ce que possède la boutique, pour le Bilan (voir src/lib/patrimoine.ts).
+  // Réservé à qui voit le Capital : l'argent en caisse en fait partie. Les
+  // listes sont celles de la trésorerie, pour que la caisse s'y recoupe.
+  const patrimoine = useMemo(
+    () =>
+      hasCapitalAccess
+        ? calculerPatrimoine({
+            caisse: computedCapital.tresorerieGlobaleActuelle,
+            produits: products,
+            ventes: sales,
+            commandes: storeData.orders,
+            achats: purchases,
+          })
+        : null,
+    [hasCapitalAccess, computedCapital, products, sales, storeData.orders, purchases],
+  );
+
   // Ce que dit la cloche. Construit ici, ou vivent les donnees : la barre
   // du haut n a plus qu a presenter. Voir src/lib/activite.ts pour le
   // detail : les notifications se deduisent des ecritures reelles, seul
@@ -3469,6 +3487,8 @@ function AppInner() {
                               .filter((c) => (c.usage ?? "produit") === "depense")
                               .map((c) => ({ id: c.id, nom: c.nom }))}
                             locale={locale}
+                            patrimoine={patrimoine}
+                            onOuvrirCapital={() => setActiveTab("capital")}
                           />
                         );
                         if (estPharmacie && workspace.activeStore)
