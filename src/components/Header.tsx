@@ -39,6 +39,7 @@ import { useConfirmation } from "../hooks/useConfirmation";
 import { supabase } from "../lib/supabase";
 import { hoteVisite, peutCreerUneBoutique } from "../lib/marquesBoutiques";
 import { abonnementNouvelleBoutique } from "../lib/abonnementNouvelleBoutique";
+import { phaseGratuite } from "../lib/periodeDeLancement";
 import { useMarqueDHabillage } from "../hooks/useMarque";
 import { usePersonnalisation } from "../lib/personnalisation";
 
@@ -275,6 +276,14 @@ export const Header: React.FC<HeaderProps> = ({
       user?.id,
       workspace.accesMarque.marqueId,
     );
+    // Pendant la gratuité, l'essai et l'échéance du compte ne décident de
+    // rien : la boutique ouvre tout de suite, comme toutes les autres.
+    if (etat.type !== "marque" && phaseGratuite(workspace.gratuite).phase === "en-cours") {
+      return {
+        ton: "t-success",
+        texte: "Gratuit pour le moment : la boutique sera ouverte immédiatement.",
+      };
+    }
     switch (etat.type) {
       case "a-vie":
         return {
@@ -302,7 +311,13 @@ export const Header: React.FC<HeaderProps> = ({
       default:
         return null;
     }
-  }, [showCreateStoreModal, workspace.accessibleStores, workspace.accesMarque.marqueId, user?.id]);
+  }, [
+    showCreateStoreModal,
+    workspace.accessibleStores,
+    workspace.accesMarque.marqueId,
+    workspace.gratuite,
+    user?.id,
+  ]);
   const { confirmer, modaleConfirmation } = useConfirmation();
 
   /**

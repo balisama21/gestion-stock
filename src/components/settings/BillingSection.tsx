@@ -9,6 +9,7 @@ import {
   Copy,
   Check,
   Users,
+  Gift,
 } from "lucide-react";
 import { SettingsSection, SettingsRow, SettingsBlock, SettingsFeedback } from "./primitives";
 import {
@@ -17,6 +18,7 @@ import {
   prixMensuel,
   type FormuleCode,
 } from "../../lib/offres";
+import { DELAI_REPRISE_JOURS, type PhaseGratuite } from "../../lib/periodeDeLancement";
 
 interface StoreNeedingActivation {
   id: string;
@@ -32,6 +34,8 @@ interface BillingSectionProps {
   activatedAt?: string | null;
   storeIsActive: boolean;
   storeIsLocked: boolean;
+  /** La gratuité de lancement : tant qu'elle dure, rien n'est à payer. */
+  gratuite: PhaseGratuite;
   isTrial: boolean;
   daysRemaining: number;
   trialEndsAt: Date | null;
@@ -99,6 +103,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
   activatedAt,
   storeIsActive,
   storeIsLocked,
+  gratuite,
   isTrial,
   daysRemaining,
   trialEndsAt,
@@ -138,8 +143,55 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
     }
   };
 
+  const dateLongue = (d: Date) =>
+    d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  // Pendant la gratuité, l'essai et le paiement n'ont plus de sens à
+  // l'écran ; juste après, c'est la date du délai qui compte, pas celle
+  // d'un essai terminé depuis longtemps.
+  const gratuiteEnCours = gratuite.phase === "en-cours";
+  const gratuiteActive = gratuite.phase !== "aucune";
+
   return (
     <>
+      {gratuite.phase === "en-cours" && (
+        <StatusCard
+          tone="success"
+          icon={<Gift className="h-5 w-5" />}
+          badge="Gratuit"
+          title="Gratuit pour le moment"
+        >
+          <p>
+            Toutes les fonctions sont ouvertes, sans paiement.{" "}
+            {gratuite.fin ? (
+              <>
+                La gratuité se termine le{" "}
+                <strong className="text-foreground">{dateLongue(gratuite.fin)}</strong> ; vous
+                aurez ensuite {DELAI_REPRISE_JOURS} jours pour choisir une formule.
+              </>
+            ) : (
+              <>
+                Quand l&apos;abonnement reviendra, vous aurez {DELAI_REPRISE_JOURS} jours pour
+                choisir une formule : rien ne se fermera du jour au lendemain.
+              </>
+            )}
+          </p>
+        </StatusCard>
+      )}
+
+      {gratuite.phase === "reprise" && !storeIsActive && (
+        <StatusCard
+          tone="info"
+          icon={<Gift className="h-5 w-5" />}
+          badge="Fin de la gratuité"
+          title={`Choisissez votre formule avant le ${dateLongue(gratuite.abonnerAvant)}`}
+        >
+          <p>
+            La période gratuite est terminée. Votre boutique reste ouverte jusqu&apos;à cette
+            date ; activez-la ci-dessous pour continuer sans interruption.
+          </p>
+        </StatusCard>
+      )}
+
       {/* Une boutique au mois est active elle aussi, mais avec une
           échéance. Lui dire « à vie, aucune action nécessaire » la
           laisserait se faire verrouiller sans prévenir. */}
@@ -168,8 +220,10 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
                 )}{" "}
                 jour(s)
               </strong>
-              . Renouvelez avant cette date pour ne pas être interrompu — rien n&apos;est prélevé
-              automatiquement, c&apos;est vous qui décidez de payer le mois suivant.
+              .{" "}
+              {gratuiteEnCours
+                ? "Pendant la gratuité, rien ne se fermera à cette date."
+                : "Renouvelez avant cette date pour ne pas être interrompu — rien n'est prélevé automatiquement, c'est vous qui décidez de payer le mois suivant."}
             </p>
           ) : (
             <p>
@@ -195,7 +249,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
         </StatusCard>
       )}
 
-      {isTrial && !storeIsLocked && (
+      {isTrial && !storeIsLocked && !gratuiteActive && (
         <StatusCard
           tone="info"
           icon={<Sparkles className="h-5 w-5" />}
@@ -232,7 +286,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
         </StatusCard>
       )}
 
-      {!storeIsActive && (
+      {!storeIsActive && !gratuiteEnCours && (
         <>
           <SettingsSection
             title="Activer par paiement"

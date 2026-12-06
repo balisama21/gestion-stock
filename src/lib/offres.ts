@@ -31,6 +31,20 @@ import { formatCurrency } from "../utils/formulas";
  * sur le code d'accès au moment où l'administrateur le génère.
  */
 
+/**
+ * GRATUITÉ DE LANCEMENT : ce que disent les pages publiques.
+ *
+ * La décision elle-même vit en base (`reglages_plateforme`, lue par
+ * `store_is_locked()` et par lib/periodeDeLancement.ts) : c'est elle qui ouvre les
+ * boutiques. Cette constante ne fait qu'écrire des phrases justes là où
+ * l'on n'a pas encore de compte — page d'accueil, tarifs, foire aux
+ * questions, conditions, inscription, référencement.
+ *
+ * Le jour où l'abonnement revient : poser la date de fin en base ET
+ * repasser cette constante à false, dans le même geste.
+ */
+export const GRATUITE_LANCEMENT = true;
+
 /** Durée de l'essai gratuit offert à toute nouvelle boutique. */
 export const ESSAI_JOURS = 30;
 

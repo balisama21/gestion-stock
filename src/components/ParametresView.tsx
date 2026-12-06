@@ -47,6 +47,8 @@ import { ReglagesMetierSection } from "./settings/ReglagesMetierSection";
 import type { ValeursParametres } from "../lib/parametres";
 import type { DevisesBoutique } from "../hooks/useDevises";
 import { signalerErreur } from "../lib/messages";
+import { boutiqueEstVerrouillee } from "../lib/verrouillage";
+import { phaseGratuite } from "../lib/periodeDeLancement";
 
 interface ParametresViewProps {
   settings: StoreSettings;
@@ -875,22 +877,20 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
   const trialEndsAt = workspace.activeStore?.trial_ends_at
     ? new Date(workspace.activeStore.trial_ends_at)
     : null;
-  const isTrialExpired = trialEndsAt ? trialEndsAt.getTime() < Date.now() : false;
   // Échéance d'un abonnement au mois. Nulle pour une activation à vie :
   // ces boutiques-là ne se verrouillent jamais pour cette raison.
   const abonnementJusquAu = workspace.activeStore?.abonnement_jusqu_au
     ? new Date(workspace.activeStore.abonnement_jusqu_au)
     : null;
   const moisEchu = abonnementJusquAu ? abonnementJusquAu.getTime() < Date.now() : false;
-  // Ces deux calculs reproduisent store_is_locked() en base. S'ils en
-  // divergeaient, l'écran annoncerait « active » là où le serveur refuse
-  // déjà d'écrire.
+  // Le verrou reproduit store_is_locked() en base, gratuité comprise, par
+  // la même fonction que le reste de l'application : s'il en divergeait,
+  // l'écran annoncerait « active » là où le serveur refuse déjà d'écrire.
   const boutiqueDeMarque = !!workspace.activeStore?.marque_id;
-  const storeIsLocked =
-    !boutiqueDeMarque &&
-    (storeActivationStatus === "locked" ||
-      (storeActivationStatus === "trial" && isTrialExpired) ||
-      (storeActivationStatus === "active" && moisEchu));
+  const storeIsLocked = workspace.activeStore
+    ? boutiqueEstVerrouillee(workspace.activeStore, workspace.gratuite)
+    : false;
+  const gratuite = phaseGratuite(workspace.gratuite);
   const storeIsActive = storeActivationStatus === "active" && !moisEchu;
   const daysRemaining = trialEndsAt
     ? Math.max(0, Math.ceil((trialEndsAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
@@ -1151,6 +1151,7 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
           activatedAt={workspace.activeStore?.activated_at}
           storeIsActive={storeIsActive}
           storeIsLocked={storeIsLocked}
+          gratuite={gratuite}
           isTrial={storeActivationStatus === "trial"}
           daysRemaining={daysRemaining}
           trialEndsAt={trialEndsAt}

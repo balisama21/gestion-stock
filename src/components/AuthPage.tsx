@@ -18,7 +18,7 @@ import { MotSymbole } from "./shared/MotSymbole";
 import { useDefilement } from "./landing/useDefilement";
 import { CarteConnexion } from "./ui/sign-in-card";
 import { traduireErreurAuth } from "../lib/messagesAuth";
-import { ESSAI_JOURS, prixAVie, prixMensuel } from "../lib/offres";
+import { ESSAI_JOURS, GRATUITE_LANCEMENT, prixAVie, prixMensuel } from "../lib/offres";
 import {
   AlertCircle,
   ArrowLeft,
@@ -516,7 +516,9 @@ export const AuthPage: React.FC = () => {
                     {vitrine ? (
                       <div className="rounded-xl border border-success-border bg-success-soft p-4 text-sm">
                         <p className="font-semibold t-success mb-1">
-                          {ESSAI_JOURS} jours d'essai gratuit
+                          {GRATUITE_LANCEMENT
+                            ? "Gratuit pour le moment"
+                            : `${ESSAI_JOURS} jours d'essai gratuit`}
                         </p>
                         <p className="t-success text-xs leading-relaxed">
                           Créez votre boutique et utilisez-la immédiatement. Aucun paiement requis

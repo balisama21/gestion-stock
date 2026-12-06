@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { ChevronDown, Mail } from "lucide-react";
 import { Revele } from "./Revele";
-import { ESSAI_JOURS, prixAVie, prixMensuel } from "../../lib/offres";
+import { ESSAI_JOURS, GRATUITE_LANCEMENT, prixAVie, prixMensuel } from "../../lib/offres";
+import { DELAI_REPRISE_JOURS } from "../../lib/periodeDeLancement";
 import { APP_CONTACT_EMAIL, APP_NAME, APP_SHORT_NAME } from "../../lib/appConfig";
 
 /**
@@ -47,14 +48,27 @@ const QUESTIONS: { q: string; r: string }[] = [
     q: "Est-ce adapté à mon métier ?",
     r: "Vous choisissez votre activité à la création : boutique, pharmacie (lots, péremptions, ordonnancier) ou bar-karaoké (tables, notes ouvertes). D'autres métiers arrivent.",
   },
-  {
-    q: `Que se passe-t-il au bout des ${ESSAI_JOURS} jours d'essai ?`,
-    r: "La boutique passe en lecture seule. Rien n'est effacé : tout reprend dès l'activation.",
-  },
-  {
-    q: "Faut-il s'abonner, ou payer une fois ?",
-    r: `Au choix : ${prixMensuel()} par mois, ou ${prixAVie()} une seule fois. Même logiciel, par boutique. Rien n'est prélevé automatiquement.`,
-  },
+  ...(GRATUITE_LANCEMENT
+    ? [
+        {
+          q: "C'est vraiment gratuit ?",
+          r: "Oui, pendant le lancement : toutes les fonctions, pour toutes les boutiques, sans paiement ni essai à surveiller. Aucune date de fin n'est fixée pour l'instant.",
+        },
+        {
+          q: "Et quand l'abonnement reviendra ?",
+          r: `Il sera annoncé à l'avance, et chaque boutique aura ${DELAI_REPRISE_JOURS} jours pour choisir : ${prixMensuel()} par mois, ou ${prixAVie()} une seule fois. Rien n'est effacé, rien n'est prélevé automatiquement.`,
+        },
+      ]
+    : [
+        {
+          q: `Que se passe-t-il au bout des ${ESSAI_JOURS} jours d'essai ?`,
+          r: "La boutique passe en lecture seule. Rien n'est effacé : tout reprend dès l'activation.",
+        },
+        {
+          q: "Faut-il s'abonner, ou payer une fois ?",
+          r: `Au choix : ${prixMensuel()} par mois, ou ${prixAVie()} une seule fois. Même logiciel, par boutique. Rien n'est prélevé automatiquement.`,
+        },
+      ]),
   {
     q: "Puis-je imprimer des reçus sans code-barres ?",
     r: "Oui. Ticket 58 ou 80 mm, facture A4, PDF ou image. Le code-barres est un raccourci, pas une obligation.",

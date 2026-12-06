@@ -1,4 +1,5 @@
 import type { Database } from "./database.types";
+import { gratuiteOuvreLesBoutiques, type EtatGratuite } from "./periodeDeLancement";
 
 type Store = Database["public"]["Tables"]["stores"]["Row"];
 
@@ -25,14 +26,21 @@ type Store = Database["public"]["Tables"]["stores"]["Row"];
  * `activation_par_compte`). Lire la ligne de la boutique suffit donc,
  * et reste vrai pour un collaborateur, qui n'a aucune visibilité sur le
  * compte de son hôte.
+ *
+ * LA GRATUITÉ DE LANCEMENT passe avant les essais et les échéances, comme
+ * en base : tant qu'elle dure, et pendant le délai qui la suit, seule une
+ * boutique verrouillée à la main reste fermée (voir periodeDeLancement.ts).
  */
 export function boutiqueEstVerrouillee(
   boutique: Pick<Store, "activation_status" | "trial_ends_at" | "abonnement_jusqu_au"> &
     Partial<Pick<Store, "marque_id">>,
+  gratuite: EtatGratuite | null = null,
+  maintenant: number = Date.now(),
 ): boolean {
   // Boutique d'une marque cliente : ni essai ni abonnement, jamais fermée.
   if (boutique.marque_id) return false;
   if (boutique.activation_status === "locked") return true;
+  if (gratuiteOuvreLesBoutiques(gratuite, maintenant)) return false;
 
   // Au mois : ouverte tant que l'échéance n'est pas passée. Une
   // activation à vie porte une échéance nulle et ne se ferme jamais
@@ -40,12 +48,12 @@ export function boutiqueEstVerrouillee(
   if (boutique.activation_status === "active") {
     return (
       boutique.abonnement_jusqu_au != null &&
-      new Date(boutique.abonnement_jusqu_au).getTime() < Date.now()
+      new Date(boutique.abonnement_jusqu_au).getTime() < maintenant
     );
   }
 
   if (boutique.activation_status === "trial") {
-    return new Date(boutique.trial_ends_at).getTime() < Date.now();
+    return new Date(boutique.trial_ends_at).getTime() < maintenant;
   }
 
   return false;

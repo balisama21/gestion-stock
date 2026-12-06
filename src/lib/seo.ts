@@ -1,7 +1,7 @@
 import { APP_SUPPORT_PHONE, APP_URL } from "./appConfig";
 import { urlImage } from "./landingMarque";
 import { DOMAINES_PAR_DEFAUT, estHoteParDefaut, normaliserHote, type Marque } from "./marque";
-import { ESSAI_JOURS, PRIX_MENSUEL } from "./offres";
+import { ESSAI_JOURS, GRATUITE_LANCEMENT, PRIX_MENSUEL } from "./offres";
 
 /**
  * Référencement naturel, domaine par domaine.
@@ -23,7 +23,8 @@ import { ESSAI_JOURS, PRIX_MENSUEL } from "./offres";
  */
 export const descriptionParDefaut = (nom: string): string =>
   `${nom} : logiciel de gestion de stock, de caisse et de facturation pour boutiques, ` +
-  `pharmacies et PME à Madagascar. Essai gratuit de ${ESSAI_JOURS} jours.`;
+  `pharmacies et PME à Madagascar. ` +
+  (GRATUITE_LANCEMENT ? "Gratuit pendant le lancement." : `Essai gratuit de ${ESSAI_JOURS} jours.`);
 
 /** Pays servi, dans les données structurées de Tantana. */
 const MADAGASCAR = { "@type": "Country", name: "Madagascar" };
@@ -208,12 +209,19 @@ export function donneesStructurees(m: Marque, hote: string): Record<string, unkn
             "Gestion de pharmacie : lots, péremptions, ordonnancier",
             "Travail en équipe avec droits par personne",
           ],
-          offers: {
-            "@type": "Offer",
-            price: PRIX_MENSUEL,
-            priceCurrency: "MGA",
-            description: `Abonnement mensuel, après ${ESSAI_JOURS} jours d'essai gratuit.`,
-          },
+          offers: GRATUITE_LANCEMENT
+            ? {
+                "@type": "Offer",
+                price: 0,
+                priceCurrency: "MGA",
+                description: "Gratuit pendant le lancement.",
+              }
+            : {
+                "@type": "Offer",
+                price: PRIX_MENSUEL,
+                priceCurrency: "MGA",
+                description: `Abonnement mensuel, après ${ESSAI_JOURS} jours d'essai gratuit.`,
+              },
           publisher: { "@id": idOrganisation },
         },
       ],
