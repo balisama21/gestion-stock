@@ -10,6 +10,8 @@ import {
   Receipt,
   Scale,
   ShoppingCart,
+  Landmark,
+  ArrowRight,
 } from "lucide-react";
 import { Cascade } from "./shared/Cascade";
 import { formatCurrency } from "../utils/formulas";
@@ -17,6 +19,7 @@ import { CartePro } from "./shared/CartePro";
 import { PageHeader } from "./shared/PageHeader";
 import { dateDuJour } from "../lib/dates";
 import { chiffreAffairesNet, effetDesAvoirsSurLaMarge, type AvoirDeVente } from "../lib/ventes";
+import type { Patrimoine } from "../lib/patrimoine";
 
 /**
  * Un montant qui peut être une perte. Il s'affichait toujours en vert avec
@@ -45,6 +48,13 @@ interface RapportsViewProps {
   expenses: Expense[];
   products: Product[];
   locale: LocaleSetting;
+  /**
+   * Ce que possède la boutique aujourd'hui (voir lib/patrimoine.ts).
+   * Absent pour qui n'a pas accès au Capital : la caisse en fait partie.
+   */
+  patrimoine?: Patrimoine | null;
+  /** Ouvre l'écran Capital & trésorerie, qui détaille la caisse. */
+  onOuvrirCapital?: () => void;
 }
 
 export const RapportsView: React.FC<RapportsViewProps> = ({
@@ -54,6 +64,8 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
   purchases,
   expenses,
   postes = [],
+  patrimoine = null,
+  onOuvrirCapital,
 }) => {
   // Helper to parse DD/MM/YYYY into JS Date object
   const parseDate = (dateStr: string): Date | null => {
@@ -155,10 +167,22 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
    * plutôt que passées sous silence : la somme des lignes doit faire le
    * total, sinon le lecteur refait l'addition et ne tombe pas juste.
    */
+  // L'horizon choisi (jour, mois, année) vaut pour toute la page : le
+  // compte de résultat ET la répartition des dépenses. Celle-ci restait
+  // sur l'année quand on lisait le jour, et ses chiffres ne retombaient
+  // pas sur les dépenses affichées juste au-dessus.
+  const [horizon, setHorizon] = useState<"jour" | "mois" | "annee">("mois");
+  const dansHorizon = (date: string) =>
+    horizon === "jour"
+      ? isSameDay(date, filterDay, filterMonth, filterYear)
+      : horizon === "mois"
+        ? isSameMonth(date, filterMonth, filterYear)
+        : isSameYear(date, filterYear);
+
   const parPoste = useMemo(() => {
     const nomDe = new Map(postes.map((p) => [p.id, p.nom]));
     const totaux = new Map<string, number>();
-    for (const d of expenses.filter((e) => isSameYear(e.date, filterYear))) {
+    for (const d of expenses.filter((e) => dansHorizon(e.date))) {
       const cle = d.categoryId ? (nomDe.get(d.categoryId) ?? "Poste supprimé") : "Non classées";
       totaux.set(cle, (totaux.get(cle) ?? 0) + d.montant);
     }
@@ -166,7 +190,7 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
       .map(([nom, montant]) => ({ nom, montant }) as { nom: string; montant: number })
       .sort((a, b) => b.montant - a.montant);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expenses, postes, filterYear]);
+  }, [expenses, postes, horizon, filterDay, filterMonth, filterYear]);
 
   const totalParPoste = parPoste.reduce((n: number, p: { montant: number }) => n + p.montant, 0);
 
@@ -183,6 +207,18 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
   const margeYear =
     salesYear.reduce((acc, s) => acc + s.margeTotale, 0) -
     effetAvoirs((d) => isSameYear(d, filterYear));
+
+  /**
+   * Le résultat de la période d'avant, pour situer celui qu'on lit :
+   * la veille, le mois précédent, l'année précédente. Même calcul que le
+   * résultat affiché (marge nette des avoirs, moins les dépenses).
+   */
+  const resultatSur = (garder: (date: string) => boolean) =>
+    sales.filter((s) => garder(s.date)).reduce((acc, s) => acc + s.margeTotale, 0) -
+    effetAvoirs(garder) -
+    expenses.filter((e) => garder(e.date)).reduce((acc, e) => acc + e.montant, 0);
+  const veille = new Date(filterYear, filterMonth, filterDay - 1);
+  const moisAvant = new Date(filterYear, filterMonth - 1, 1);
 
   // Month names in French
   const monthNames = [
@@ -239,6 +275,12 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
       depenses: depensesToday,
       marge: margeToday,
       nbVentes: salesToday.length,
+      precedent: {
+        libelle: "La veille",
+        resultat: resultatSur((d) =>
+          isSameDay(d, veille.getDate(), veille.getMonth(), veille.getFullYear()),
+        ),
+      },
     },
     {
       id: "mois",
@@ -249,6 +291,10 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
       depenses: depensesMonth,
       marge: margeMonth,
       nbVentes: salesMonth.length,
+      precedent: {
+        libelle: `${monthNames[moisAvant.getMonth()]} ${moisAvant.getFullYear()}`,
+        resultat: resultatSur((d) => isSameMonth(d, moisAvant.getMonth(), moisAvant.getFullYear())),
+      },
     },
     {
       id: "annee",
@@ -259,6 +305,10 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
       depenses: depensesYear,
       marge: margeYear,
       nbVentes: salesYear.length,
+      precedent: {
+        libelle: String(filterYear - 1),
+        resultat: resultatSur((d) => isSameYear(d, filterYear - 1)),
+      },
     },
   ];
 
@@ -331,8 +381,28 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
         titre="Compte de résultat"
         sousTitre="Comment se forme votre bénéfice"
       >
-        <CompteDeResultat periodes={periodes} />
+        <CompteDeResultat periodes={periodes} choisie={horizon} onChoisir={setHorizon} />
       </CartePro>
+
+      {/* Ce que possède la boutique : le résultat dit ce qu'elle gagne,
+          ceci dit ce qu'elle a. Aujourd'hui, quelle que soit la période. */}
+      {patrimoine && (
+        <CartePro
+          icone={<Landmark />}
+          titre="Ce que possède la boutique"
+          sousTitre="Aujourd'hui, quelle que soit la période choisie"
+          action={
+            onOuvrirCapital && (
+              <button type="button" onClick={onOuvrirCapital} className="app-btn-secondary">
+                Voir la caisse
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )
+          }
+        >
+          <CeQuePossede patrimoine={patrimoine} />
+        </CartePro>
+      )}
 
       {/* Où part l'argent : un anneau qui montre d'un coup d'œil quel
           poste pèse, et dessous chaque poste avec sa part et son montant. */}
@@ -340,8 +410,12 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
         <CartePro
           icone={<PieChart />}
           titre="Où part l'argent"
-          sousTitre="Les dépenses de l'année, poste par poste"
-          action={<span className="app-carte-pro-pastille">{filterYear}</span>}
+          sousTitre="Les dépenses de la période, poste par poste"
+          action={
+            <span className="app-carte-pro-pastille">
+              {periodes.find((x) => x.id === horizon)?.detail}
+            </span>
+          }
         >
           <OuPartLArgent postes={parPoste} total={totalParPoste} />
         </CartePro>
@@ -370,7 +444,59 @@ type PeriodeBilan = {
   depenses: number;
   marge: number;
   nbVentes: number;
+  /** La période d'avant (veille, mois ou année précédents) et son résultat. */
+  precedent: { libelle: string; resultat: number };
 };
+
+/**
+ * CE QUE POSSÈDE LA BOUTIQUE, en cascade : chaque ligne ajoute ou retire,
+ * et la valeur nette se lit au bout. Les chiffres viennent de
+ * lib/patrimoine.ts, qui reprend le calcul de chaque écran de détail.
+ */
+const CeQuePossede: React.FC<{ patrimoine: Patrimoine }> = ({ patrimoine: p }) => (
+  <div className="app-bilan">
+    <Cascade
+      format={formatCurrency}
+      etapes={[
+        {
+          cle: "caisse",
+          libelle: "Argent en caisse",
+          detail: "Le solde de l'écran Capital & trésorerie",
+          montant: p.caisse,
+          icone: <Landmark />,
+        },
+        {
+          cle: "stock",
+          libelle: "Stock",
+          detail: "Au prix d'achat",
+          montant: p.stock,
+          icone: <Package />,
+        },
+        {
+          cle: "recevoir",
+          libelle: "À recevoir des clients",
+          detail: "Ventes et commandes pas encore payées",
+          montant: p.aRecevoir,
+          icone: <TrendingUp />,
+        },
+        {
+          cle: "payer",
+          libelle: "À payer aux fournisseurs",
+          detail: "Achats pas encore réglés",
+          montant: -p.aPayer,
+          icone: <ShoppingCart />,
+        },
+        {
+          cle: "net",
+          libelle: "Valeur nette de la boutique",
+          detail: "Ce qu'elle possède, moins ce qu'elle doit",
+          total: true,
+          icone: <Scale />,
+        },
+      ]}
+    />
+  </div>
+);
 
 /**
  * LE COMPTE DE RÉSULTAT D'UNE PÉRIODE.
@@ -385,8 +511,11 @@ type PeriodeBilan = {
  * du prix d'achat des articles vendus. Ils sont rappelés à part, pour
  * qu'on ne les cherche pas.
  */
-const CompteDeResultat: React.FC<{ periodes: PeriodeBilan[] }> = ({ periodes }) => {
-  const [choisie, setChoisie] = React.useState("mois");
+const CompteDeResultat: React.FC<{
+  periodes: PeriodeBilan[];
+  choisie: string;
+  onChoisir: (id: "jour" | "mois" | "annee") => void;
+}> = ({ periodes, choisie, onChoisir }) => {
   const p = periodes.find((x) => x.id === choisie) ?? periodes[0];
   const resultat = p.marge - p.depenses;
   const tauxMarge = p.ca > 0 ? Math.round((p.marge / p.ca) * 100) : null;
@@ -413,7 +542,7 @@ const CompteDeResultat: React.FC<{ periodes: PeriodeBilan[] }> = ({ periodes }) 
               type="button"
               role="tab"
               aria-selected={choisi}
-              onClick={() => setChoisie(x.id)}
+              onClick={() => onChoisir(x.id as "jour" | "mois" | "annee")}
               className="app-bilan-onglet"
             >
               <span className="app-bilan-onglet-titre">{x.titre}</span>
@@ -482,6 +611,9 @@ const CompteDeResultat: React.FC<{ periodes: PeriodeBilan[] }> = ({ periodes }) 
               : resultat > 0
                 ? "Bénéfice sur la période"
                 : "Ni bénéfice ni perte"}
+          </span>
+          <span className="app-bilan-hero-phrase">
+            {p.precedent.libelle} : <Signe montant={p.precedent.resultat} />
           </span>
         </div>
 

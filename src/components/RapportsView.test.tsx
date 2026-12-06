@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { RapportsView } from "./RapportsView";
 import { dateDuJour } from "../lib/dates";
 import type { Expense, Sale } from "../types";
@@ -61,5 +61,73 @@ describe("le Bilan dit la marge et le résultat, avec leur vrai signe", () => {
     // Le résultat (+3 000) ne s'écrit qu'une fois sous les onglets.
     expect(calcul.textContent?.match(/3\s?000/g)?.length ?? 0).toBe(1);
     expect(screen.getAllByText(/Compte de résultat/)).toHaveLength(1);
+  });
+});
+
+describe("le Bilan dit aussi ce que possède la boutique", () => {
+  afterEach(cleanup);
+
+  const patrimoine = {
+    caisse: 112_000,
+    stock: 1_365_000,
+    aRecevoir: 74_500,
+    aPayer: 40_000,
+    valeurNette: 1_511_500,
+  };
+
+  it("affiche la valeur nette, et un lien vers la caisse", () => {
+    let ouvert = false;
+    render(
+      <RapportsView
+        sales={[]}
+        purchases={[]}
+        expenses={[]}
+        products={[]}
+        postes={[]}
+        locale={"fr" as never}
+        patrimoine={patrimoine}
+        onOuvrirCapital={() => (ouvert = true)}
+      />,
+    );
+    const carte = screen.getByRole("region", { name: "Ce que possède la boutique" });
+    expect(within(carte).getByText("Valeur nette de la boutique")).toBeTruthy();
+    expect(carte.textContent).toMatch(/1\s?511\s?500/);
+    expect(carte.textContent).toMatch(/−\s?40\s?000/);
+    fireEvent.click(within(carte).getByRole("button", { name: /Voir la caisse/ }));
+    expect(ouvert).toBe(true);
+  });
+
+  it("sans accès au Capital, la carte n'existe pas", () => {
+    afficher([], []);
+    expect(screen.queryByRole("region", { name: "Ce que possède la boutique" })).toBeNull();
+  });
+});
+
+describe("toute la page suit la période choisie", () => {
+  afterEach(cleanup);
+
+  it("la répartition des dépenses suit le jour, le mois ou l'année", () => {
+    const ilYaDeuxAns = new Date();
+    ilYaDeuxAns.setFullYear(ilYaDeuxAns.getFullYear() - 2);
+    const ancienne = {
+      ...depense(9_000),
+      id: "ancienne",
+      date: dateDuJour(ilYaDeuxAns),
+    } as Expense;
+    afficher([], [depense(500), ancienne]);
+    const carte = screen.getByRole("region", { name: "Où part l'argent" });
+    // Par défaut le mois : seule la dépense du jour compte.
+    expect(carte.textContent).toMatch(/500/);
+    expect(carte.textContent).not.toMatch(/9\s?000/);
+  });
+
+  it("le résultat se compare à la période d'avant", () => {
+    afficher([vente(1500)], []);
+    const hero = document.querySelector(".app-bilan-hero") as HTMLElement;
+    const mois = new Date();
+    mois.setDate(1);
+    mois.setMonth(mois.getMonth() - 1);
+    const nom = mois.toLocaleDateString("fr-FR", { month: "long" });
+    expect(hero.textContent?.toLowerCase()).toContain(`${nom} ${mois.getFullYear()} :`);
   });
 });
