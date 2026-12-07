@@ -9,12 +9,9 @@
  */
 
 .vitrine-produits {
-  --vitrine-vert: #2f9e1b;
-  --vitrine-vert-fonce: #138a2c;
+  --vitrine-vert: var(--primary);
+  --vitrine-vert-fonce: var(--primary);
   --vitrine-rouge: #e3161b;
-  --vitrine-encre: #1b1d1b;
-  /* Un trait fin, et le fond de la page : le bandeau se fond dans l'écran. */
-  --vitrine-trait: 1.5px;
 
   /* La section entière choisit la disposition (téléphone ou ordinateur) ;
      le cadre, lui, sert de repère aux tailles en « cqw » de l'illustration. */
@@ -22,6 +19,9 @@
   position: relative;
   width: 100%;
 }
+
+.vitrine-palette { position: absolute; pointer-events: none; }
+.vitrine-teinte-theme { flood-color: var(--vitrine-vert); }
 
 .vitrine-cadre {
   container-type: inline-size;
@@ -85,7 +85,7 @@
    dessus (il tomberait à côté et doublerait la ligne), seulement un halo
    flou et un léger soulèvement. */
 .vitrine-cercle:hover:not(:disabled) {
-  box-shadow: 0 10px 24px -6px rgba(19, 138, 44, 0.35);
+  box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--vitrine-vert) 35%, transparent);
   transform: translateY(-2px);
 }
 .vitrine-cercle:active:not(:disabled) {
@@ -99,7 +99,7 @@
 /* Catalogue / Réapprovisionnement : l'écran affiché baigne dans un halo
    vert flou, sans trait. */
 .vitrine-cercle.est-choisi {
-  box-shadow: 0 0 18px 3px rgba(47, 158, 27, 0.35);
+  box-shadow: 0 0 18px 3px color-mix(in srgb, var(--vitrine-vert) 35%, transparent);
 }
 
 /* Un cercle hors d'usage pâlit, sans disparaître de l'illustration. */
@@ -121,7 +121,7 @@
   border-radius: 9999px;
   border: 2px solid #fff;
   background: var(--vitrine-vert);
-  color: #fff;
+  color: var(--primary-foreground);
   font-size: clamp(10px, 2.4cqw, 15px);
   font-weight: 800;
   line-height: 1;
@@ -129,161 +129,103 @@
 }
 .vitrine-pastille.est-alerte {
   background: var(--vitrine-rouge);
+  color: #fff;
 }
 
-/* ── Le bandeau des chiffres ── */
-
+/* Une même synthèse, au lieu de trois cartes ou d’un contour en vague. */
 .vitrine-bandeau {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  /* Le bandeau remonte sur l'image : sa vague passe devant le tablier. */
-  margin-top: calc(-120 / 1190 * 100%);
-  /* Sa hauteur suit celle du contour (et grandit si le texte l'exige). */
-  aspect-ratio: 1190 / 342;
-  /* Haut et bas en % de la largeur, comme sur l'illustration. */
-  padding: calc(75 / 1190 * 100%) calc(64 / 1190 * 100%) calc(62 / 1190 * 100%);
+  min-width: 0;
+  margin-top: clamp(-16px, -2.5cqw, -6px);
+  padding: clamp(.85rem, 3cqw, 1.2rem);
+  border: 1px solid var(--border);
+  border-radius: 1.2rem;
+  background: var(--card);
+  color: var(--foreground);
 }
 
-.vitrine-forme {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-.vitrine-forme path {
-  fill: var(--color-background, var(--background));
-  stroke: var(--vitrine-vert);
-  stroke-width: var(--vitrine-trait);
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.vitrine-forme--haute {
-  display: none;
+.vitrine-resume-titre {
+  margin: 0 0 .75rem;
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
 }
 
 .vitrine-chiffres {
-  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  color: var(--vitrine-encre);
 }
-.vitrine-chiffres.sans-valeur {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
+.vitrine-chiffres.sans-valeur { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .vitrine-chiffre {
-  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, max-content);
-  grid-template-areas:
-    "icone titre"
-    "icone valeur"
-    "detail detail";
-  justify-content: center;
-  align-items: center;
-  column-gap: clamp(6px, 1.6cqw, 11px);
-  padding-inline: clamp(4px, 1.6cqw, 12px);
-  text-align: left;
+  min-width: 0;
+  grid-template-areas: "icone" "titre" "valeur" "detail";
+  grid-template-rows: auto auto auto 1fr;
+  align-items: start;
+  justify-items: start;
+  gap: .22rem;
+  padding-inline: clamp(.45rem, 2.4cqw, .9rem);
 }
-
-/* Le filet vert entre deux chiffres. */
-.vitrine-chiffre + .vitrine-chiffre::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 4%;
-  bottom: 4%;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--vitrine-vert);
-  opacity: 0.75;
-}
-
+.vitrine-chiffre:first-child { padding-inline-start: 0; }
+.vitrine-chiffre:last-child { padding-inline-end: 0; }
+.vitrine-chiffre + .vitrine-chiffre { border-inline-start: 1px solid var(--border); }
 .vitrine-icone {
+  box-sizing: border-box;
   grid-area: icone;
-  width: clamp(22px, 5.4cqw, 36px);
-  height: clamp(22px, 5.4cqw, 36px);
-  color: var(--vitrine-vert-fonce);
-  stroke-width: 1.9;
+  width: 2rem;
+  height: 2rem;
+  padding: .39rem;
+  border-radius: .55rem;
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--primary);
+  stroke-width: 2;
 }
-
 .vitrine-titre {
   grid-area: titre;
-  font-size: clamp(11px, 2.3cqw, 15px);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
+  font-size: .84rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
-
 .vitrine-valeur {
   grid-area: valeur;
-  font-size: clamp(16px, 3.9cqw, 25px);
-  white-space: nowrap;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  color: var(--vitrine-vert-fonce);
+  min-width: 0;
+  font-size: clamp(1.05rem, 4.3cqw, 1.45rem);
+  font-weight: 780;
+  letter-spacing: -.025em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-
 .vitrine-detail {
   grid-area: detail;
-  margin-top: clamp(2px, 0.8cqw, 6px);
-  font-size: clamp(10px, 1.95cqw, 13px);
-  line-height: 1.25;
-  color: #3a3d3a;
-  text-align: center;
+  font-size: .75rem;
+  line-height: 1.3;
+  color: var(--muted-foreground);
 }
-
-.vitrine-chiffre.est-alerte .vitrine-icone,
-.vitrine-chiffre.est-alerte .vitrine-valeur {
-  color: var(--vitrine-rouge);
+.vitrine-chiffre.est-alerte .vitrine-icone {
+  background: color-mix(in srgb, var(--danger) 10%, var(--card));
+  color: var(--danger);
 }
+.vitrine-chiffre.est-alerte .vitrine-valeur { color: var(--danger); }
 
-/* Téléphone : l'icône passe à côté du titre, le chiffre dessous, pour
-   laisser toute la largeur de la colonne au montant. */
-@container (max-width: 520px) {
-  .vitrine-bandeau {
-    aspect-ratio: 1190 / 442;
-    padding-inline: calc(48 / 1190 * 100%);
-  }
-  .vitrine-forme--large {
-    display: none;
-  }
-  .vitrine-forme--haute {
-    display: block;
-  }
+@container vitrine (max-width: 465px) {
+  .vitrine-chiffres, .vitrine-chiffres.sans-valeur { grid-template-columns: minmax(0, 1fr); }
   .vitrine-chiffre {
-    display: flex;
-    flex-direction: column;
+    grid-template-areas: "icone titre valeur" "icone detail valeur";
+    grid-template-columns: auto minmax(0, 1fr) minmax(2ch, 41%);
+    grid-template-rows: auto auto;
     align-items: center;
-    justify-content: flex-start;
-    gap: 1px;
-    padding-inline: 3px;
-    text-align: center;
+    gap: .18rem .55rem;
+    padding: .55rem 0;
   }
-  /* Un très gros montant passe à la ligne plutôt que de déborder. */
-  .vitrine-valeur {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .vitrine-icone {
-    width: 18px;
-    height: 18px;
-    margin-bottom: 1px;
-    stroke-width: 2.1;
-  }
+  .vitrine-chiffre + .vitrine-chiffre { border-inline-start: 0; border-top: 1px solid var(--border); }
+  .vitrine-icone { align-self: center; }
+  .vitrine-valeur { justify-self: end; text-align: end; }
+  .vitrine-chiffre:first-child { padding-top: 0; }
+  .vitrine-chiffre:last-child { padding-bottom: 0; }
 }
 
-/* ── Ordinateur : une bande sur toute la largeur ──
-   L'illustration à gauche, plus petite et coupée droit au-dessus de la
-   vague (720 px de haut sur 845 dans l'image), les trois chiffres en
-   cartes empilées à droite, avec des textes à la taille du reste de la
-   page. Le téléphone et la tablette gardent la disposition ci-dessus. */
+/* L’illustration et les quatre actions gardent leur disposition. */
 @container vitrine (min-width: 860px) {
   .vitrine-cadre {
     display: grid;
@@ -292,7 +234,6 @@
     max-width: none;
     padding: 10px 16px 0 12px;
     border-radius: 24px;
-    background: rgba(47, 158, 27, 0.05);
   }
 
   .vitrine-scene {
@@ -320,61 +261,21 @@
     font-size: 12px;
   }
 
-  /* Plus de contour en vague : chaque chiffre devient une carte. */
   .vitrine-bandeau {
-    display: block;
-    margin-top: 0;
-    aspect-ratio: auto;
-    padding: 6px 0 16px;
+    align-self: center;
+    margin-block: 14px 20px;
+    padding: clamp(.9rem, 2cqw, 1.5rem);
   }
-  .vitrine-forme--large,
-  .vitrine-forme--haute {
-    display: none;
-  }
-  .vitrine-chiffres,
-  .vitrine-chiffres.sans-valeur {
-    height: 100%;
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: minmax(0, 1fr);
-    gap: 10px;
-  }
+  .vitrine-resume-titre { margin-bottom: .55rem; }
+  .vitrine-chiffres, .vitrine-chiffres.sans-valeur { grid-template-columns: minmax(0, 1fr); }
   .vitrine-chiffre {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      "icone titre valeur"
-      "icone detail valeur";
-    justify-content: stretch;
-    align-content: center;
-    column-gap: 14px;
-    padding: 10px 22px 10px 18px;
-    border: 1px solid rgba(47, 158, 27, 0.12);
-    border-radius: 16px;
-    background: var(--card, #fff);
-    box-shadow: 0 1px 3px rgba(20, 60, 30, 0.06);
+    grid-template-areas: "icone titre valeur" "icone detail valeur";
+    grid-template-columns: auto minmax(0, 1fr) minmax(2ch, 42%);
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: .2rem .75rem;
+    padding: clamp(.65rem, 1.4cqw, 1.15rem) 0;
   }
-  .vitrine-chiffre + .vitrine-chiffre::before {
-    display: none;
-  }
-  .vitrine-chiffre + .vitrine-chiffre {
-    background: color-mix(in srgb, var(--vitrine-vert) 7%, var(--card, #fff));
-  }
-  .vitrine-chiffre.est-alerte {
-    border-color: rgba(227, 22, 27, 0.18);
-    background: color-mix(in srgb, var(--vitrine-rouge) 5%, var(--card, #fff));
-  }
-  .vitrine-icone {
-    width: 24px;
-    height: 24px;
-  }
-  .vitrine-titre {
-    font-size: 14px;
-  }
-  .vitrine-valeur {
-    font-size: 21px;
-  }
-  .vitrine-detail {
-    margin-top: 2px;
-    font-size: 12px;
-    text-align: left;
-  }
+  .vitrine-chiffre + .vitrine-chiffre { border-inline-start: 0; border-top: 1px solid var(--border); }
+  .vitrine-valeur { justify-self: end; text-align: end; }
 }

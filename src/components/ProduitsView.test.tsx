@@ -50,6 +50,7 @@ const RIZ: Product = {
   displayName: "Riz",
   codeBarres: null,
   categoryId: "epicerie",
+  fournisseur: "Épicerie du Centre",
   unite: "kg",
   stockActuel: 120,
   stockDisponible: 120,
@@ -115,6 +116,19 @@ describe("le catalogue", () => {
     fireEvent.change(recherche, { target: { value: "épicerie" } });
     expect(screen.getByText("Riz")).toBeTruthy();
     expect(screen.queryByText("Eau 1,5 L")).toBeNull();
+  });
+
+  it("combine les filtres, donne le nombre de résultats et remet tout à zéro", () => {
+    afficher();
+    fireEvent.change(screen.getByLabelText("Fournisseur"), { target: { value: "Épicerie du Centre" } });
+    expect(screen.getByRole("status").textContent).toBe("1 produit");
+    expect(screen.getByText("Riz")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Alertes/ }));
+    expect(screen.getByRole("status").textContent).toBe("0 produit");
+    expect(screen.getByText("Aucun produit ne correspond à ces filtres.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Réinitialiser" }));
+    expect(screen.getByRole("status").textContent).toBe("2 produits");
+    expect(screen.queryByRole("button", { name: "Réinitialiser" })).toBeNull();
   });
 
   it("dit le stock dans son unité, et la fiche le donne aussi en cartons", () => {
