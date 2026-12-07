@@ -16,42 +16,44 @@
 html[data-nature="pharmacie"] {
   --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius: 0.75rem;
-  --background: #f3f7f4;
+  /* Aplat de la feuille Tantana dans public/logo.svg. Le vert de texte
+     est plus profond pour rester lisible sur les fonds teintés. */
+  --ph-vert-logo: #008647;
+  --croix: var(--ph-vert-logo);
+  --ph-vert-texte: color-mix(in oklab, var(--ph-vert-logo) 82%, black);
+  --croix-soft: color-mix(in oklab, var(--ph-vert-logo) 10%, white);
+  --background: color-mix(in oklab, var(--ph-vert-logo) 4%, white);
   --foreground: #0f2a1e;
   --card: #ffffff;
   --card-foreground: #0f2a1e;
   --popover: #ffffff;
   --popover-foreground: #0f2a1e;
-  /* Un seul vert dans toute l'officine : celui de la croix. */
   --primary: var(--croix);
   --primary-foreground: #ffffff;
   --primary-trait: color-mix(in oklab, var(--croix) 45%, transparent);
-  --secondary: #e5f3eb;
+  --secondary: color-mix(in oklab, var(--ph-vert-logo) 9%, white);
   --secondary-foreground: #0f2a1e;
-  --muted: #edf4ef;
+  --muted: color-mix(in oklab, var(--ph-vert-logo) 6%, white);
   --muted-foreground: #4a6356;
-  --accent: #e1f2e8;
+  --accent: color-mix(in oklab, var(--ph-vert-logo) 11%, white);
   --accent-foreground: #0f2a1e;
-  --border: #d7e6dc;
-  --input: #c9dccf;
+  --border: color-mix(in oklab, var(--ph-vert-logo) 15%, white);
+  --input: color-mix(in oklab, var(--ph-vert-logo) 21%, white);
   --ring: color-mix(in oklab, var(--croix) 35%, transparent);
-  --success: var(--croix);
+  --success: var(--ph-vert-texte);
   --success-soft: var(--croix-soft);
   --success-border: color-mix(in oklab, var(--croix) 30%, transparent);
-  --sidebar: #fbfdfb;
+  --sidebar: color-mix(in oklab, var(--ph-vert-logo) 2%, white);
   --sidebar-foreground: #0f2a1e;
   --sidebar-primary: var(--croix);
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: var(--croix-soft);
-  --sidebar-accent-foreground: var(--croix);
-  --sidebar-border: #e1ece4;
+  --sidebar-accent-foreground: var(--ph-vert-texte);
+  --sidebar-border: color-mix(in oklab, var(--ph-vert-logo) 11%, white);
   --sidebar-ring: color-mix(in oklab, var(--croix) 35%, transparent);
   --elev-1: 0 1px 2px rgb(15 42 30 / 5%);
   --elev-2: 0 1px 2px rgb(15 42 30 / 5%), 0 6px 18px rgb(15 42 30 / 6%);
   --elev-3: 0 12px 30px rgb(15 42 30 / 13%), 0 2px 6px rgb(15 42 30 / 6%);
-  /* La croix de la pharmacie : le vert vif de toute l'officine. */
-  --croix: #16a34a;
-  --croix-soft: #e3f6ea;
   background-color: var(--background) !important;
 }
 
@@ -87,8 +89,10 @@ html.dark[data-nature="pharmacie"] {
   --sidebar-ring: color-mix(in oklab, var(--croix) 45%, transparent);
   --elev-1: 0 1px 2px rgb(0 0 0 / 30%);
   --elev-2: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 18px rgb(0 0 0 / 25%);
-  --croix: oklch(0.78 0.17 150);
-  --croix-soft: oklch(0.78 0.17 150 / 15%);
+  /* En sombre, variante plus claire du logo pour conserver le contraste. */
+  --croix: color-mix(in oklab, var(--ph-vert-logo) 55%, white);
+  --ph-vert-texte: var(--croix);
+  --croix-soft: color-mix(in oklab, var(--ph-vert-logo) 22%, var(--card));
 }
 
 /* ── La page ─────────────────────────────────────────────────────── */
@@ -185,7 +189,7 @@ html.dark[data-nature="pharmacie"] {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
   font-size: 0.92rem;
   font-weight: 700;
   transition: background-color 0.15s;
@@ -256,10 +260,10 @@ html.dark[data-nature="pharmacie"] {
    grand, en vert ; les autres sur une ligne dessous : « 0 clients ·
    2 ordonnances ». Ni carte par chiffre, ni dégradé. */
 html[data-nature="pharmacie"] {
-  --bandeau: #edf5f0;
+  --bandeau: var(--muted);
 }
 html.dark[data-nature="pharmacie"] {
-  --bandeau: oklch(0.235 0.03 158);
+  --bandeau: color-mix(in oklab, var(--ph-vert-logo) 15%, var(--card));
 }
 .ph-bandeau {
   --figure: 13rem;
@@ -368,7 +372,7 @@ html.dark[data-nature="pharmacie"] {
   gap: 0.1rem;
   margin-bottom: 0.55rem;
   background: transparent;
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
 }
 .ph-entete-chiffres > .ph-chiffre[data-ton="plein"] .ph-chiffre-valeur {
   font-size: 2.4rem;
@@ -413,7 +417,7 @@ html.dark[data-nature="pharmacie"] {
 }
 .ph-entete-chiffres > .ph-chiffre[data-ton="croix"] {
   background: transparent;
-  color: var(--croix);
+  color: var(--ph-vert-texte, var(--croix));
 }
 /* Un chiffre qui sert de filtre se souligne ; celui qui filtre, en vert. */
 .ph-entete-chiffres > button.ph-chiffre {
@@ -481,7 +485,7 @@ button.ph-chiffre:hover {
   background: var(--croix-soft);
 }
 .ph-chiffre[data-ton="croix"] .ph-chiffre-valeur {
-  color: var(--croix);
+  color: var(--ph-vert-texte, var(--croix));
 }
 .ph-chiffre[data-ton="plein"] {
   border-color: transparent;
@@ -521,7 +525,7 @@ button.ph-chiffre:hover {
   margin-left: auto;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
 }
 .ph-panneau-action > button {
   display: inline-flex;
@@ -597,7 +601,7 @@ button.ph-ligne:hover,
   height: 2.4rem;
   border-radius: 0.75rem;
   background: var(--secondary);
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -656,7 +660,7 @@ button.ph-ligne:hover,
   border-radius: 999px;
   padding: 0 0.4rem;
   background: var(--secondary);
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
   font-size: 0.7rem;
 }
 .ph-segment[aria-selected="true"] .ph-segment-compte {
@@ -730,7 +734,7 @@ button.ph-ligne:hover,
   left: 1rem;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
   pointer-events: none;
 }
 
@@ -817,11 +821,11 @@ html[data-nature="pharmacie"] .coq-lien {
 }
 html[data-nature="pharmacie"] .coq-lien:hover {
   background: var(--secondary);
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
 }
 html[data-nature="pharmacie"] .coq-lien.on {
   background: var(--croix-soft);
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
   font-weight: 700;
 }
 html[data-nature="pharmacie"] .coq-lien.on::before {
@@ -834,7 +838,7 @@ html[data-nature="pharmacie"] .app-page-icon {
   height: auto;
   border-radius: 0;
   background: transparent;
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
   box-shadow: none;
 }
 html[data-nature="pharmacie"] .app-page-icon svg {
@@ -842,7 +846,7 @@ html[data-nature="pharmacie"] .app-page-icon svg {
   height: 2rem;
   stroke-width: 1.75;
   /* Quelle que soit la teinte que l'écran donnait à son icône. */
-  color: var(--primary) !important;
+  color: var(--ph-vert-texte, var(--primary)) !important;
 }
 html[data-nature="pharmacie"] .app-page-title {
   font-weight: 800;
@@ -878,7 +882,7 @@ html[data-nature="pharmacie"] .app-statbar-ico {
   height: 2.35rem;
   border-radius: 0.75rem;
   background: var(--secondary);
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
 }
 html[data-nature="pharmacie"] .app-statbar-ico > svg {
   width: 18px;
@@ -949,7 +953,7 @@ html[data-nature="pharmacie"] .app-feuille .app-head-metric-value:not(.t-danger)
 html[data-nature="pharmacie"]
   .app-feuille.app-grand-chiffre
   .font-mono:not(.t-danger):not(.t-warning) {
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
 }
 
 /* ── Les onglets d'un univers : une barre d'icônes ──
@@ -990,10 +994,10 @@ html[data-nature="pharmacie"] .app-sous-nav-icone svg {
   height: 1.3rem;
 }
 html[data-nature="pharmacie"] .app-sous-nav-item:hover {
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
 }
 html[data-nature="pharmacie"] .app-sous-nav-item[aria-current="page"] {
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
   font-weight: 800;
 }
 html[data-nature="pharmacie"] .app-sous-nav-item[aria-current="page"]::after {
@@ -1069,14 +1073,14 @@ html[data-nature="pharmacie"] .app-sous-nav-item[aria-current="page"]::after {
     text-underline-offset: 0.5em;
   }
   html[data-nature="pharmacie"] .app-sous-nav-item:active {
-    color: var(--primary);
+    color: var(--ph-vert-texte, var(--primary));
     text-decoration-line: underline;
   }
   html[data-nature="pharmacie"] .app-sous-nav-icone {
     display: none;
   }
   html[data-nature="pharmacie"] .app-sous-nav-item[aria-current="page"] {
-    color: var(--primary);
+    color: var(--ph-vert-texte, var(--primary));
     font-weight: 800;
     text-decoration-line: underline;
   }
@@ -1101,7 +1105,7 @@ html[data-nature="pharmacie"] .app-table th {
   letter-spacing: 0.08em;
 }
 html[data-nature="pharmacie"] .app-table .cell-id {
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
 }
 html[data-nature="pharmacie"] .app-pastille {
   font-weight: 700;
@@ -1145,7 +1149,7 @@ html[data-nature="pharmacie"] .menu-plus-icone {
   height: 2.4rem;
   border-radius: 0.8rem;
   background: var(--secondary);
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
   opacity: 1;
 }
 html[data-nature="pharmacie"] .menu-plus-libelle {
@@ -1209,7 +1213,7 @@ html[data-nature="pharmacie"] .app-modal-header h3 {
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.35;
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
   background: transparent;
   transition:
     background-color 0.15s,
@@ -1236,7 +1240,7 @@ html[data-nature="pharmacie"] .app-modal-header h3 {
   height: 3.25rem;
   border-radius: 1rem;
   background: transparent;
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
   transition: background-color 0.15s;
 }
 .ph-bouton-scan:hover {
@@ -1393,5 +1397,5 @@ html.dark[data-nature="pharmacie"] .ph-boite {
 }
 .ph-bouton-ajout[data-variante="clair"] {
   background: var(--secondary);
-  color: var(--primary);
+  color: var(--ph-vert-texte, var(--primary));
 }
