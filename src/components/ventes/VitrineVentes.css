@@ -13,15 +13,15 @@
  */
 
 .vitrine-ventes {
-  --vv-vert: #2f9e1b;
-  --vv-vert-fonce: #1f8f2c;
-  --vv-orange: #e9790c;
-  --vv-jaune: #f5a524;
+  --vv-vert-fonce: var(--primary);
 
-  container-type: inline-size;
+  container: ventes / inline-size;
   position: relative;
   width: 100%;
 }
+
+.vv-palette { position: absolute; pointer-events: none; }
+.vv-teinte-theme { flood-color: var(--primary); }
 
 .vv-cadre {
   max-width: 560px;
@@ -61,11 +61,11 @@
   overflow: visible;
 }
 .vv-disque {
-  fill: rgba(47, 158, 27, 0.1);
+  fill: color-mix(in srgb, var(--primary) 10%, transparent);
 }
 .vv-anneau {
-  fill: rgba(47, 158, 27, 0.05);
-  stroke: rgba(47, 158, 27, 0.16);
+  fill: color-mix(in srgb, var(--primary) 5%, transparent);
+  stroke: color-mix(in srgb, var(--primary) 16%, transparent);
   stroke-width: 2;
 }
 .vv-eclats line {
@@ -119,7 +119,7 @@
 
 .vv-cercle:hover:not(:disabled) {
   transform: translateY(-3px) scale(1.03);
-  filter: drop-shadow(0 10px 14px rgba(19, 138, 44, 0.25));
+  filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--primary) 25%, transparent));
 }
 .vv-cercle:active:not(:disabled) {
   transform: scale(0.97);
@@ -135,137 +135,99 @@
   filter: grayscale(0.6);
 }
 
-/* ── Les trois cartes de chiffres ── */
+/* Une même synthèse, au lieu de trois cartes ou d’un contour en vague. */
+.vv-bandeau {
+  position: relative;
+  min-width: 0;
+  margin-top: 0;
+  padding: clamp(.85rem, 3cqw, 1.2rem);
+  border: 1px solid var(--border);
+  border-radius: 1.2rem;
+  background: var(--card);
+  color: var(--foreground);
+}
 
-.vv-cartes {
+.vv-resume-titre {
+  margin: 0 0 .75rem;
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+.vv-chiffres {
   display: grid;
   grid-template-columns: repeat(var(--vv-colonnes, 3), minmax(0, 1fr));
-  gap: clamp(6px, 1.4cqw, 10px);
-  padding: clamp(6px, 1.5cqw, 10px);
-  border-radius: clamp(16px, 3cqw, 22px);
-  background: rgba(47, 158, 27, 0.09);
 }
-
-.vv-carte {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: clamp(78px, 18cqw, 112px);
-  padding: clamp(9px, 2.2cqw, 14px) clamp(6px, 1.6cqw, 12px);
-  border: 1px solid rgba(47, 158, 27, 0.12);
-  border-radius: clamp(12px, 2.4cqw, 16px);
-  background: var(--card, #fff);
-  box-shadow: 0 1px 3px rgba(20, 60, 30, 0.06);
-  text-align: center;
+.vv-chiffre {
+  display: grid;
+  min-width: 0;
+  grid-template-areas: "icone" "titre" "valeur" "detail";
+  grid-template-rows: auto auto auto 1fr;
+  align-items: start;
+  justify-items: start;
+  gap: .22rem;
+  padding-inline: clamp(.45rem, 2.4cqw, .9rem);
 }
-.vv-carte > p {
-  position: relative;
-  z-index: 1;
+.vv-chiffre:first-child { padding-inline-start: 0; }
+.vv-chiffre:last-child { padding-inline-end: 0; }
+.vv-chiffre + .vv-chiffre { border-inline-start: 1px solid var(--border); }
+.vv-icone {
+  box-sizing: border-box;
+  grid-area: icone;
+  width: 2rem;
+  height: 2rem;
+  padding: .39rem;
+  border-radius: .55rem;
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--primary);
+  stroke-width: 2;
 }
-
 .vv-titre {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: clamp(3px, 1.2cqw, 8px);
-  font-size: clamp(11px, 2.35cqw, 14px);
+  grid-area: titre;
+  font-size: .84rem;
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -0.01em;
-  color: var(--foreground, #263a32);
 }
-.vv-icone {
-  flex: none;
-  width: clamp(16px, 4cqw, 22px);
-  height: clamp(16px, 4cqw, 22px);
-  color: var(--vv-vert);
-  stroke-width: 2.2;
-}
-
 .vv-valeur {
-  margin-top: clamp(3px, 1cqw, 6px);
-  font-size: clamp(14px, 3.9cqw, 21px);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
+  grid-area: valeur;
+  min-width: 0;
+  font-size: clamp(1.05rem, 4.3cqw, 1.45rem);
+  font-weight: 780;
+  letter-spacing: -.025em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
-  color: var(--vv-vert-fonce);
 }
-
 .vv-detail {
-  margin-top: clamp(2px, 0.7cqw, 4px);
-  font-size: clamp(10px, 2cqw, 12px);
-  line-height: 1.25;
-  color: var(--muted-foreground, #5b6660);
+  grid-area: detail;
+  font-size: .75rem;
+  line-height: 1.3;
+  color: var(--muted-foreground);
 }
+.vv-chiffre.est-du .vv-icone {
+  background: color-mix(in srgb, var(--warning) 10%, var(--card));
+  color: var(--warning);
+}
+.vv-chiffre.est-du .vv-valeur { color: var(--warning); }
 
-/* Un montant ne se coupe jamais entre ses chiffres et sa devise. */
-.vv-insecable {
-  white-space: nowrap;
-}
-
-/* La vague du bas : deux nappes unies, légèrement transparentes. */
-.vv-vague {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 62%;
-  height: 34%;
-  pointer-events: none;
-}
-.vv-carte--ca .vv-vague path {
-  fill: rgba(47, 158, 27, 0.55);
-}
-.vv-carte--ca .vv-vague .vv-vague-fond {
-  fill: rgba(47, 158, 27, 0.16);
-}
-
-.vv-carte--encaisse {
-  background: color-mix(in srgb, var(--vv-vert) 8%, var(--card, #fff));
-}
-
-.vv-carte--reste {
-  background: color-mix(in srgb, var(--vv-jaune) 6%, var(--card, #fff));
-}
-.vv-carte--reste .vv-vague {
-  left: auto;
-  right: 0;
-  transform: scaleX(-1);
-}
-.vv-carte--reste .vv-vague path {
-  fill: rgba(245, 165, 36, 0.6);
-}
-.vv-carte--reste .vv-vague .vv-vague-fond {
-  fill: rgba(245, 165, 36, 0.18);
-}
-/* Il reste de l'argent à recevoir : l'orange de la maquette. */
-.vv-carte--reste.est-du .vv-icone,
-.vv-carte--reste.est-du .vv-valeur {
-  color: var(--vv-orange);
-}
-
-/* Petit téléphone : un très gros montant passe à la ligne plutôt que de
-   déborder de sa carte. */
-@container (max-width: 420px) {
-  .vv-valeur {
-    white-space: normal;
-    overflow-wrap: anywhere;
+@container ventes (max-width: 465px) {
+  .vv-chiffres { grid-template-columns: minmax(0, 1fr); }
+  .vv-chiffre {
+    grid-template-areas: "icone titre valeur" "icone detail valeur";
+    grid-template-columns: auto minmax(0, 1fr) minmax(2ch, 41%);
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: .18rem .55rem;
+    padding: .55rem 0;
   }
-  .vv-titre {
-    flex-direction: column;
-    gap: 2px;
-  }
+  .vv-chiffre + .vv-chiffre { border-inline-start: 0; border-top: 1px solid var(--border); }
+  .vv-icone { align-self: center; }
+  .vv-valeur { justify-self: end; text-align: end; }
+  .vv-chiffre:first-child { padding-top: 0; }
+  .vv-chiffre:last-child { padding-bottom: 0; }
 }
 
-/* ── Ordinateur : une bande sur toute la largeur ──
-   La scène à gauche, plus petite et plus étalée (560 × 300), les cartes
-   empilées à droite. Le vendeur s'arrête au bord bas de la bande. */
-@container (min-width: 860px) {
+@container ventes (min-width: 860px) {
   .vv-cadre {
     display: grid;
     grid-template-columns: clamp(440px, 42%, 580px) minmax(0, 1fr);
@@ -273,7 +235,6 @@
     max-width: none;
     padding: 10px 16px 0 12px;
     border-radius: 24px;
-    background: rgba(47, 158, 27, 0.05);
   }
 
   .vv-scene {
@@ -307,56 +268,21 @@
     top: 53%;
   }
 
-  /* Les cartes, l'une sous l'autre, chacune en longueur : le titre à
-     gauche, le montant à droite. */
-  .vv-cartes {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(var(--vv-colonnes, 3), minmax(0, 1fr));
-    gap: 10px;
-    align-self: stretch;
-    padding: 6px 0 16px;
-    border-radius: 0;
-    background: none;
+  .vv-bandeau {
+    align-self: center;
+    margin-block: 14px 20px;
+    padding: clamp(.9rem, 2cqw, 1.5rem);
   }
-  .vv-carte {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "titre valeur"
-      "detail valeur";
-    align-content: center;
+  .vv-resume-titre { margin-bottom: .55rem; }
+  .vv-chiffres { grid-template-columns: minmax(0, 1fr); }
+  .vv-chiffre {
+    grid-template-areas: "icone titre valeur" "icone detail valeur";
+    grid-template-columns: auto minmax(0, 1fr) minmax(2ch, 42%);
+    grid-template-rows: auto auto;
     align-items: center;
-    column-gap: 16px;
-    min-height: 0;
-    padding: 10px 22px 10px 18px;
-    border-radius: 16px;
-    text-align: left;
+    gap: .2rem .75rem;
+    padding: clamp(.65rem, 1.4cqw, 1.15rem) 0;
   }
-  .vv-titre {
-    grid-area: titre;
-    justify-content: flex-start;
-    flex-wrap: nowrap;
-    gap: 10px;
-    font-size: 14px;
-  }
-  .vv-icone {
-    width: 20px;
-    height: 20px;
-  }
-  .vv-valeur {
-    grid-area: valeur;
-    margin-top: 0;
-    font-size: 21px;
-  }
-  .vv-detail {
-    grid-area: detail;
-    margin-top: 2px;
-    padding-left: 30px;
-    font-size: 12px;
-  }
-  /* Une carte très longue : la vague reste un coin, pas une bande. */
-  .vv-vague {
-    width: clamp(110px, 16%, 190px);
-    height: 70%;
-  }
+  .vv-chiffre + .vv-chiffre { border-inline-start: 0; border-top: 1px solid var(--border); }
+  .vv-valeur { justify-self: end; text-align: end; }
 }
