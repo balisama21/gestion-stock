@@ -7,10 +7,7 @@ import {
   ArrowRightLeft,
   PlusCircle,
   Receipt,
-  CalendarDays,
-  CalendarMinus,
-  CalendarRange,
-  Infinity as Toujours,
+  ChevronDown,
   ChevronRight,
 } from "lucide-react";
 import {
@@ -20,11 +17,13 @@ import {
   getSaleLabel,
 } from "../utils/formulas";
 import { PageHeader } from "./shared/PageHeader";
-import { StatBar } from "./shared/StatBar";
-import { PastilleFiltre } from "./shared/FilterBar";
 import { libelleDuJour, Picto } from "./shared/DataList";
 
 import type { Database } from "../lib/database.types";
+import photoEntrees from "./historique-entrees.webp";
+import photoSorties from "./historique-sorties.webp";
+import photoSolde from "./historique-solde.webp";
+import "./historique-lecture.css";
 
 type MovementType = "ACHAT" | "VENTE" | "DÉPENSE" | "APPORT" | "NOTE";
 
@@ -91,7 +90,7 @@ const RACCOURCIS: { cle: Raccourci; libelle: string }[] = [
   { cle: "mois", libelle: "Ce mois" },
   { cle: "mois_dernier", libelle: "Mois dernier" },
   { cle: "annee", libelle: "Cette année" },
-  { cle: "tout", libelle: "Tout" },
+  { cle: "tout", libelle: "Toutes les dates" },
 ];
 
 const TYPES: MovementType[] = ["VENTE", "ACHAT", "DÉPENSE", "NOTE", "APPORT"];
@@ -113,13 +112,6 @@ const TON_TYPE: Record<MovementType, "vert" | "bleu" | "rouge" | "violet" | "ora
   NOTE: "violet",
   APPORT: "orange",
 };
-const ICONE_RACCOURCI: Record<Raccourci, React.ReactNode> = {
-  mois: <CalendarDays />,
-  mois_dernier: <CalendarMinus />,
-  annee: <CalendarRange />,
-  tout: <Toujours />,
-};
-
 /** Le journal de compte : ventes, achats, dépenses, notes de frais et apports, par jour. */
 export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
   purchases,
@@ -132,9 +124,11 @@ export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
   products,
   onOuvrir,
 }) => {
-  const [raccourci, setRaccourci] = useState<Raccourci | null>("tout");
+  const periodeSelect = React.useRef<HTMLSelectElement>(null);
+  const typeDetails = React.useRef<HTMLDetailsElement>(null);
+  const [raccourci, setRaccourci] = useState<Raccourci | "personnalisee">("tout");
   const [periode, setPeriode] = useState(() => bornes("tout"));
-  const [types, setTypes] = useState<Set<MovementType>>(new Set(TYPES));
+  const [types, setTypes] = useState<Set<MovementType>>(() => new Set());
 
   const timeline = useMemo<Ecriture[]>(() => {
     const depensesDeNotes = new Set(notesDeFrais.map((n) => n.depense_id).filter(Boolean));
@@ -240,7 +234,7 @@ export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
 
   const filtree = timeline.filter(
     (e) =>
-      types.has(e.type) &&
+      (types.size === 0 || types.has(e.type)) &&
       (!periode.du || e.date >= periode.du) &&
       (!periode.au || e.date <= periode.au),
   );
@@ -264,13 +258,18 @@ export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
       const n = new Set(s);
       if (n.has(t)) n.delete(t);
       else n.add(t);
-      return n.size === 0 ? new Set(TYPES) : n;
+      return n;
     });
+
+  const filtreActif = raccourci !== "tout" || types.size > 0;
+  const choixTypes =
+    types.size === 0 ? "Tous les types" :
+      types.size === 1 ? labelFor([...types][0]) : `${types.size} types sélectionnés`;
 
   const signe = (n: number) => `${n >= 0 ? "+" : ""}${formatCurrency(n)}`;
 
   return (
-    <div className="space-y-5">
+    <div className="lecture-historique space-y-5 pb-10">
       <PageHeader
         icon={<History className="w-5 h-5 t-success" />}
         module="historique"
@@ -278,175 +277,179 @@ export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
         subtitle="Le journal de compte : chaque entrée et sortie d'argent, jour par jour."
       />
 
-      {/* ── Les filtres, sans cadre ──
-          La période en onglets à icône, comme les filtres rapides des
-          autres listes ; dessous, les dates exactes sur une ligne ; puis
-          les cinq types d'écritures en puces de couleur, toutes allumées
-          au départ — un appui en éteint une, un autre la rallume. On voit
-          ce qui est filtré sans ouvrir de menu. */}
-      <div className="app-histo-filtres">
-        <div className="app-recherche-rapides" role="group" aria-label="Période">
-          {RACCOURCIS.map((r) => (
-            <PastilleFiltre
-              key={r.cle}
-              actif={raccourci === r.cle}
-              icone={ICONE_RACCOURCI[r.cle]}
-              onClick={() => {
-                setRaccourci(r.cle);
-                setPeriode(bornes(r.cle));
+      <section className="lecture-histo-filtres" aria-label="Filtres des mouvements">
+        <div className="lecture-histo-choix">
+          <div className="lecture-histo-filtre-periode">
+            <label htmlFor="historique-periode">Période</label>
+            <select
+              id="historique-periode"
+              ref={periodeSelect}
+              value={raccourci}
+              onChange={(e) => {
+                const choix = e.target.value as Raccourci | "personnalisee";
+                setRaccourci(choix);
+                if (choix !== "personnalisee") setPeriode(bornes(choix));
               }}
             >
-              {r.libelle}
-            </PastilleFiltre>
-          ))}
-        </div>
-
-        <div className="app-histo-types" role="group" aria-label="Types d'écritures">
-          {TYPES.map((t) => (
+              {RACCOURCIS.map((r) => <option key={r.cle} value={r.cle}>{r.libelle}</option>)}
+              <option value="personnalisee">Dates personnalisées</option>
+            </select>
+          </div>
+          <div className="lecture-histo-filtre-types">
+            <span id="historique-types-label">Type de mouvement</span>
+            <details ref={typeDetails}>
+              <summary aria-labelledby="historique-types-label historique-types-valeur">
+                <span id="historique-types-valeur">{choixTypes}</span>
+                <ChevronDown aria-hidden="true" />
+              </summary>
+              <div className="lecture-histo-options" role="group" aria-label="Types de mouvement">
+                {TYPES.map((t) => (
+                  <label key={t}>
+                    <input type="checkbox" checked={types.has(t)} onChange={() => basculerType(t)} />
+                    {labelFor(t)}
+                  </label>
+                ))}
+              </div>
+            </details>
+          </div>
+          {filtreActif && (
             <button
-              key={t}
               type="button"
-              aria-pressed={types.has(t)}
-              onClick={() => basculerType(t)}
-              className={`app-histo-type ton-${TON_TYPE[t]}`}
+              className="lecture-histo-reinitialiser"
+              onClick={() => {
+                setRaccourci("tout");
+                setPeriode(bornes("tout"));
+                setTypes(new Set());
+                if (typeDetails.current) typeDetails.current.open = false;
+                periodeSelect.current?.focus();
+              }}
             >
-              {ICONE_TYPE[t]}
-              {labelFor(t)}
+              Réinitialiser les filtres
             </button>
+          )}
+        </div>
+        {raccourci === "personnalisee" && (
+          <div className="lecture-histo-dates" role="group" aria-label="Dates précises">
+            <label htmlFor="historique-du">Du</label>
+            <input id="historique-du" type="date" value={periode.du}
+              onChange={(e) => setPeriode((p) => ({ ...p, du: e.target.value }))} />
+            <label htmlFor="historique-au">Au</label>
+            <input id="historique-au" type="date" value={periode.au}
+              onChange={(e) => setPeriode((p) => ({ ...p, au: e.target.value }))} />
+          </div>
+        )}
+      </section>
+
+      <section className="lecture-histo-resume" aria-labelledby="historique-resume">
+        <h3 id="historique-resume" className="lecture-histo-titre">Résumé de la sélection</h3>
+        <div className="lecture-histo-reperes">
+          {[
+            {cle:"entrees", titre:"Entrées", montant:formatCurrency(entrees), repere:"Argent entré", photo:photoEntrees},
+            {cle:"sorties", titre:"Sorties", montant:formatCurrency(sorties), repere:"Argent sorti", photo:photoSorties},
+            {cle:"solde", titre:"Solde", montant:signe(entrees - sorties), repere:"Entrées − sorties", photo:photoSolde},
+          ].map(({cle,titre,montant,repere,photo}) => (
+            <article key={cle} className="lecture-histo-repere" data-ton={cle}>
+              <div>
+                <h4>{titre}</h4>
+                <p className="lecture-histo-valeur">{montant}</p>
+                <p className="lecture-histo-repere-note">{repere}</p>
+              </div>
+              <img src={photo} alt="" width="480" height="340" decoding="async" />
+            </article>
           ))}
         </div>
-      </div>
+        {enAttente > 0 && (
+          <div className="lecture-histo-attente">
+            <Receipt aria-hidden="true" />
+            <div><strong>Notes à rembourser</strong><span>Non comprises dans le solde</span></div>
+            <b>{formatCurrency(enAttente)}</b>
+          </div>
+        )}
+      </section>
 
-      <StatBar
-        className="sm:grid-cols-4 xl:grid-cols-4"
-        items={[
-          { key: "e", label: "Entrées", value: formatCurrency(entrees), hint: "Sur la période" },
-          { key: "s", label: "Sorties", value: formatCurrency(sorties), hint: "Sur la période" },
-          { key: "n", label: "Solde", value: signe(entrees - sorties), hint: "Entrées − sorties" },
-          ...(enAttente > 0
-            ? [
-                {
-                  key: "a",
-                  label: "Notes à rembourser",
-                  value: formatCurrency(enAttente),
-                  hint: "Pas encore sorti",
-                },
-              ]
-            : []),
-        ]}
-      />
-
-      {/* Les dates exactes, juste avant le relevé qu'elles bornent, dans
-          leur propre carte : on règle la fenêtre, et l'on lit dessous. */}
-      <div className={`app-histo-dates${raccourci === null ? " est-libre" : ""}`}>
-        <CalendarRange className="app-histo-dates-ico" aria-hidden="true" />
-        <label htmlFor="historique-du">Du</label>
-        <input
-          id="historique-du"
-          type="date"
-          value={periode.du}
-          onChange={(e) => {
-            setRaccourci(null);
-            setPeriode((p) => ({ ...p, du: e.target.value }));
-          }}
-        />
-        <label htmlFor="historique-au">au</label>
-        <input
-          id="historique-au"
-          type="date"
-          value={periode.au}
-          onChange={(e) => {
-            setRaccourci(null);
-            setPeriode((p) => ({ ...p, au: e.target.value }));
-          }}
-        />
-      </div>
-
-      {/* ── Le relevé ──
-          Un relevé de compte, sans cadre : chaque jour sous son titre,
-          avec le solde de la journée dans une pastille de couleur ; chaque
-          écriture avec l'icône de son type, son montant vert quand il
-          entre, rouge quand il sort, gris quand il ne touche pas encore la
-          caisse. Un appui ouvre l'écriture dans son écran, sur sa fiche. */}
-      {filtree.length === 0 ? (
-        <p className="app-card px-4 py-10 text-center text-sm text-muted-foreground">
-          {timeline.length === 0
-            ? "Aucun mouvement enregistré pour le moment."
-            : "Aucun mouvement sur cette période avec ces filtres."}
-        </p>
-      ) : (
-        <div className="app-releve">
-          {groupedByDay.map(([jour, evenements]) => {
-            const net = evenements.filter((e) => e.decaisse).reduce((acc, e) => acc + e.montant, 0);
-            return (
-              <section key={jour} className="app-releve-jour" aria-label={libelleDuJour(jour)}>
-                <header className="app-releve-titre">
-                  <span>
-                    {libelleDuJour(jour)}
-                    <small>{formatDateLocale(jour, locale)}</small>
-                  </span>
-                  <span
-                    className={`app-releve-net ${net > 0 ? "est-entree" : net < 0 ? "est-sortie" : ""}`}
-                  >
-                    {signe(net)}
-                  </span>
-                </header>
-
-                {evenements.map((item) => {
-                  const contenu = (
-                    <>
-                      <Picto ton={TON_TYPE[item.type]}>{ICONE_TYPE[item.type]}</Picto>
-                      <span className="app-releve-texte">
-                        <span className="app-releve-libelle">{item.description}</span>
-                        <span className="app-releve-meta">
-                          {[
-                            labelFor(item.type),
-                            item.actor,
-                            item.ref,
-                            item.decaisse ? null : "hors solde",
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      </span>
-                      <span
-                        className={`app-releve-montant ${
-                          !item.decaisse
-                            ? "est-attente"
-                            : item.montant >= 0
-                              ? "est-entree"
-                              : "est-sortie"
-                        }`}
-                      >
-                        {signe(item.montant)}
-                      </span>
-                      {onOuvrir && (
-                        <ChevronRight className="app-releve-chevron" aria-hidden="true" />
-                      )}
-                    </>
-                  );
-                  const cle = `${item.type}-${item.id}`;
-                  return onOuvrir ? (
-                    <button
-                      key={cle}
-                      type="button"
-                      className={`app-releve-ligne ton-${TON_TYPE[item.type]}`}
-                      onClick={() => onOuvrir(item.onglet, item.id)}
-                      aria-label={`${item.description}, ${signe(item.montant)} : ouvrir`}
+      <section className="lecture-histo-journal" aria-labelledby="historique-journal">
+        <h3 id="historique-journal" className="lecture-histo-titre">Journal des mouvements</h3>
+        {filtree.length === 0 ? (
+          <p className="lecture-histo-vide">
+            {timeline.length === 0
+              ? "Aucun mouvement enregistré pour le moment."
+              : "Aucun mouvement sur cette période avec ces filtres."}
+          </p>
+        ) : (
+          <div className="app-releve">
+            {groupedByDay.map(([jour, evenements]) => {
+              const net = evenements.filter((e) => e.decaisse).reduce((acc, e) => acc + e.montant, 0);
+              return (
+                <section key={jour} className="app-releve-jour" aria-label={libelleDuJour(jour)}>
+                  <header className="app-releve-titre">
+                    <h4 className="lecture-histo-jour-date">
+                      {libelleDuJour(jour)}
+                      <small>{formatDateLocale(jour, locale)}</small>
+                    </h4>
+                    <span
+                      className={`app-releve-net ${net > 0 ? "est-entree" : net < 0 ? "est-sortie" : ""}`}
                     >
-                      {contenu}
-                    </button>
-                  ) : (
-                    <div key={cle} className={`app-releve-ligne ton-${TON_TYPE[item.type]}`}>
-                      {contenu}
-                    </div>
-                  );
-                })}
-              </section>
-            );
-          })}
-        </div>
-      )}
+                      <span className="lecture-histo-solde-label">Solde du jour</span>
+                      {signe(net)}
+                    </span>
+                  </header>
+
+                  {evenements.map((item) => {
+                    const contenu = (
+                      <>
+                        <Picto ton={TON_TYPE[item.type]}>{ICONE_TYPE[item.type]}</Picto>
+                        <span className="app-releve-texte">
+                          <span className="app-releve-libelle">{item.description}</span>
+                          <span className="app-releve-meta">
+                            {[
+                              labelFor(item.type),
+                              item.actor,
+                              item.ref,
+                              item.decaisse ? null : "hors solde",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        <span
+                          className={`app-releve-montant ${
+                            !item.decaisse
+                              ? "est-attente"
+                              : item.montant >= 0
+                                ? "est-entree"
+                                : "est-sortie"
+                          }`}
+                        >
+                          {signe(item.montant)}
+                        </span>
+                        {onOuvrir && (
+                          <ChevronRight className="app-releve-chevron" aria-hidden="true" />
+                        )}
+                      </>
+                    );
+                    const cle = `${item.type}-${item.id}`;
+                    return onOuvrir ? (
+                      <button
+                        key={cle}
+                        type="button"
+                        className={`app-releve-ligne ton-${TON_TYPE[item.type]}`}
+                        onClick={() => onOuvrir(item.onglet, item.id)}
+                        aria-label={`${item.description}, ${signe(item.montant)}${item.decaisse ? "" : ", hors solde"} : ouvrir`}
+                      >
+                        {contenu}
+                      </button>
+                    ) : (
+                      <div key={cle} className={`app-releve-ligne ton-${TON_TYPE[item.type]}`}>
+                        {contenu}
+                      </div>
+                    );
+                  })}
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 };

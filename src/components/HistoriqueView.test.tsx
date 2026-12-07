@@ -52,6 +52,8 @@ describe("journal de compte", () => {
 
   it("filtre par dates", () => {
     afficher();
+    expect(screen.queryByLabelText("Du")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Période"), { target: { value: "personnalisee" } });
     fireEvent.change(screen.getByLabelText("Du"), { target: { value: "2026-01-01" } });
     expect(screen.queryByText(/DEP2/)).toBeNull();
     expect(screen.getByText(/DEP1/)).toBeTruthy();
@@ -59,12 +61,30 @@ describe("journal de compte", () => {
 
   it("filtre par type", () => {
     afficher();
-    // Les types sont des puces toutes allumées : un appui en éteint une.
-    const depense = screen.getByRole("button", { name: "Dépense" });
-    expect(depense.getAttribute("aria-pressed")).toBe("true");
+    const depense = screen.getByRole("checkbox", { name: "Dépense", hidden: true });
+    expect((depense as HTMLInputElement).checked).toBe(false);
     fireEvent.click(depense);
-    expect(depense.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByText(/DEP1/)).toBeTruthy();
+    expect(screen.queryByText("Notes à rembourser")).toBeNull();
+    const note = screen.getByRole("checkbox", { name: "Note de frais", hidden: true });
+    fireEvent.click(note);
+    expect(screen.getByText(/DEP1/)).toBeTruthy();
+    expect(screen.getByText("Notes à rembourser")).toBeTruthy();
+    fireEvent.click(depense);
     expect(screen.queryByText(/DEP1/)).toBeNull();
+    fireEvent.click(note);
+    expect(screen.getByText(/DEP1/)).toBeTruthy();
+  });
+
+  it("réinitialise la période et les types ensemble", () => {
+    afficher();
+    fireEvent.change(screen.getByLabelText("Période"), { target: { value: "personnalisee" } });
+    fireEvent.change(screen.getByLabelText("Du"), { target: { value: "2026-01-01" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Note de frais", hidden: true }));
+    expect(screen.queryByText(/DEP2/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Réinitialiser les filtres" }));
+    expect(screen.queryByLabelText("Du")).toBeNull();
+    expect(screen.getByText(/DEP2/)).toBeTruthy();
   });
 
   it("sans moyen d'ouvrir, les lignes ne sont pas des boutons", () => {
