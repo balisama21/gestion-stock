@@ -13,7 +13,9 @@ import {
   UserCheck,
   AlertCircle,
   Search,
-  Filter,
+  LayoutGrid,
+  CircleCheck,
+  Clock3,
   Save,
   XCircle,
   Edit3,
@@ -53,7 +55,7 @@ import {
   trouverParCode,
 } from "../lib/conditionnements";
 import type { Personne } from "../lib/personnes";
-import { FilterBar, FilterField } from "./shared/FilterBar";
+import "./ventes/RegistreVentes.css";
 import { DataList, type DataListItem, libelleDuJour } from "./shared/DataList";
 import { VignetteProduit, vignettesParProduit } from "./shared/VignetteProduit";
 import { DateJour, Deux, Marge, Montant, Texte } from "./shared/Cellules";
@@ -962,8 +964,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
       sousTitre: qte.detail ? `${qte.principal} · ${qte.detail}` : qte.principal,
       cellules: {
         date: <DateJour iso={s.date} locale={locale} />,
-        client: <Texte valeur={s.clientCredit || null} />,
-        vendeur: <Texte valeur={s.vendeur || null} />,
+        client: <Texte valeur={s.clientCredit || (avecEquipe && s.vendeur) || null} note={avecEquipe && s.clientCredit ? s.vendeur : undefined} />,
         pu: showMontant ? (
           s.conditionnement ? (
             <Deux haut={prixAffiche} bas={`${formatCurrency(s.prixVenteUnit)} / u`} />
@@ -1173,8 +1174,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
       sousTitre: `${lignes.length} produits · ${articles} articles`,
       cellules: {
         date: <DateJour iso={premiere.date} locale={locale} />,
-        client: <Texte valeur={premiere.clientCredit || null} />,
-        vendeur: <Texte valeur={premiere.vendeur || null} />,
+        client: <Texte valeur={premiere.clientCredit || (avecEquipe && premiere.vendeur) || null} note={avecEquipe && premiere.clientCredit ? premiere.vendeur : undefined} />,
         marge: showMargeLigne ? <Marge marge={marge} total={total} /> : null,
         total: showMontant ? (
           <Montant
@@ -1359,91 +1359,78 @@ export const VentesView: React.FC<VentesViewProps> = ({
         resteAEncaisser={showSolde ? totalSoldeDuCredit : undefined}
       />
 
-      {/* Recherche et filtres */}
-      <FilterBar
-        searchValue={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Rechercher un produit, un client, une référence…"
-        activeFilterCount={
-          (selectedSellerFilter !== "Tous" ? 1 : 0) +
-          (selectedStatusFilter !== "Tous" ? 1 : 0) +
-          (categorieFiltre !== "Tous" ? 1 : 0)
-        }
-        onReset={() => {
-          setSelectedSellerFilter("Tous");
-          setSelectedStatusFilter("Tous");
-          setCategorieFiltre("Tous");
-          setSearchQuery("");
-        }}
-      >
-        {/* Filtrer par vendeur n'a de sens qu'avec une équipe. */}
-        {avecEquipe && (
-          <FilterField label="Vendeur">
-            <select
-              value={selectedSellerFilter}
-              onChange={(e) => setSelectedSellerFilter(e.target.value)}
-              className="app-field-sm lg:w-auto"
-            >
+      <section className="ventes-repertoire" aria-label="Liste des ventes">
+        <div className="ventes-repertoire-barre">
+          <div className="ventes-repertoire-recherche">
+            <Search className="h-4 w-4" aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Rechercher un produit, un client, une référence"
+              placeholder="Rechercher un produit, un client, une référence…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          {avecEquipe && (
+            <select aria-label="Vendeur" value={selectedSellerFilter} onChange={(e) => setSelectedSellerFilter(e.target.value)}>
               <option value="Tous">Tous les vendeurs</option>
-              {sellers.map((s) => (
-                <option key={s.id} value={s.nom}>
-                  {s.nom}
-                </option>
-              ))}
+              {sellers.map((s) => <option key={s.id} value={s.nom}>{s.nom}</option>)}
             </select>
-          </FilterField>
-        )}
-
-        {nomsCategories.size > 0 && (
-          <FilterField label="Catégorie">
-            <select
-              value={categorieFiltre}
-              onChange={(e) => setCategorieFiltre(e.target.value)}
-              className="app-field-sm lg:w-auto"
-              aria-label="Catégorie"
-            >
+          )}
+          {nomsCategories.size > 0 && (
+            <select aria-label="Catégorie" value={categorieFiltre} onChange={(e) => setCategorieFiltre(e.target.value)}>
               <option value="Tous">Toutes les catégories</option>
-              {[...nomsCategories].map(([id, nom]) => (
-                <option key={id} value={id}>
-                  {nom}
-                </option>
-              ))}
+              {[...nomsCategories].map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}
             </select>
-          </FilterField>
-        )}
+          )}
+        </div>
 
-        <FilterField label="Paiement">
-          <select
-            value={selectedStatusFilter}
-            onChange={(e) => setSelectedStatusFilter(e.target.value)}
-            className="app-field-sm lg:w-auto"
-          >
-            <option value="Tous">Tous les statuts</option>
-            <option value="Payé">Payé</option>
-            <option value="Partiel">Partiellement payé</option>
-            <option value="Impayé">Impayé</option>
-          </select>
-        </FilterField>
-      </FilterBar>
+        <div className="ventes-repertoire-outils">
+          <div className="ventes-repertoire-statut" role="group" aria-label="Statut du paiement">
+            {[
+              { value: "Tous", label: "Tous", Icon: LayoutGrid, ton: "neutre" },
+              { value: "Payé", label: "Payé", Icon: CircleCheck, ton: "stock" },
+              { value: "Partiel", label: "Partiel", Icon: Clock3, ton: "partiel" },
+              { value: "Impayé", label: "Impayé", Icon: AlertCircle, ton: "alerte" },
+            ].map(({ value, label, Icon, ton }) => (
+              <button
+                key={value}
+                type="button"
+                data-ton={ton}
+                aria-pressed={selectedStatusFilter === value}
+                onClick={() => setSelectedStatusFilter(value)}
+              >
+                <Icon className="ventes-statut-icone" aria-hidden="true" />
+                <span className="ventes-statut-libelle">{label}</span>
+              </button>
+            ))}
+          </div>
+          <div className="ventes-repertoire-resultat">
+            <span role="status">{ventesGroupees.length} vente{ventesGroupees.length > 1 ? "s" : ""}</span>
+            {(searchQuery || selectedSellerFilter !== "Tous" || selectedStatusFilter !== "Tous" || categorieFiltre !== "Tous") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSelectedSellerFilter("Tous");
+                  setSelectedStatusFilter("Tous");
+                  setCategorieFiltre("Tous");
+                }}
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" /> Réinitialiser
+              </button>
+            )}
+          </div>
+        </div>
 
-      {/* Liste unique — desktop ET mobile.
-          L'ancien tableau alignait treize colonnes : sur grand écran il
-          fallait faire glisser une barre en bas pour lire la fin d'une
-          ligne, et suivre cette ligne du regard sur toute la largeur.
-          Ici l'essentiel tient à gauche, le montant à droite, le statut
-          à l'extrême droite, et le reste s'ouvre au clic. */}
-      <div className="app-card overflow-hidden">
         <DataList
           emptyLabel="Aucune vente ne correspond à ces filtres."
-          /* Le style du catalogue, rangé par jour : la date de chaque
-             vente ou achat est le titre de son groupe. */
           allure="produit"
           ouvrir={ficheAOuvrir}
           titrePrincipal="Produit"
           colonnes={[
             { cle: "date", titre: "Date", largeur: "8.5rem" },
-            { cle: "client", titre: "Client" },
-            ...(avecEquipe ? [{ cle: "vendeur", titre: "Vendeur", large: true }] : []),
+            { cle: "client", titre: avecEquipe ? "Client / vendeur" : "Client" },
             ...(showMontant
               ? [{ cle: "pu", titre: "Prix unitaire", align: "droite" as const, large: true }]
               : []),
@@ -1455,7 +1442,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
             groupe.length === 1 ? itemVente(groupe[0]) : itemTicket(groupe),
           )}
         />
-      </div>
+      </section>
 
       {/* ── Nouvelle vente ── */}
       <Modal

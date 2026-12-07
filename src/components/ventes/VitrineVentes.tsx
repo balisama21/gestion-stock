@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { CheckCircle2, Clock, TrendingUp } from "lucide-react";
 import { formatCurrency } from "../../utils/formulas";
 import vendeur from "../../assets/ventes/vendeur.webp";
@@ -11,8 +11,8 @@ import "./VitrineVentes.css";
 /**
  * EN-TÊTE ILLUSTRÉ DE LA PAGE VENTES.
  *
- * Le vendeur au centre, quatre cercles autour de lui, puis trois cartes
- * de chiffres. Chaque image est un fichier à part : les cercles sont de
+ * Le vendeur au centre, quatre cercles autour de lui, puis un résumé
+ * des chiffres. Chaque image est un fichier à part : les cercles sont de
  * vrais boutons qui portent leur dessin, et les chiffres sont du texte
  * calculé à partir des ventes de la boutique.
  *
@@ -39,14 +39,6 @@ interface VitrineVentesProps {
 type CleCercle = "nouvelle" | "encaisser" | "factures" | "commandes";
 
 const INDISPONIBLE = "Vous n'avez pas accès à cet écran";
-
-/** La vague du bas d'une carte : deux nappes de la même couleur, légèrement transparentes. */
-const Vague: React.FC = () => (
-  <svg className="vv-vague" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
-    <path className="vv-vague-fond" d="M0 6 C40 22 90 50 200 60 L0 60 Z" />
-    <path d="M0 26 C45 38 90 54 150 60 L0 60 Z" />
-  </svg>
-);
 
 export const VitrineVentes: React.FC<VitrineVentesProps> = ({
   onNouvelleVente,
@@ -95,20 +87,51 @@ export const VitrineVentes: React.FC<VitrineVentesProps> = ({
     },
   ];
 
-  /* La première carte montre le chiffre d'affaires, et la marge dessous.
-     Si le chiffre d'affaires est caché mais la marge permise, la marge
-     prend la carte : aucun chiffre visible auparavant ne disparaît. */
-  const carteCA = chiffreAffaires !== undefined;
-  const carteMarge = !carteCA && marge !== undefined;
-  const reste = resteAEncaisser ?? 0;
-
-  const nbCartes =
-    (carteCA || carteMarge ? 1 : 0) +
-    (encaisse !== undefined ? 1 : 0) +
-    (resteAEncaisser !== undefined ? 1 : 0);
+  const titreResume = useId();
+  const filtreVert = useId();
+  const visuelTheme = { filter: `url("#${filtreVert}")` };
+  const indicateurs = [
+    ...(chiffreAffaires !== undefined
+      ? [{ cle: "ca", titre: "Chiffre d’affaires", valeur: formatCurrency(chiffreAffaires),
+          detail: marge !== undefined ? `Marge : +${formatCurrency(marge)}` : undefined, Icon: TrendingUp }]
+      : marge !== undefined
+        ? [{ cle: "marge", titre: "Marge", valeur: `+${formatCurrency(marge)}`, detail: "Bénéfice brut cumulé", Icon: TrendingUp }]
+        : []),
+    ...(encaisse !== undefined
+      ? [{ cle: "encaisse", titre: "Encaissé", valeur: formatCurrency(encaisse), Icon: CheckCircle2 }]
+      : []),
+    ...(resteAEncaisser !== undefined
+      ? [{ cle: "reste", titre: "Reste à encaisser", valeur: formatCurrency(resteAEncaisser), Icon: Clock, du: resteAEncaisser > 0 }]
+      : []),
+  ] satisfies { cle: string; titre: string; valeur: string; detail?: string; Icon: typeof TrendingUp; du?: boolean }[];
 
   return (
     <section className="vitrine-ventes" aria-label="Raccourcis et chiffres des ventes">
+      {/* Un filtre d’affichage adapte uniquement les pixels verts à la
+          couleur du thème. L’image, ses ombres et les zones de clic ne bougent pas. */}
+      <svg width="0" height="0" className="vv-palette" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id={filtreVert} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+            <feColorMatrix in="SourceGraphic" type="matrix"
+              values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1 1 0 0 0" result="vertRouge" />
+            <feComponentTransfer in="vertRouge" result="masqueRouge">
+              <feFuncA type="linear" slope="14" intercept="-.22" />
+            </feComponentTransfer>
+            <feColorMatrix in="SourceGraphic" type="matrix"
+              values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 1 -1 0 0" result="vertBleu" />
+            <feComponentTransfer in="vertBleu" result="masqueBleu">
+              <feFuncA type="linear" slope="14" intercept="-.22" />
+            </feComponentTransfer>
+            <feComposite in="masqueRouge" in2="masqueBleu" operator="in" result="zoneVerte" />
+            <feFlood className="vv-teinte-theme" result="teinte" />
+            <feBlend in="teinte" in2="SourceGraphic" mode="hue" result="teinteNuancee" />
+            <feComposite in="zoneVerte" in2="SourceAlpha" operator="in" result="zoneOpaque" />
+            <feComposite in="teinteNuancee" in2="zoneOpaque" operator="in" result="retouche" />
+            <feComposite in="retouche" in2="SourceGraphic" operator="atop" />
+          </filter>
+        </defs>
+      </svg>
+
       <div className="vv-cadre">
         <div className="vv-scene">
           {/* Le vendeur et son décor forment un bloc : le disque vert pâle
@@ -132,6 +155,7 @@ export const VitrineVentes: React.FC<VitrineVentesProps> = ({
               height={976}
               draggable={false}
               className="vv-vendeur"
+              style={visuelTheme}
             />
           </div>
 
@@ -145,62 +169,25 @@ export const VitrineVentes: React.FC<VitrineVentesProps> = ({
               disabled={!c.onClick}
               onClick={c.onClick}
             >
-              <img src={c.image} alt="" width={360} height={360} draggable={false} />
+              <img src={c.image} alt="" width={360} height={360} draggable={false} style={visuelTheme} />
             </button>
           ))}
         </div>
 
-        {nbCartes > 0 && (
-          <div className="vv-cartes" style={{ "--vv-colonnes": nbCartes } as React.CSSProperties}>
-            {carteCA && (
-              <div className="vv-carte vv-carte--ca">
-                <Vague />
-                <p className="vv-titre">
-                  <TrendingUp className="vv-icone" aria-hidden="true" />
-                  Chiffre d'affaires
-                </p>
-                <p className="vv-valeur">{formatCurrency(chiffreAffaires ?? 0)}</p>
-                {marge !== undefined && (
-                  <p className="vv-detail">
-                    Marge : <span className="vv-insecable">+{formatCurrency(marge)}</span>
-                  </p>
-                )}
-              </div>
-            )}
-
-            {carteMarge && (
-              <div className="vv-carte vv-carte--ca">
-                <Vague />
-                <p className="vv-titre">
-                  <TrendingUp className="vv-icone" aria-hidden="true" />
-                  Marge
-                </p>
-                <p className="vv-valeur">+{formatCurrency(marge ?? 0)}</p>
-                <p className="vv-detail">bénéfice brut cumulé</p>
-              </div>
-            )}
-
-            {encaisse !== undefined && (
-              <div className="vv-carte vv-carte--encaisse">
-                <p className="vv-titre">
-                  <CheckCircle2 className="vv-icone" aria-hidden="true" />
-                  Encaissé
-                </p>
-                <p className="vv-valeur">{formatCurrency(encaisse)}</p>
-              </div>
-            )}
-
-            {resteAEncaisser !== undefined && (
-              <div className={`vv-carte vv-carte--reste${reste > 0 ? " est-du" : ""}`}>
-                <Vague />
-                <p className="vv-titre">
-                  <Clock className="vv-icone" aria-hidden="true" />
-                  Reste à encaisser
-                </p>
-                <p className="vv-valeur">{formatCurrency(reste)}</p>
-              </div>
-            )}
-          </div>
+        {indicateurs.length > 0 && (
+          <section className="vv-bandeau" aria-labelledby={titreResume}>
+            <h3 className="vv-resume-titre" id={titreResume}>Ventes en un coup d’œil</h3>
+            <div className="vv-chiffres" style={{ "--vv-colonnes": indicateurs.length } as React.CSSProperties}>
+              {indicateurs.map(({ cle, titre, valeur, Icon, ...info }) => (
+                <div key={cle} className={`vv-chiffre${"du" in info && info.du ? " est-du" : ""}`}>
+                  <Icon className="vv-icone" aria-hidden="true" />
+                  <p className="vv-titre">{titre}</p>
+                  <p className="vv-valeur">{valeur}</p>
+                  {"detail" in info && info.detail && <p className="vv-detail">{info.detail}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
         )}
       </div>
     </section>
