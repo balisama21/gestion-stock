@@ -21,15 +21,11 @@ import {
   ShoppingBag,
   Trash2,
   User,
-  UserCheck,
-  Users,
-  UserX,
   Wallet,
   X,
 } from "lucide-react";
 import { formatCurrency } from "../utils/formulas";
 import { PageHeader } from "./shared/PageHeader";
-import { FilterBar, PastilleFiltre } from "./shared/FilterBar";
 import { LignePersonne } from "./shared/LignePersonne";
 import { ChampsPersoLecture, ChampsPersoSaisie } from "./shared/ChampsPersonnalises";
 import {
@@ -46,6 +42,13 @@ import { AvatarPersonne } from "./shared/AvatarPersonne";
 import { AvatarModifiable } from "./shared/ChoixAvatar";
 import { avoirsDesVentes, chiffreAffairesNet, type AvoirDeVente } from "../lib/ventes";
 import { Fiche, FicheBilan, FicheSection, FicheVide } from "./shared/Fiche";
+
+import photoRepertoire from "./clients-repertoire.webp";
+import photoActifs from "./clients-actifs.webp";
+import photoSolde from "./clients-solde.webp";
+import "./clients-lecture.css";
+
+type FiltreClient = "tous" | "actifs" | "inactifs" | "impayes";
 
 const AUCUN_AVOIR: AvoirDeVente[] = [];
 
@@ -202,11 +205,12 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   champsPersonnalises,
   onNavigateToOrders,
 }) => {
+  const rechercheRef = React.useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   // Une notification peut viser une ligne précise : la recherche
   // s'ouvre alors remplie dessus. Voir `src/lib/cibleRecherche.ts`.
   useRechercheInitiale("clients", setSearch);
-  const [filtre, setFiltre] = useState<"tous" | "actifs" | "inactifs" | "impayes">("tous");
+  const [filtre, setFiltre] = useState<FiltreClient>("tous");
   const [formulaireOuvert, setFormulaireOuvert] = useState(false);
   const [enEdition, setEnEdition] = useState<Client | null>(null);
   const [selection, setSelection] = useState<Client | null>(null);
@@ -300,15 +304,17 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     enCours: 0,
   };
 
-  /** Combien chaque onglet garde : on sait avant de cliquer. */
+  /** Chiffres du répertoire, indépendants de la recherche saisie. */
   const compteFiltres = useMemo(() => {
     let actifs = 0;
+    let inactifs = 0;
     let impayes = 0;
     for (const c of clients) {
       if ((c.statut ?? "actif") === "actif") actifs++;
+      if (c.statut === "inactif") inactifs++;
       if ((comptes[c.id]?.resteDu ?? 0) > 0) impayes++;
     }
-    return { actifs, inactifs: clients.length - actifs, impayes };
+    return { actifs, inactifs, impayes };
   }, [clients, comptes]);
 
   const listeFiltree = useMemo(() => {
@@ -326,6 +332,18 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     // `compteVide` est une constante littérale, pas une dépendance utile.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clients, comptes, filtre, search]);
+
+  const optionsFiltre: { cle: FiltreClient; libelle: string; compte: number }[] = [
+    { cle: "tous", libelle: "Tous les clients", compte: clients.length },
+    { cle: "actifs", libelle: "Clients actifs", compte: compteFiltres.actifs },
+    { cle: "inactifs", libelle: "Clients inactifs", compte: compteFiltres.inactifs },
+    { cle: "impayes", libelle: "Avec un reste dû", compte: compteFiltres.impayes },
+  ];
+  const reperes = [
+    { cle: "repertoire", libelle: "Clients enregistrés", compte: clients.length, photo: photoRepertoire },
+    { cle: "actifs", libelle: "Clients actifs", compte: compteFiltres.actifs, photo: photoActifs },
+    { cle: "solde", libelle: "Clients avec un reste dû", compte: compteFiltres.impayes, photo: photoSolde },
+  ];
 
   /* ── Actions ─────────────────────────────────────────────── */
 
@@ -440,7 +458,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="lecture-clients space-y-6 pb-10">
       <PageHeader
         icon={<User className="w-5 h-5 t-success" />}
         module="clients"
@@ -674,58 +692,64 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* ── Colonne de gauche : la liste ── */}
-        <div className={`space-y-4 ${selection ? "lg:col-span-1" : "lg:col-span-3"}`}>
-          {/* La recherche partagée par toutes les listes, détachée de la
-              liste, et les quatre filtres en onglets à icône — la même
-              barre que le catalogue, avec les mots des clients. */}
-          <FilterBar
-            searchValue={search}
-            onSearchChange={setSearch}
-            searchPlaceholder="Nom, entreprise, téléphone, ville…"
-            rapides={(
-              [
-                { cle: "tous", libelle: "Tous", compte: clients.length, icone: <Users /> },
-                {
-                  cle: "actifs",
-                  libelle: "Actifs",
-                  compte: compteFiltres.actifs,
-                  icone: <UserCheck />,
-                },
-                {
-                  cle: "inactifs",
-                  libelle: "Inactifs",
-                  compte: compteFiltres.inactifs,
-                  icone: <UserX />,
-                },
-                {
-                  cle: "impayes",
-                  libelle: "Avec impayé",
-                  compte: compteFiltres.impayes,
-                  icone: <Wallet />,
-                },
-              ] as const
-            ).map((o) => (
-              <PastilleFiltre
-                key={o.cle}
-                actif={filtre === o.cle}
-                compte={o.compte}
-                icone={o.icone}
-                onClick={() => setFiltre(o.cle)}
-              >
-                {o.libelle}
-              </PastilleFiltre>
-            ))}
-          />
+      <section className="lecture-clients-reperes" aria-label="Résumé du répertoire">
+        {reperes.map(({cle, libelle, compte, photo}) => (
+          <article className="lecture-clients-repere" data-ton={cle} key={cle}>
+            <div>
+              <h3>{libelle}</h3>
+              <p>{compte.toLocaleString("fr-FR")}</p>
+            </div>
+            <img src={photo} alt="" width="480" height="340" decoding="async" />
+          </article>
+        ))}
+      </section>
 
+      <section className="lecture-clients-filtres" aria-label="Filtres clients">
+        <div className="lecture-clients-recherche">
+          <label htmlFor="clients-recherche">Rechercher</label>
+          <div className="lecture-clients-champ">
+            <Search aria-hidden="true" />
+            <input
+              id="clients-recherche"
+              ref={rechercheRef}
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Nom, entreprise, téléphone, ville…"
+            />
+          </div>
+        </div>
+        <div className="lecture-clients-statut">
+          <label htmlFor="clients-filtre">Afficher</label>
+          <select id="clients-filtre" value={filtre}
+            onChange={(e) => setFiltre(e.target.value as FiltreClient)}>
+            {optionsFiltre.map(({cle, libelle, compte}) => (
+              <option value={cle} key={cle}>{libelle} ({compte})</option>
+            ))}
+          </select>
+        </div>
+        {(search || filtre !== "tous") && (
+          <button type="button" className="lecture-clients-reset" onClick={() => {
+            setSearch("");
+            setFiltre("tous");
+            rechercheRef.current?.focus();
+          }}>Réinitialiser les filtres</button>
+        )}
+      </section>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <section className={`lecture-clients-annuaire min-w-0 ${selection ? "lg:col-span-1" : "lg:col-span-3"}`} aria-labelledby="clients-annuaire">
+          <header className="lecture-clients-annuaire-entete">
+            <h3 id="clients-annuaire">Répertoire clients</h3>
+            <p role="status">{listeFiltree.length} {listeFiltree.length === 1 ? "client affiché" : "clients affichés"}</p>
+          </header>
           {listeFiltree.length === 0 ? (
-            <div className="app-card p-10 text-center text-muted-foreground">
+            <div className="lecture-clients-vide">
               <User className="mx-auto mb-3 h-10 w-10 opacity-30" />
               <p className="text-sm">
                 {clients.length === 0
                   ? "Aucun client enregistré pour l'instant."
-                  : "Aucun client ne correspond à cette recherche."}
+                  : "Aucun client ne correspond à ces filtres."}
               </p>
               {clients.length === 0 && (
                 <button onClick={ouvrirCreation} className="app-btn-secondary mt-4">
@@ -749,7 +773,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   <LignePersonne
                     key={client.id}
                     nom={`${client.nom}${client.prenom ? ` ${client.prenom}` : ""}`}
-                    portrait={<AvatarPersonne nom={client.nom} taille={50} />}
+                    portrait={<AvatarPersonne nom={client.nom} taille={38} />}
                     contact={[client.entreprise, client.telephone, client.ville]}
                     puces={[
                       (client.statut ?? "actif") === "inactif" ? "Inactif" : null,
@@ -778,7 +802,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               })}
             </div>
           )}
-        </div>
+        </section>
 
         {/* ── Colonne de droite : la fiche ── */}
         {selection && (
