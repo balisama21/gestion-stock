@@ -1,7 +1,13 @@
 import React from "react";
-import { BarChart3, Boxes, ListChecks, Settings, ShoppingCart, Users, Wallet } from "lucide-react";
 import { GROUPES_ECRANS } from "./ecrans";
 import { Revele } from "./Revele";
+import pilotage from "./module-pilotage.svg";
+import organisation from "./module-organisation.svg";
+import ventes from "./module-ventes.svg";
+import stock from "./module-stock.svg";
+import finance from "./module-finance.svg";
+import equipe from "./module-equipe.svg";
+import reglages from "./module-reglages.svg";
 
 /**
  * Tous les écrans livrés, rangés par groupe.
@@ -12,32 +18,21 @@ import { Revele } from "./Revele";
  * phrase de chaque écran (`quoi`) reste en infobulle, pour qui la cherche.
  */
 
-const ICONES: Record<string, React.ElementType> = {
-  Pilotage: BarChart3,
-  Organisation: ListChecks,
-  Ventes: ShoppingCart,
-  Stock: Boxes,
-  Finance: Wallet,
-  Équipe: Users,
-  Réglages: Settings,
+const ILLUSTRATIONS: Record<string, string> = {
+  Pilotage: pilotage,
+  Organisation: organisation,
+  Ventes: ventes,
+  Stock: stock,
+  Finance: finance,
+  Équipe: equipe,
+  Réglages: reglages,
 };
-
-const total = GROUPES_ECRANS.reduce((n, g) => n + g.ecrans.length, 0);
 
 export const ModulesApplication: React.FC = () => (
   <section id="modules" className="reglure relative scroll-mt-16 px-5 py-20 sm:py-28">
     <div className="mx-auto max-w-6xl">
       <Revele>
-        <span
-          className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[0.8125rem] font-semibold"
-          style={{
-            background: "color-mix(in srgb, var(--terre) 12%, transparent)",
-            color: "var(--terre)",
-          }}
-        >
-          {total} écrans, un seul logiciel
-        </span>
-        <h2 className="titre-section mt-6 max-w-[20ch] text-[clamp(1.8rem,5vw,2.9rem)] font-bold leading-[1.1] tracking-tight">
+        <h2 className="titre-section max-w-[20ch] text-[clamp(1.8rem,5vw,2.9rem)] font-bold leading-[1.1] tracking-tight">
           Tout ce qu'il y a dedans
         </h2>
         <p
@@ -50,7 +45,7 @@ export const ModulesApplication: React.FC = () => (
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {GROUPES_ECRANS.map((groupe, i) => {
-          const Icone = ICONES[groupe.titre] ?? BarChart3;
+          const illustration = ILLUSTRATIONS[groupe.titre] ?? pilotage;
           return (
             <Revele key={groupe.titre} delai={(i % 3) * 70}>
               <div
@@ -60,29 +55,26 @@ export const ModulesApplication: React.FC = () => (
                   boxShadow: "0 14px 34px -26px rgba(28,27,24,.5)",
                 }}
               >
-                <div className="flex items-center gap-3">
-                  <span
-                    className="grid h-11 w-11 place-items-center rounded-2xl"
-                    style={{
-                      background: "color-mix(in srgb, var(--primary) 13%, transparent)",
-                      color: "var(--primary)",
-                    }}
-                  >
-                    <Icone className="h-5 w-5" />
-                  </span>
-                  <span>
-                    <span
-                      className="block text-[1.05rem] font-bold"
-                      style={{ color: "var(--carbone)" }}
-                    >
+                <div className="flex min-h-20 items-center justify-between gap-2">
+                  <div className="relative z-10">
+                    <h3 className="text-[1.05rem] font-bold" style={{ color: "var(--carbone)" }}>
                       {groupe.titre}
-                    </span>
-                    <span className="block text-[0.78rem]" style={{ color: "var(--carbone-doux)" }}>
+                    </h3>
+                    <p className="mt-1 text-[0.78rem]" style={{ color: "var(--carbone-doux)" }}>
                       {groupe.ecrans.length} écran{groupe.ecrans.length > 1 ? "s" : ""}
-                    </span>
-                  </span>
+                    </p>
+                  </div>
+                  <img
+                    className="h-auto w-28 max-w-[51%] shrink-0 sm:w-32"
+                    src={illustration}
+                    width="180"
+                    height="112"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </div>
-                <ul className="mt-4 flex flex-wrap gap-1.5">
+                <ul className="mt-3 flex flex-wrap gap-1.5">
                   {groupe.ecrans.map((e) => (
                     <li
                       key={e.nom}
