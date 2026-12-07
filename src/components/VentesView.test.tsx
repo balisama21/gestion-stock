@@ -117,6 +117,27 @@ function ouvrirLaModification() {
   fireEvent.click(screen.getByRole("button", { name: /^Modifier$/ }));
 }
 
+describe("le registre des ventes", () => {
+  it("filtre par paiement en un clic et réinitialise aussi la recherche", () => {
+    afficher();
+    expect(screen.getByRole("status").textContent).toBe("1 vente");
+    fireEvent.click(screen.getByRole("button", { name: "Payé" }));
+    expect(screen.getByRole("status").textContent).toBe("0 vente");
+    fireEvent.click(screen.getByRole("button", { name: "Partiel" }));
+    expect(screen.getByRole("status").textContent).toBe("1 vente");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "introuvable" } });
+    expect(screen.getByRole("status").textContent).toBe("0 vente");
+    fireEvent.click(screen.getByRole("button", { name: "Réinitialiser" }));
+    expect(screen.getByRole("status").textContent).toBe("1 vente");
+  });
+
+  it("ne montre pas les indicateurs financiers sans les droits correspondants", () => {
+    afficher({ visibleFields: [] });
+    expect(screen.queryByRole("region", {name: "Ventes en un coup d’œil"})).toBeNull();
+    expect(screen.getByRole("button", {name: "Nouvelle vente"})).toBeTruthy();
+  });
+});
+
 describe("modifier une vente", () => {
   it("ne propose à la saisie que ce que la base enregistre : quantité, prix et client", () => {
     afficher();
