@@ -1,28 +1,15 @@
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SectionMetiersEquipe } from "./SectionMetiersEquipe";
 
-let reduire = false;
-beforeEach(() => {
-  vi.useFakeTimers();
-  vi.stubGlobal("IntersectionObserver", undefined);
-  vi.stubGlobal("matchMedia", () => ({
-    matches: reduire,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  }));
-});
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  vi.unstubAllGlobals();
-  reduire = false;
 });
 
 describe("Carrousel des métiers", () => {
   const boutons = () => within(screen.getByRole("navigation", { name: "Choisir un métier" }));
-  const avance = () => act(() => vi.advanceTimersByTime(8_500));
 
   it("affiche les trois activités disponibles et garde le détail de l’équipe", () => {
     render(<SectionMetiersEquipe />);
@@ -32,7 +19,9 @@ describe("Carrousel des métiers", () => {
     ).toBe("true");
     expect(screen.getByRole("heading", { name: "Tenez votre stock sans deviner" })).toBeTruthy();
     expect(screen.getByText("Voir les rôles disponibles")).toBeTruthy();
-    expect(screen.getByText("Restaurant / bar · Bientôt")).toBeTruthy();
+    expect(screen.queryByText("Autres métiers")).toBeNull();
+    expect(screen.queryByText(/Illustrations générées/)).toBeNull();
+    expect(within(screen.getByRole("article")).getByText(/Données fictives/)).toBeTruthy();
   });
 
   it("change de métier au clic, aux flèches et au balayage", () => {
@@ -50,40 +39,22 @@ describe("Carrousel des métiers", () => {
     expect(container.querySelectorAll("article[inert]")).toHaveLength(2);
   });
 
-  it("défile, peut être arrêté et s’arrête après une sélection manuelle", () => {
+  it("reste sur la scène choisie sans défilement automatique et garde les flèches", () => {
+    vi.useFakeTimers();
     render(<SectionMetiersEquipe />);
-    avance();
-    expect(boutons().getByRole("button", { name: "Pharmacie" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Mettre le défilement en pause" }));
-    avance();
-    expect(boutons().getByRole("button", { name: "Pharmacie" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Lancer le défilement automatique" }));
-    avance();
-    expect(
-      boutons().getByRole("button", { name: "Bar-karaoké" }).getAttribute("aria-pressed"),
-    ).toBe("true");
-    fireEvent.click(boutons().getByRole("button", { name: "Boutique standard" }));
-    avance();
+    act(() => vi.advanceTimersByTime(30_000));
     expect(
       boutons().getByRole("button", { name: "Boutique standard" }).getAttribute("aria-pressed"),
     ).toBe("true");
-  });
-
-  it("désactive le défilement avec la préférence de mouvement réduit", () => {
-    reduire = true;
-    render(<SectionMetiersEquipe />);
-    avance();
-    expect(
-      boutons().getByRole("button", { name: "Boutique standard" }).getAttribute("aria-pressed"),
-    ).toBe("true");
-    expect(screen.queryByRole("button", { name: "Mettre le défilement en pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /défilement|pause/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Métier suivant" }));
+    act(() => vi.advanceTimersByTime(30_000));
     expect(boutons().getByRole("button", { name: "Pharmacie" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
+    fireEvent.click(screen.getByRole("button", { name: "Métier précédent" }));
+    expect(
+      boutons().getByRole("button", { name: "Boutique standard" }).getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 });

@@ -453,8 +453,8 @@ export const VisiteGuidee: React.FC = () => (
             className="mt-5 max-w-[50ch] text-[1.0625rem] leading-relaxed"
             style={{ color: "var(--carbone-doux)" }}
           >
-            Une vente saisie une fois : le stock, la caisse et le bilan suivent. Voici les vrais
-            écrans.
+            Une vente saisie une fois : le stock, la caisse et le bilan suivent. Voici les écrans
+            de l’application, avec des données fictives.
           </p>
         </Revele>
         <Revele delai={120}>
@@ -551,10 +551,6 @@ export const VisiteGuidee: React.FC = () => (
           />
         </Revele>
       </div>
-
-      <p className="mt-16 text-center text-[0.75rem]" style={{ color: "var(--carbone-doux)" }}>
-        Écrans de l'application, chiffres d'exemple · Photos d’illustration générées par IA
-      </p>
     </div>
   </section>
 );

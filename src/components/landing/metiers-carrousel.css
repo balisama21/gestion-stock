@@ -36,13 +36,6 @@
   width: min(1300px, 100% - 96px);
   margin-inline: auto;
 }
-.landing-metiers .notice {
-  font-size: 0.69rem;
-  letter-spacing: 0.115em;
-  text-transform: uppercase;
-  font-weight: 700;
-  color: var(--metiers-texte);
-}
 .landing-metiers .intro {
   display: grid;
   grid-template-columns: 1.32fr 0.62fr;
@@ -108,8 +101,7 @@
   border-color: var(--metiers-fonce);
 }
 .landing-metiers nav button[aria-pressed="false"]:hover,
-.landing-metiers .nav-button:hover,
-.landing-metiers .pause:hover {
+.landing-metiers .nav-button:hover {
   background: var(--metiers-vert-pale);
 }
 .landing-metiers .viewport {
@@ -287,8 +279,7 @@
   height: 1px;
   background: #91a294;
 }
-.landing-metiers .nav-button,
-.landing-metiers .pause {
+.landing-metiers .nav-button {
   display: grid;
   place-items: center;
   border: 1px solid #aabbad;
@@ -298,14 +289,6 @@
   cursor: pointer;
   min-width: 44px;
   height: 44px;
-}
-.landing-metiers .pause {
-  display: flex;
-  gap: 6px;
-  padding: 0 11px;
-  font-size: 0.73rem;
-  font-weight: 700;
-  white-space: nowrap;
 }
 .landing-metiers .team {
   display: grid;
@@ -502,14 +485,6 @@
   .landing-metiers .controls-right {
     gap: 5px;
   }
-  .landing-metiers .nav-button,
-  .landing-metiers .pause {
-    height: 44px;
-    min-width: 44px;
-  }
-  .landing-metiers .pause {
-    padding: 0 8px;
-  }
   .landing-metiers .trackline {
     width: 22px;
   }
@@ -527,9 +502,6 @@
   .landing-metiers .roles {
     justify-content: flex-start;
   }
-  .landing-metiers .notice {
-    font-size: 0.59rem;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .landing-metiers .track {
@@ -537,23 +509,6 @@
   }
 }
 
-.landing-metiers .coming {
-  padding: 0.85rem 0 0;
-  text-align: left;
-}
-.landing-metiers .coming summary {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  width: fit-content;
-}
-.landing-metiers .coming .roles {
-  justify-content: flex-start;
-  max-width: none;
-}
-.landing-metiers .notice {
-  margin: 0.55rem 0 0;
-}
 .landing-metiers .controls-right svg {
   flex: none;
 }
