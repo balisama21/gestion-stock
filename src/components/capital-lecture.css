@@ -1,0 +1,119 @@
+.lecture-capital { container-type: inline-size; }
+.lecture-capital .app-page-title,
+.lecture-capital-titre {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  color: var(--foreground);
+}
+.lecture-capital .app-page-title { font-size: clamp(1.55rem, 1.15rem + 1.2cqi, 2.35rem); line-height: 1.12; white-space: normal; }
+.lecture-capital-titre { font-size: 1.38rem; line-height: 1.25; }
+.lecture-capital-reperes { display: grid; gap: .75rem; }
+.lecture-capital-repere {
+  --capital-papier: #eaf3eb;
+  display: grid; grid-template-columns: minmax(0,1fr) 29%;
+  align-items: center; gap: .35rem; min-width: 0;
+  color: #232d29; background: var(--capital-papier);
+  padding: clamp(.8rem, 1.8cqi, 1.35rem);
+  border-radius: 16px; border: 1px solid rgb(34 53 45 / .10);
+}
+.lecture-capital-repere[data-ton="fonds"] { --capital-papier: #f4eee1; }
+.lecture-capital-repere[data-ton="seuil"] { --capital-papier: #eaf0f4; }
+.lecture-capital-repere[data-ton="alerte"] { --capital-papier: #fbf0d8; }
+.lecture-capital-repere[data-ton="danger"] { --capital-papier: #f9e9e6; color: #781f23; }
+.lecture-capital-repere h3 { font-size: .91rem; line-height: 1.23; font-weight: 700; }
+.lecture-capital-repere-note { margin-top: .3rem; color: #424d48; font-size: .79rem; line-height: 1.4; }
+.lecture-capital-repere img { width: 100%; height: auto; max-height: 6rem; object-fit: contain; object-position: center; }
+.lecture-capital-valeur {
+  margin: .35rem 0;
+  font-family: Georgia, "Times New Roman", serif; font-weight: 700;
+  font-variant-numeric: tabular-nums; letter-spacing: -.04em;
+  overflow-wrap: anywhere; font-size: clamp(1.24rem, 1rem + .9cqi, 1.75rem); line-height: 1.03;
+}
+.lecture-capital-repere[data-principal] .lecture-capital-valeur { font-size: clamp(1.72rem, 1.5rem + 1.35cqi, 2.55rem); }
+.lecture-capital-composition > header { margin-bottom: .85rem; }
+.lecture-capital-composition > header p { color: var(--muted-foreground); font-size: .875rem; margin-top: .3rem; }
+.lecture-capital-familles { display: grid; gap: .8rem; }
+.lecture-capital-famille { border-radius: 14px; padding: .85rem 1rem .25rem; background: #edf4ef; color: #22322a; }
+.lecture-capital-famille[data-ton="sorties"] { background: #f8eeeb; color: #3e2a28; }
+.lecture-capital-famille h4 { font-size: .9rem; font-weight: 750; }
+.lecture-capital-famille ul { margin: .35rem 0 0; padding: 0; }
+.lecture-capital-ligne {
+  display: grid; align-items: center; gap: .5rem;
+  grid-template-columns: 1.35rem minmax(0,1fr) minmax(0,auto);
+  padding: .6rem 0; font-size: .855rem; line-height: 1.25;
+}
+.lecture-capital-ligne + .lecture-capital-ligne { border-top: 1px solid rgb(36 47 42 / .11); }
+.lecture-capital-ligne small { display: block; color: #4d5550; font-size: .75rem; margin-top: .16rem; }
+.lecture-capital-ligne strong, .lecture-capital-total strong { text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lecture-capital-picto svg { width: 1.03rem; height: 1.03rem; }
+.lecture-capital-total {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem .8rem;
+  margin: .55rem 0 0; padding: .65rem .2rem;
+  border-bottom: 1px solid var(--border); font-size: .875rem;
+}
+.lecture-capital-total strong { font-size: 1rem; }
+.lecture-capital-reglages { border-top: 1px solid var(--border); padding-top: 1rem; }
+@container (min-width: 500px) {
+  .lecture-capital-reperes { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .lecture-capital-repere[data-principal] { grid-column: 1 / -1; }
+}
+@container (min-width: 675px) {
+  .lecture-capital-familles { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+}
+@container (min-width: 870px) {
+  .lecture-capital-reperes { grid-template-columns: 1.3fr 1fr 1fr; align-items: stretch; }
+  .lecture-capital-repere[data-principal] { grid-column: auto; }
+}
+
+/* Un carnet daté, sans cartes répétées ni longues jauges. */
+.lecture-capital-registre-entete {
+  display: grid; align-items: center;
+  grid-template-columns: clamp(3.25rem, 11cqi, 7rem) minmax(0,1fr);
+  gap: .55rem .9rem; padding: .8rem clamp(.75rem, 2cqi, 1.25rem);
+  border-radius: 15px;
+  background: #eeeade; color: #27322d;
+}
+.lecture-capital-registre-entete img { width: 100%; height: auto; }
+.lecture-capital-registre-entete .lecture-capital-titre { color: inherit; }
+.lecture-capital-registre-entete p { color: #454e48; margin-top: .22rem; font-size: .84rem; }
+.lecture-capital-registre-entete button { grid-column: 1 / -1; min-height: 2.75rem; }
+.lecture-capital-registre-liste.app-allure-jalon { padding: .15rem 0 0; gap: .15rem; }
+.lecture-capital-registre-liste.app-allure-jalon .app-jour-titre {
+  text-transform: none; letter-spacing: 0; font-size: .84rem; color: var(--foreground);
+  margin: .75rem 0 .25rem; padding: 0;
+}
+.lecture-capital-registre-liste.app-allure-jalon .app-jour-titre::after { content: none; }
+.lecture-capital-registre-liste.app-allure-jalon .app-jour-bloc {
+  border: 0; border-radius: 0; position: relative; padding-left: .8rem; background: transparent;
+  box-shadow: inset 2px 0 var(--border);
+}
+.lecture-capital-registre-liste.app-allure-jalon .app-list-row {
+  position: relative; padding: .66rem .45rem .66rem .55rem; min-height: 3.25rem; border-radius: 8px;
+}
+.lecture-capital-registre-liste.app-allure-jalon .app-list-row::before {
+  content: ""; position: absolute; inset: 1.12rem auto auto -.99rem; width: .55rem; height: .55rem;
+  background: var(--primary); border: 1px solid var(--background); border-radius: 50%;
+}
+.lecture-capital-registre-liste.app-allure-jalon .app-ligne {
+  display: grid; align-items: center; grid-template-columns: minmax(0,1fr) minmax(0,auto) .85rem;
+  gap: .38rem;
+}
+.lecture-capital-registre-liste.app-allure-jalon .app-ligne-texte > span {
+  white-space: normal; overflow-wrap: anywhere;
+}
+.lecture-capital-registre-liste.app-allure-jalon .app-ligne-prix {
+  min-width: 0; text-align: right; overflow-wrap: anywhere;
+}
+.lecture-capital-registre-liste.app-allure-jalon .app-ligne-prix .app-list-amount {
+  font-weight: 700; font-size: clamp(.93rem, .85rem + .6cqi, 1.15rem);
+}
+.lecture-capital-registre-liste.app-allure-jalon .app-ligne-prix .app-list-secondary {
+  font-size: .75rem; font-weight: 500;
+}
+.lecture-capital-registre-liste.app-allure-jalon .app-ligne-chevron { width: .85rem; }
+@container (min-width: 570px) {
+  .lecture-capital-registre-entete { grid-template-columns: clamp(4.5rem, 10cqi, 7rem) minmax(0,1fr) auto; }
+  .lecture-capital-registre-entete button { grid-column: auto; }
+  .lecture-capital-registre-liste.app-allure-jalon { padding-inline: .4rem; }
+}
