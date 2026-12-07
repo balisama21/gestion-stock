@@ -1,6 +1,11 @@
 import React from "react";
 import { BarChart3, Boxes, CreditCard, ShoppingCart, Wallet } from "lucide-react";
 import { Revele } from "./Revele";
+import cycleAcheter from "./cycle-acheter.webp";
+import cycleStocker from "./cycle-stocker.webp";
+import cycleVendre from "./cycle-vendre.webp";
+import cycleEncaisser from "./cycle-encaisser.webp";
+import cyclePiloter from "./cycle-piloter.webp";
 import { CaptureAnnotee, type Repere } from "./CaptureAnnotee";
 import caisse from "./visite/caisse.jpg";
 import caissePetit from "./visite/caisse-420.jpg";
@@ -270,97 +275,104 @@ const ETAPES: Etape[] = [
   },
 ];
 
-const ICONES_CYCLE = [
-  { icone: ShoppingCart, nom: "Acheter", ecran: "Achats" },
-  { icone: Boxes, nom: "Stocker", ecran: "Produits" },
-  { icone: CreditCard, nom: "Vendre", ecran: "Ventes, commandes" },
-  { icone: Wallet, nom: "Encaisser", ecran: "Paiements, facturation" },
-  { icone: BarChart3, nom: "Piloter", ecran: "Tableau de bord, bilan" },
+const ETAPES_CYCLE = [
+  { nom: "Acheter", ecran: "Achats", photo: cycleAcheter },
+  { nom: "Stocker", ecran: "Produits", photo: cycleStocker },
+  { nom: "Vendre", ecran: "Ventes, commandes", photo: cycleVendre },
+  { nom: "Encaisser", ecran: "Paiements, facturation", photo: cycleEncaisser },
+  { nom: "Piloter", ecran: "Tableau de bord, bilan", photo: cyclePiloter },
 ];
 
-/** Le cycle d'une boutique : cinq étapes reliées par des flèches. */
 const Cycle: React.FC = () => {
-  const cx = 260;
-  const cy = 230;
-  const r = 165;
-  const pos = ICONES_CYCLE.map((_, i) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / ICONES_CYCLE.length;
-    return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), a };
-  });
+  const cx = 310;
+  const cy = 272;
+  const rayon = 170;
+  const pas = (2 * Math.PI) / ETAPES_CYCLE.length;
+  const angles = ETAPES_CYCLE.map((_, i) => -Math.PI / 2 + i * pas);
+  const point = (angle: number) => [cx + rayon * Math.cos(angle), cy + rayon * Math.sin(angle)];
+
   return (
-    <div className="relative mx-auto w-full max-w-[520px]">
-      <svg viewBox="0 0 520 460" className="block h-auto w-full" aria-hidden>
-        <defs>
-          <marker
-            id="cy-pointe"
-            viewBox="0 0 10 10"
-            refX="8"
-            refY="5"
-            markerWidth="7"
-            markerHeight="7"
-            orient="auto"
-          >
-            <path d="M0,0 L10,5 L0,10 z" fill="var(--primary)" />
-          </marker>
-        </defs>
-        <circle
-          cx={cx}
-          cy={cy}
-          r={r}
-          fill="none"
-          stroke="color-mix(in srgb, var(--primary) 16%, transparent)"
-          strokeWidth="22"
-        />
-        {pos.map((p, i) => {
-          const a1 = p.a + 0.42;
-          const a2 = p.a + (2 * Math.PI) / ICONES_CYCLE.length - 0.42;
-          return (
-            <path
-              key={i}
-              d={`M${cx + r * Math.cos(a1)},${cy + r * Math.sin(a1)} A${r},${r} 0 0 1 ${cx + r * Math.cos(a2)},${cy + r * Math.sin(a2)}`}
-              fill="none"
-              stroke="var(--primary)"
-              strokeWidth="2.5"
-              markerEnd="url(#cy-pointe)"
-            />
-          );
-        })}
-        <circle cx={cx} cy={cy} r="78" fill="var(--primary)" />
-        <text x={cx} y={cy - 6} textAnchor="middle" fontSize="17" fontWeight="700" fill="#fff">
-          Une saisie,
-        </text>
-        <text x={cx} y={cy + 16} textAnchor="middle" fontSize="17" fontWeight="700" fill="#fff">
-          tout suit
-        </text>
-      </svg>
-      {ICONES_CYCLE.map(({ icone: Icone, nom, ecran }, i) => (
-        <div
-          key={nom}
-          className="absolute flex w-[8.5rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-2xl border bg-white px-3 py-2.5 text-center"
-          style={{
-            left: `${(pos[i].x / 520) * 100}%`,
-            top: `${(pos[i].y / 460) * 100}%`,
-            borderColor: "var(--reglure)",
-            boxShadow: "0 10px 24px -14px rgba(28,27,24,.45)",
-          }}
+    <div className="relative mx-auto w-full max-w-[40rem]" style={{ containerType: "inline-size" }}>
+      <div className="relative aspect-[620/520]">
+        <svg viewBox="0 0 620 520" className="absolute inset-0 size-full" aria-hidden="true">
+          <defs>
+            <marker
+              id="cycle-photo-fleche"
+              viewBox="0 0 10 10"
+              refX="8.5"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto"
+            >
+              <path d="M0 0 10 5 0 10Z" fill="var(--primary)" />
+            </marker>
+          </defs>
+          {angles.map((angle, i) => {
+            const [ax, ay] = point(angle + 0.39);
+            const [bx, by] = point(angle + pas - 0.42);
+            return (
+              <path
+                key={i}
+                d={`M ${ax} ${ay} A ${rayon} ${rayon} 0 0 1 ${bx} ${by}`}
+                fill="none"
+                stroke="var(--primary)"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                markerEnd="url(#cycle-photo-fleche)"
+              />
+            );
+          })}
+        </svg>
+        <p
+          className="absolute left-1/2 top-[52.3%] -translate-x-1/2 -translate-y-1/2 text-center font-bold leading-[1.14]"
+          style={{ color: "var(--primary)", fontSize: "clamp(.84rem, 3.8cqw, 1.45rem)" }}
         >
-          <span
-            className="flex h-8 w-8 items-center justify-center rounded-full"
-            style={{
-              background: "color-mix(in srgb, var(--primary) 14%, transparent)",
-              color: "var(--primary)",
-            }}
-          >
-            <Icone className="h-4 w-4" />
-          </span>
-          <span className="mt-1 text-[0.9rem] font-bold" style={{ color: "var(--carbone)" }}>
-            {nom}
-          </span>
-          <span className="text-[0.7rem] leading-tight" style={{ color: "var(--carbone-doux)" }}>
-            {ecran}
-          </span>
-        </div>
-      ))}
+          Une saisie,
+          <br />
+          tout suit
+        </p>
+        <ol
+          aria-label="Les cinq étapes de la gestion d’une boutique"
+          className="absolute inset-0 m-0 list-none p-0"
+        >
+          {ETAPES_CYCLE.map(({ nom, ecran, photo }, i) => {
+            const [x, y] = point(angles[i]);
+            return (
+              <li
+                key={nom}
+                className="absolute w-[25%] -translate-x-1/2 -translate-y-1/2 text-center"
+                style={{ left: `${(x / 620) * 100}%`, top: `${(y / 520) * 100}%` }}
+              >
+                <div className="mx-auto aspect-[1.62] w-[94%]">
+                  <img
+                    src={photo}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="block size-full object-contain object-bottom"
+                  />
+                </div>
+                <p
+                  className="mt-1 font-bold leading-tight"
+                  style={{ color: "var(--carbone)", fontSize: "clamp(.71rem, 2.75cqw, 1.05rem)" }}
+                >
+                  {nom}
+                </p>
+                <p
+                  className="mt-0.5 leading-tight"
+                  style={{
+                    color: "var(--carbone-doux)",
+                    fontSize: "clamp(.59rem, 1.9cqw, .77rem)",
+                  }}
+                >
+                  {ecran}
+                </p>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </div>
   );
 };
@@ -442,7 +454,7 @@ export const VisiteGuidee: React.FC = () => (
     className="reglure relative scroll-mt-16 overflow-hidden px-5 py-20 sm:py-28"
   >
     <div className="relative mx-auto max-w-7xl">
-      {/* Le principe, en un schéma. */}
+      {/* Le principe, en cinq étapes illustrées. */}
       <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.1fr]">
         <Revele>
           <Pastille>Visite guidée</Pastille>
@@ -453,8 +465,8 @@ export const VisiteGuidee: React.FC = () => (
             className="mt-5 max-w-[50ch] text-[1.0625rem] leading-relaxed"
             style={{ color: "var(--carbone-doux)" }}
           >
-            Une vente saisie une fois : le stock, la caisse et le bilan suivent. Voici les écrans
-            de l’application, avec des données fictives.
+            Une vente saisie une fois : le stock, la caisse et le bilan suivent. Voici les écrans de
+            l’application, avec des données fictives.
           </p>
         </Revele>
         <Revele delai={120}>
