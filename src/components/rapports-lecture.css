@@ -1,0 +1,301 @@
+.lecture-bilan {
+  --bilan-trait: color-mix(in srgb, var(--foreground) 13%, transparent);
+  --bilan-sauge: color-mix(in srgb, var(--primary) 9%, var(--background));
+  display: grid;
+  gap: clamp(1.6rem, 4vw, 3.5rem);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.lecture-bilan .app-page-head {
+  margin: 0;
+}
+.lecture-bilan .app-page-icon {
+  display: none;
+}
+.lecture-bilan .app-page-title,
+.lecture-bilan-section h3,
+.lecture-bilan .app-bilan-hero-valeur {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.035em;
+}
+.lecture-bilan .app-page-title {
+  font-size: clamp(2.25rem, 5vw, 3.6rem);
+  line-height: 1.06;
+}
+.lecture-bilan-section {
+  min-width: 0;
+  border-top: 1px solid var(--bilan-trait);
+  padding-top: clamp(1rem, 2vw, 1.65rem);
+}
+.lecture-bilan-section-entete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.8rem 1.4rem;
+  margin-bottom: 1.1rem;
+}
+.lecture-bilan-section h3 {
+  font-size: clamp(1.45rem, 3vw, 2.15rem);
+  line-height: 1.13;
+  font-weight: 600;
+}
+.lecture-bilan-repere {
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+  margin-bottom: 0.42rem;
+}
+.lecture-bilan-sous-titre,
+.lecture-bilan-date {
+  color: var(--muted-foreground);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.lecture-bilan-sous-titre {
+  margin-top: 0.4rem;
+}
+.lecture-bilan .app-bilan-onglets {
+  background: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  border-bottom: 1px solid var(--bilan-trait);
+  gap: 0.35rem;
+}
+.lecture-bilan .app-bilan-onglet {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  min-width: 0;
+  padding: 0.65rem 0.25rem;
+  overflow-wrap: anywhere;
+  border-bottom: 2px solid transparent;
+}
+.lecture-bilan .app-bilan-onglet[aria-selected="true"] {
+  background: none;
+  border-bottom-color: var(--primary);
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--primary);
+}
+.lecture-bilan .app-bilan-onglet-choisi {
+  visibility: hidden;
+}
+.lecture-bilan-resultat {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+}
+.lecture-bilan .app-bilan-hero,
+.lecture-bilan .app-bilan-hero.est-perte {
+  align-items: start;
+  text-align: left;
+  border: 0;
+  border-radius: 0.25rem 1rem 1rem 0.25rem;
+  border-inline-start: 3px solid var(--primary);
+  background: var(--bilan-sauge);
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+  box-shadow: none;
+}
+.lecture-bilan .app-bilan-hero.est-perte {
+  border-inline-start-color: var(--destructive);
+}
+.lecture-bilan .app-bilan-hero-valeur {
+  font-size: clamp(1.95rem, 5vw, 3.1rem);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+.lecture-bilan .app-cascade {
+  gap: 0;
+}
+.lecture-bilan .app-cascade-etape {
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  display: grid;
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+  padding: 0.72rem 0.7rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--success-soft);
+}
+.lecture-bilan .app-cascade-etape + .app-cascade-etape {
+  border-top: 1px solid var(--bilan-trait);
+}
+.lecture-bilan .app-cascade-ico,
+.lecture-bilan .app-cascade-piste {
+  display: none;
+}
+.lecture-bilan .app-cascade-texte,
+.lecture-bilan .app-cascade-montant {
+  grid-column: auto;
+  grid-row: auto;
+}
+.lecture-bilan .app-cascade-montant {
+  text-align: end;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lecture-bilan .app-cascade-etape.est-moins {
+  background: var(--danger-soft);
+}
+.lecture-bilan .app-cascade-etape.est-total {
+  background: color-mix(in srgb, var(--primary) 13%, var(--background));
+}
+.lecture-bilan .app-cascade-etape.est-total .app-cascade-libelle,
+.lecture-bilan .app-cascade-etape.est-total .app-cascade-montant {
+  font-weight: 750;
+}
+.lecture-bilan .app-bilan-note {
+  margin: 0;
+  border: 0;
+  padding: 0.4rem 0 0;
+  background: none;
+  color: var(--muted-foreground);
+}
+.lecture-bilan .app-bilan-note svg {
+  color: inherit;
+}
+.lecture-bilan .app-donut-legende li {
+  grid-template-rows: auto;
+  padding-block: 0.45rem;
+}
+.lecture-bilan .app-mois-piste {
+  height: clamp(4rem, 13vw, 8rem);
+}
+.lecture-bilan .app-mois-detail,
+.lecture-bilan .app-mois-tuile {
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+.lecture-bilan .app-mois-detail {
+  padding-inline: 0;
+}
+.lecture-bilan .app-mois-tuile {
+  padding-inline: 0;
+}
+.lecture-bilan :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+@media (min-width: 64rem) {
+  .lecture-bilan-resultat {
+    grid-template-columns: minmax(15rem, 0.88fr) minmax(17rem, 1.12fr);
+    gap: 0.9rem clamp(1.15rem, 3vw, 2.5rem);
+  }
+  .lecture-bilan-resultat > .app-bilan-note {
+    grid-column: 1 / -1;
+  }
+  .lecture-bilan-section[aria-labelledby="bilan-patrimoine"] .app-bilan .app-cascade {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 2rem;
+  }
+  .lecture-bilan-section[aria-labelledby="bilan-patrimoine"]
+    .app-bilan
+    .app-cascade-etape.est-total {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Bilan mensuel : le visuel complète les chiffres, sans se mettre à leur place. */
+.lecture-bilan .lecture-bilan-mois-illustre {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(4.5rem, 23vw, 7rem);
+  grid-template-areas: "titre photo" "chiffres chiffres";
+  align-items: center;
+  gap: 0.45rem 1rem;
+}
+.lecture-bilan-mois-illustre .app-mois-detail-tete {
+  grid-area: titre;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.lecture-bilan-mois-illustre .app-mois-tuiles {
+  grid-area: chiffres;
+}
+.lecture-bilan-mois-illustre .lecture-bilan-mois-photo {
+  grid-area: photo;
+  display: block;
+  width: 100%;
+  height: auto;
+  align-self: center;
+  justify-self: end;
+  object-fit: contain;
+}
+@media (min-width: 48rem) {
+  .lecture-bilan .lecture-bilan-mois-illustre {
+    grid-template-columns: minmax(0, 1fr) clamp(9rem, 24vw, 15.5rem);
+    grid-template-areas: "titre photo" "chiffres photo";
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 0.45rem clamp(1rem, 3vw, 2.3rem);
+  }
+  .lecture-bilan-mois-illustre .app-mois-tuiles {
+    align-self: start;
+  }
+}
+
+.lecture-bilan-classements {
+  border-top: 1px solid var(--bilan-trait);
+  margin-top: 0.65rem;
+  padding-top: 1.25rem;
+  min-width: 0;
+}
+.lecture-bilan-classements h4 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.28rem, 2.7vw, 1.75rem);
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+.lecture-bilan-classements-grille {
+  display: grid;
+  gap: 1.5rem clamp(1rem, 3vw, 2.4rem);
+  margin-top: 1rem;
+}
+.lecture-bilan-classement-liste {
+  min-width: 0;
+}
+.lecture-bilan-classement-liste h5 {
+  font-weight: 700;
+  color: var(--foreground);
+}
+.lecture-bilan-classement-produits {
+  margin-top: 0.72rem;
+  padding: 0;
+  list-style: none;
+}
+.lecture-bilan-classement-produits li {
+  display: grid;
+  grid-template-columns: minmax(1.2rem, auto) minmax(0, 1fr) minmax(2rem, auto);
+  align-items: baseline;
+  gap: 0.4rem 0.6rem;
+  padding: 0.67rem 0.1rem;
+  border-bottom: 1px solid var(--bilan-trait);
+  overflow-wrap: anywhere;
+}
+.lecture-bilan-classement-produits li:first-child {
+  color: var(--foreground);
+  background: var(--bilan-sauge);
+}
+.lecture-bilan-classement-produits li b {
+  text-align: end;
+}
+.lecture-bilan-classement-rang {
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+.lecture-bilan-classement-vide {
+  margin-top: 0.7rem;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+@media (min-width: 48rem) {
+  .lecture-bilan-classements-grille {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

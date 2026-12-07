@@ -3,7 +3,6 @@ import { Sale, Purchase, Expense, Product, LocaleSetting } from "../types";
 import {
   CalendarRange,
   BarChart3,
-  PieChart,
   TrendingUp,
   Package,
   Percent,
@@ -15,11 +14,13 @@ import {
 } from "lucide-react";
 import { Cascade } from "./shared/Cascade";
 import { formatCurrency } from "../utils/formulas";
-import { CartePro } from "./shared/CartePro";
 import { PageHeader } from "./shared/PageHeader";
 import { dateDuJour } from "../lib/dates";
 import { chiffreAffairesNet, effetDesAvoirsSurLaMarge, type AvoirDeVente } from "../lib/ventes";
 import type { Patrimoine } from "../lib/patrimoine";
+import { classerProduitsBilan, type ProduitClasseBilan } from "./classementProduitsBilan";
+import "./rapports-lecture.css";
+import illustrationMois from "./bilan-detail-mensuel.webp";
 
 /**
  * Un montant qui peut être une perte. Il s'affichait toujours en vert avec
@@ -57,12 +58,34 @@ interface RapportsViewProps {
   onOuvrirCapital?: () => void;
 }
 
+const SectionBilan: React.FC<{
+  id: string;
+  repere: string;
+  titre: string;
+  sousTitre: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ id, repere, titre, sousTitre, action, children }) => (
+  <section className="lecture-bilan-section" aria-labelledby={id}>
+    <div className="lecture-bilan-section-entete">
+      <div>
+        <p className="lecture-bilan-repere">{repere}</p>
+        <h3 id={id}>{titre}</h3>
+        <p className="lecture-bilan-sous-titre">{sousTitre}</p>
+      </div>
+      {action && <div className="lecture-bilan-action">{action}</div>}
+    </div>
+    {children}
+  </section>
+);
+
 export const RapportsView: React.FC<RapportsViewProps> = ({
   sales,
   avoirs = AUCUN_AVOIR,
   facturesRemisesEnStock,
   purchases,
   expenses,
+  products,
   postes = [],
   patrimoine = null,
   onOuvrirCapital,
@@ -237,6 +260,7 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
   ];
 
   // Monthly Breakdown for current year (Jan to Dec)
+  const catalogueClassement = new Map(products.map((p) => [p.id, p]));
   const monthlyStats = monthNames.map((mName, mIdx) => {
     const mSales = sales.filter((s) => isSameMonth(s.date, mIdx, filterYear));
     const mPurchases = purchases.filter((p) => isSameMonth(p.date, mIdx, filterYear));
@@ -252,7 +276,17 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
       mSales.reduce((acc, s) => acc + s.margeTotale, 0) -
       effetAvoirs((d) => isSameMonth(d, mIdx, filterYear));
 
-    return { month: mName, index: mIdx, ca, achats, depenses, marge, countSales: mSales.length };
+    return {
+      month: mName,
+      index: mIdx,
+      ca,
+      achats,
+      depenses,
+      marge,
+      countSales: mSales.length,
+      plusVendus: classerProduitsBilan(mSales, catalogueClassement),
+      plusEntres: classerProduitsBilan(mPurchases, catalogueClassement),
+    };
   });
 
   // Les douze mois sont tous dessinés, même vides : c'est l'année entière
@@ -347,7 +381,7 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
   ];
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="lecture-bilan pb-12">
       <PageHeader
         icon={<CalendarRange className="h-5 w-5 text-muted-foreground" />}
         module="rapports"
@@ -368,29 +402,21 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
         }
       />
 
-      {/* ── Le compte de résultat ──
-          Un tableau de trois colonnes ne tenait pas sur un téléphone : les
-          montants passaient sur deux lignes et l'on comparait des
-          chiffres coupés. On choisit maintenant l'horizon (jour, mois,
-          année) — chaque onglet montre déjà son résultat — et l'on lit
-          en dessous comment ce résultat se construit, du chiffre
-          d'affaires jusqu'au bénéfice. */}
-      <CartePro
-        illustree
-        icone={<Scale />}
+      <SectionBilan
+        id="bilan-resultat"
+        repere="01 · Activité sur la période"
         titre="Compte de résultat"
-        sousTitre="Comment se forme votre bénéfice"
+        sousTitre="Ce que la boutique a gagné ou perdu sur la période choisie."
       >
         <CompteDeResultat periodes={periodes} choisie={horizon} onChoisir={setHorizon} />
-      </CartePro>
+      </SectionBilan>
 
-      {/* Ce que possède la boutique : le résultat dit ce qu'elle gagne,
-          ceci dit ce qu'elle a. Aujourd'hui, quelle que soit la période. */}
       {patrimoine && (
-        <CartePro
-          icone={<Landmark />}
+        <SectionBilan
+          id="bilan-patrimoine"
+          repere="02 · Situation aujourd’hui"
           titre="Ce que possède la boutique"
-          sousTitre="Aujourd'hui, quelle que soit la période choisie"
+          sousTitre="La situation actuelle ne change pas avec le filtre de période."
           action={
             onOuvrirCapital && (
               <button type="button" onClick={onOuvrirCapital} className="app-btn-secondary">
@@ -401,36 +427,34 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
           }
         >
           <CeQuePossede patrimoine={patrimoine} />
-        </CartePro>
+        </SectionBilan>
       )}
 
-      {/* Où part l'argent : un anneau qui montre d'un coup d'œil quel
-          poste pèse, et dessous chaque poste avec sa part et son montant. */}
       {parPoste.length > 0 && (
-        <CartePro
-          icone={<PieChart />}
+        <SectionBilan
+          id="bilan-depenses"
+          repere="Dépenses"
           titre="Où part l'argent"
           sousTitre="Les dépenses de la période, poste par poste"
           action={
-            <span className="app-carte-pro-pastille">
+            <span className="lecture-bilan-date">
               {periodes.find((x) => x.id === horizon)?.detail}
             </span>
           }
         >
           <OuPartLArgent postes={parPoste} total={totalParPoste} />
-        </CartePro>
+        </SectionBilan>
       )}
 
-      {/* Mois par mois : douze barres pour comparer l'année d'un regard ;
-          un appui sur un mois en donne le détail juste en dessous. */}
-      <CartePro
-        icone={<BarChart3 />}
+      <SectionBilan
+        id="bilan-evolution"
+        repere="Sur l’année"
         titre="Mois par mois"
         sousTitre="Chiffre d'affaires et marge, mois après mois"
-        action={<span className="app-carte-pro-pastille">{filterYear}</span>}
+        action={<span className="lecture-bilan-date">{filterYear}</span>}
       >
         <MoisParMois mois={monthlyStats} moisCourant={filterMonth} annee={filterYear} />
-      </CartePro>
+      </SectionBilan>
     </div>
   );
 };
@@ -560,14 +584,36 @@ const CompteDeResultat: React.FC<{
         })}
       </div>
 
-      <div role="tabpanel" className="app-bilan">
+      <div role="tabpanel" className="app-bilan lecture-bilan-resultat">
+        <div className={`app-bilan-hero${resultat < 0 ? " est-perte" : ""}`}>
+          <span className="app-bilan-hero-libelle">
+            <Scale className="h-4 w-4" aria-hidden="true" />
+            Résultat (marge − dépenses) · {p.detail}
+          </span>
+          <span
+            className={`app-bilan-hero-valeur ${resultat < 0 ? "t-danger" : resultat > 0 ? "t-success" : ""}`}
+          >
+            <Signe montant={resultat} />
+          </span>
+          <span className="app-bilan-hero-phrase">
+            {resultat < 0
+              ? "Perte sur la période"
+              : resultat > 0
+                ? "Bénéfice sur la période"
+                : "Ni bénéfice ni perte"}
+          </span>
+          <span className="app-bilan-hero-phrase">
+            {p.precedent.libelle} : <Signe montant={p.precedent.resultat} />
+          </span>
+        </div>
+
         <Cascade
           format={formatCurrency}
           etapes={[
             {
               cle: "ca",
               libelle: "Chiffre d'affaires",
-              detail: `${p.nbVentes} vente${p.nbVentes > 1 ? "s" : ""}, nettes des avoirs`,
+              detail: `${p.nbVentes} vente${p.nbVentes > 1 ? "s" : ""}, net des avoirs`,
               montant: p.ca,
               icone: <TrendingUp />,
             },
@@ -594,28 +640,6 @@ const CompteDeResultat: React.FC<{
             },
           ]}
         />
-
-        <div className={`app-bilan-hero${resultat < 0 ? " est-perte" : ""}`}>
-          <span className="app-bilan-hero-libelle">
-            <Scale className="h-4 w-4" aria-hidden="true" />
-            Résultat (marge − dépenses) · {p.detail}
-          </span>
-          <span
-            className={`app-bilan-hero-valeur ${resultat < 0 ? "t-danger" : resultat > 0 ? "t-success" : ""}`}
-          >
-            <Signe montant={resultat} />
-          </span>
-          <span className="app-bilan-hero-phrase">
-            {resultat < 0
-              ? "Perte sur la période"
-              : resultat > 0
-                ? "Bénéfice sur la période"
-                : "Ni bénéfice ni perte"}
-          </span>
-          <span className="app-bilan-hero-phrase">
-            {p.precedent.libelle} : <Signe montant={p.precedent.resultat} />
-          </span>
-        </div>
 
         <p className="app-bilan-note">
           <ShoppingCart className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -680,9 +704,6 @@ const OuPartLArgent: React.FC<{ postes: { nom: string; montant: number }[]; tota
               <span className="app-donut-nom">{p.nom}</span>
               <span className="app-donut-part">{part} %</span>
               <span className="app-donut-montant">{formatCurrency(p.montant)}</span>
-              <span className="app-donut-jauge" aria-hidden="true">
-                <i style={{ width: `${part}%` }} />
-              </span>
             </li>
           );
         })}
@@ -699,7 +720,40 @@ type StatMois = {
   depenses: number;
   marge: number;
   countSales: number;
+  plusVendus: ProduitClasseBilan[];
+  plusEntres: ProduitClasseBilan[];
 };
+
+const quantiteClassement = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
+
+const ListeClassement: React.FC<{
+  titre: string;
+  detail: string;
+  vide: string;
+  produits: ProduitClasseBilan[];
+}> = ({ titre, detail, vide, produits }) => (
+  <div className="lecture-bilan-classement-liste">
+    <h5>{titre}</h5>
+    <p className="lecture-bilan-sous-titre">{detail}</p>
+    {produits.length ? (
+      <ol className="lecture-bilan-classement-produits" role="list">
+        {produits.map((p, index) => (
+          <li key={p.cle}>
+            <span className="lecture-bilan-classement-rang" aria-hidden="true">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <span>{p.nom}</span>
+            <b>
+              {quantiteClassement.format(p.quantite)} {p.unite || "u."}
+            </b>
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <p className="lecture-bilan-classement-vide">{vide}</p>
+    )}
+  </div>
+);
 
 /**
  * Douze barres, une par mois : la hauteur dit le chiffre d'affaires, la
@@ -755,13 +809,22 @@ const MoisParMois: React.FC<{ mois: StatMois[]; moisCourant: number; annee: numb
         ))}
       </div>
 
-      <div className="app-mois-detail" role="tabpanel">
+      <div className="app-mois-detail lecture-bilan-mois-illustre" role="tabpanel">
         <div className="app-mois-detail-tete">
           <b>
             {m.month} {annee}
           </b>
           {vide && <span>Aucune activité</span>}
         </div>
+        <img
+          className="lecture-bilan-mois-photo"
+          src={illustrationMois}
+          alt=""
+          width={660}
+          height={396}
+          loading="lazy"
+          decoding="async"
+        />
         <div className="app-mois-tuiles">
           <span className="app-mois-tuile">
             <small>Ventes</small>
@@ -790,6 +853,25 @@ const MoisParMois: React.FC<{ mois: StatMois[]; moisCourant: number; annee: numb
       <p className="app-mois-legende" aria-hidden="true">
         <span className="ca" /> Chiffre d&apos;affaires <span className="marge" /> dont marge
       </p>
+      <section className="lecture-bilan-classements" aria-labelledby="bilan-classements-mois">
+        <h4 id="bilan-classements-mois">
+          Produits en tête · {m.month} {annee}
+        </h4>
+        <div className="lecture-bilan-classements-grille">
+          <ListeClassement
+            titre="Produits les plus vendus"
+            detail="Quantités enregistrées avant retours et avoirs."
+            vide="Aucune vente de produit enregistrée ce mois-ci."
+            produits={m.plusVendus}
+          />
+          <ListeClassement
+            titre="Produits les plus entrés"
+            detail="Quantités des achats enregistrés, hors transferts et ajustements."
+            vide="Aucune entrée par achat enregistrée ce mois-ci."
+            produits={m.plusEntres}
+          />
+        </div>
+      </section>
     </div>
   );
 };

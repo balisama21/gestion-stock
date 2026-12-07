@@ -131,3 +131,53 @@ describe("toute la page suit la période choisie", () => {
     expect(hero.textContent?.toLowerCase()).toContain(`${nom} ${mois.getFullYear()} :`);
   });
 });
+
+it("change les deux classements quand un autre mois est sélectionné", () => {
+  const [a, b] = [new Date(), new Date()];
+  b.setDate(1);
+  b.setMonth(b.getMonth() - 1);
+  if (a.getFullYear() !== b.getFullYear()) (b.setMonth(1), b.setFullYear(a.getFullYear()));
+  const courant = dateDuJour(a);
+  const autre = dateDuJour(b);
+  render(
+    <RapportsView
+      sales={[
+        { ...vente(1000), date: courant, productId: "c", designation: "Cahier", quantite: 12 },
+        { ...vente(900), date: autre, productId: "s", designation: "Stylo", quantite: 40 },
+      ]}
+      purchases={
+        [
+          {
+            id: "pc",
+            date: courant,
+            productId: "e",
+            designation: "Enveloppe",
+            quantite: 100,
+            totalAchat: 1000,
+          },
+          {
+            id: "pa",
+            date: autre,
+            productId: "f",
+            designation: "Feuille",
+            quantite: 64,
+            totalAchat: 640,
+          },
+        ] as never
+      }
+      expenses={[]}
+      products={[]}
+      postes={[]}
+      locale="FR"
+    />,
+  );
+  const classement = () => screen.getByRole("region", { name: /Produits en tête/ });
+  expect(within(classement()).getByText("Cahier")).toBeTruthy();
+  expect(within(classement()).getByText("Enveloppe")).toBeTruthy();
+  const tabs = screen.getByRole("tablist", { name: /Mois de/ });
+  fireEvent.click(within(tabs).getAllByRole("tab")[b.getMonth()]);
+  expect(within(classement()).getByText("Stylo")).toBeTruthy();
+  expect(within(classement()).getByText("Feuille")).toBeTruthy();
+  expect(within(classement()).queryByText("Cahier")).toBeNull();
+  cleanup();
+});
