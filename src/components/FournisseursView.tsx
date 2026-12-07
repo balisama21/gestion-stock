@@ -8,25 +8,35 @@ import {
   CalendarClock,
   Check,
   Clock,
+  Hammer,
+  Laptop,
   Mail,
   MapPin,
+  NotebookPen,
   Package,
+  PackageOpen,
   Pencil,
   Phone,
+  Pill,
   Plus,
   Search,
+  Shirt,
+  ShoppingBasket,
   ShoppingCart,
   Trash2,
   Truck,
   Upload,
   Wallet,
+  Warehouse,
   X,
-  CircleCheck,
-  CircleSlash,
 } from "lucide-react";
 import { formatCurrency } from "../utils/formulas";
 import { PageHeader } from "./shared/PageHeader";
-import { FilterBar, PastilleFiltre } from "./shared/FilterBar";
+import {
+  RepertoireFiltres,
+  RepertoireListe,
+  RepertoireReperes,
+} from "./shared/RepertoireProfessionnels";
 import { LignePersonne, PortraitIcone } from "./shared/LignePersonne";
 import { SelecteurListe } from "./shared/SelecteurListe";
 import { ChampsPersoLecture, ChampsPersoSaisie } from "./shared/ChampsPersonnalises";
@@ -46,6 +56,38 @@ import { Fiche, FicheBilan, FicheSection, FicheVide } from "./shared/Fiche";
 
 type Supplier = Database["public"]["Tables"]["suppliers"]["Row"];
 type SupplierInsert = Database["public"]["Tables"]["suppliers"]["Insert"];
+
+const portraitsFournisseur = [
+  {
+    type: "papeterie",
+    mots: /papeterie|scolaire|fournitures? de bureau|imprimerie/,
+    Icône: NotebookPen,
+  },
+  { type: "emballages", mots: /emballage|conditionnement|carton|packaging/, Icône: PackageOpen },
+  { type: "alimentation", mots: /epicerie|aliment|boisson|agro|primeur/, Icône: ShoppingBasket },
+  { type: "materiel", mots: /materiel|outill|quincaill|bricolage|equipement/, Icône: Hammer },
+  { type: "sante", mots: /pharma|medicament|officine/, Icône: Pill },
+  { type: "textile", mots: /textile|vetement|habillement|merc(e|erie)/, Icône: Shirt },
+  { type: "tech", mots: /informatique|electronique|telecom/, Icône: Laptop },
+] as const;
+
+function PortraitFournisseur({ type }: { type: string | null }) {
+  const nom = (type ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  const choix = portraitsFournisseur.find((portrait) => portrait.mots.test(nom));
+  const Icone = choix?.Icône ?? Warehouse;
+  return (
+    <PortraitIcone taille={40}>
+      <Icone
+        className="h-5 w-5"
+        data-fournisseur-icone={choix?.type ?? "general"}
+        strokeWidth={1.8}
+      />
+    </PortraitIcone>
+  );
+}
 
 interface FournisseursViewProps {
   /** Bouton d'import (fichier CSV, Excel, Word ; PDF et images avec l'IA). */
@@ -365,6 +407,8 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
     [suppliers],
   );
 
+  const nbAvecSolde = suppliers.filter((f) => (comptes[f.id]?.du ?? 0) > 0).length;
+
   const listeFiltree = useMemo(() => {
     const q = search.trim().toLowerCase();
     return suppliers.filter((f) => {
@@ -535,11 +579,11 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="repro-page space-y-6" data-repertoire="fournisseurs">
       <PageHeader
         icon={<Truck className="w-5 h-5 t-success" />}
         module="fournisseurs"
-        title={`Fournisseurs (${suppliers.length})`}
+        title="Fournisseurs"
         subtitle="Qui vous livre, à quelles conditions, et ce que vous leur avez acheté."
         actions={
           peutCreer ? (
@@ -578,6 +622,19 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
             </>
           ) : undefined
         }
+      />
+
+      <RepertoireReperes
+        variant="fournisseurs"
+        items={[
+          {
+            label: "Fournisseurs enregistrés",
+            value: suppliers.length,
+            detail: "Toutes les fiches du répertoire",
+          },
+          { label: "Fournisseurs actifs", value: nbActifs, detail: "Fiches au statut actif" },
+          { label: "Fournisseurs à régler", value: nbAvecSolde, detail: "Au moins un reste dû" },
+        ]}
       />
 
       {succes && (
@@ -772,94 +829,73 @@ export const FournisseursView: React.FC<FournisseursViewProps> = ({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* ── La liste ── */}
         <div className={`space-y-4 ${selection ? "lg:col-span-1" : "lg:col-span-3"}`}>
-          {/* La recherche partagée, détachée de la liste, et les filtres
-              en onglets à icône — la même barre que le catalogue. */}
-          <FilterBar
-            searchValue={search}
-            onSearchChange={setSearch}
-            searchPlaceholder="Nom, entreprise, catégorie, ville…"
-            rapides={(
-              [
-                { cle: "tous", libelle: "Tous", compte: suppliers.length, icone: <Truck /> },
-                { cle: "actifs", libelle: "Actifs", compte: nbActifs, icone: <CircleCheck /> },
-                {
-                  cle: "inactifs",
-                  libelle: "Inactifs",
-                  compte: suppliers.length - nbActifs,
-                  icone: <CircleSlash />,
-                },
-              ] as const
-            ).map((o) => (
-              <PastilleFiltre
-                key={o.cle}
-                actif={filtre === o.cle}
-                compte={o.compte}
-                icone={o.icone}
-                onClick={() => setFiltre(o.cle)}
-              >
-                {o.libelle}
-              </PastilleFiltre>
-            ))}
+          <RepertoireFiltres
+            search={search}
+            onSearch={setSearch}
+            filtre={filtre}
+            onFiltre={setFiltre}
+            total={suppliers.length}
+            actifs={nbActifs}
+            placeholder="Nom, entreprise, type, ville…"
           />
-
-          {listeFiltree.length === 0 ? (
-            <div className="app-card p-10 text-center text-muted-foreground">
-              <Truck className="mx-auto mb-3 h-10 w-10 opacity-30" />
-              <p className="text-sm">
-                {suppliers.length === 0
-                  ? "Aucun fournisseur enregistré pour l'instant."
-                  : "Aucun fournisseur ne correspond à cette recherche."}
-              </p>
-              {suppliers.length === 0 && peutCreer && (
-                <button onClick={ouvrirCreation} className="app-btn-secondary mt-4">
-                  <Plus className="h-4 w-4" />
-                  Ajouter le premier fournisseur
-                </button>
-              )}
-            </div>
-          ) : (
-            /* Les fournisseurs, en personnes : leur portrait est un camion,
-               leur chiffre ce qu'on leur a acheté, leur dette ce qu'on leur
-               doit encore. */
-            <div className="app-personnes" role="list" aria-label="Fournisseurs">
-              {listeFiltree.map((fournisseur) => {
-                const compte = comptes[fournisseur.id] ?? compteVide;
-                const choisi = selection?.id === fournisseur.id;
-                const inactif = (fournisseur.statut ?? "actif") === "inactif";
-                return (
-                  <LignePersonne
-                    key={fournisseur.id}
-                    nom={fournisseur.nom}
-                    portrait={
-                      <PortraitIcone>
-                        <Truck className="h-[22px] w-[22px]" />
-                      </PortraitIcone>
-                    }
-                    contact={[nomDuType(fournisseur), fournisseur.telephone, fournisseur.ville]}
-                    puces={[
-                      inactif ? "Inactif" : null,
-                      compte.achats > 0
-                        ? `${compte.achats} achat${compte.achats > 1 ? "s" : ""}`
-                        : null,
-                      compte.produits > 0
-                        ? `${compte.produits} produit${compte.produits > 1 ? "s" : ""}`
-                        : null,
-                    ]}
-                    total={formatCurrency(compte.total)}
-                    legende="acheté chez lui"
-                    dette={compte.du > 0 ? formatCurrency(compte.du) : null}
-                    inactif={inactif}
-                    telephone={fournisseur.telephone}
-                    choisie={choisi}
-                    onChoisir={() => {
-                      setSelection(choisi ? null : fournisseur);
-                      setSuppressionDemandee(false);
-                    }}
-                  />
-                );
-              })}
-            </div>
-          )}
+          <RepertoireListe titre="Répertoire des fournisseurs" count={listeFiltree.length}>
+            {listeFiltree.length === 0 ? (
+              <div className="repro-vide">
+                <Truck className="mx-auto mb-3 h-10 w-10 opacity-30" />
+                <p className="text-sm">
+                  {suppliers.length === 0
+                    ? "Aucun fournisseur enregistré pour l'instant."
+                    : "Aucun fournisseur ne correspond à cette recherche."}
+                </p>
+                {suppliers.length === 0 && peutCreer && (
+                  <button onClick={ouvrirCreation} className="app-btn-secondary mt-4">
+                    <Plus className="h-4 w-4" />
+                    Ajouter le premier fournisseur
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div
+                className="repro-liste-corps app-personnes"
+                role="list"
+                aria-label="Fournisseurs"
+              >
+                {listeFiltree.map((fournisseur) => {
+                  const compte = comptes[fournisseur.id] ?? compteVide;
+                  const choisi = selection?.id === fournisseur.id;
+                  const inactif = (fournisseur.statut ?? "actif") === "inactif";
+                  const type = nomDuType(fournisseur);
+                  return (
+                    <LignePersonne
+                      key={fournisseur.id}
+                      nom={fournisseur.nom}
+                      portrait={<PortraitFournisseur type={type} />}
+                      contact={[type, fournisseur.telephone, fournisseur.ville]}
+                      puces={[
+                        inactif ? "Inactif" : "Actif",
+                        compte.achats > 0
+                          ? `${compte.achats} achat${compte.achats > 1 ? "s" : ""}`
+                          : null,
+                        compte.produits > 0
+                          ? `${compte.produits} produit${compte.produits > 1 ? "s" : ""}`
+                          : null,
+                      ]}
+                      total={formatCurrency(compte.total)}
+                      legende="Total des achats"
+                      dette={compte.du > 0 ? formatCurrency(compte.du) : null}
+                      inactif={inactif}
+                      telephone={fournisseur.telephone}
+                      choisie={choisi}
+                      onChoisir={() => {
+                        setSelection(choisi ? null : fournisseur);
+                        setSuppressionDemandee(false);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </RepertoireListe>
         </div>
 
         {/* ── La fiche ── */}

@@ -1,0 +1,359 @@
+.repro-page {
+  container-type: inline-size;
+}
+.repro-page .app-page-title,
+.repro-liste-titre h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.repro-page .app-page-title {
+  font-size: clamp(1.65rem, 1.18rem + 1.2cqi, 2.35rem);
+  white-space: normal;
+}
+.repro-reperes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.62rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.repro-repere {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4.25rem, 33%);
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 6.15rem;
+  border-radius: 1rem;
+  padding: 0.65rem 0.85rem;
+  background: #e9f2ec;
+  color: #233630;
+  border: 1px solid rgb(29 52 47 / 0.12);
+}
+.repro-repere[data-index="1"] {
+  background: #e9f1f5;
+  color: #253642;
+}
+.repro-repere[data-index="2"] {
+  background: #f5efe3;
+  color: #423823;
+}
+.repro-repere-titre {
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.24;
+}
+.repro-repere-valeur {
+  font:
+    700 clamp(1.45rem, 1.05rem + 1.25cqi, 2.08rem)/1.12 Georgia,
+    "Times New Roman",
+    serif;
+  font-variant-numeric: tabular-nums;
+  margin-block: 0.1rem;
+  overflow-wrap: anywhere;
+}
+.repro-repere-detail {
+  font-size: 0.73rem;
+  line-height: 1.36;
+}
+.repro-repere img {
+  width: 100%;
+  height: auto;
+  max-height: 5.25rem;
+  object-fit: contain;
+}
+.repro-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.62rem 0.8rem;
+}
+.repro-champ {
+  display: grid;
+  gap: 0.28rem;
+  flex: 1 1 13rem;
+  min-width: 0;
+  max-width: 26rem;
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.repro-champ.repro-statut {
+  flex: 0 1 9.75rem;
+}
+.repro-saisie {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.repro-saisie > svg {
+  position: absolute;
+  top: 50%;
+  left: 0.68rem;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.repro-statut .repro-saisie > svg {
+  left: auto;
+  right: 0.68rem;
+}
+.repro-champ input,
+.repro-champ select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.68rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.91rem;
+  padding: 0.38rem 0.65rem;
+}
+.repro-saisie input {
+  padding-inline-start: 2.05rem;
+}
+.repro-saisie select {
+  appearance: none;
+  padding-inline-end: 1.9rem;
+}
+.repro-reset {
+  min-height: 2.68rem;
+  padding: 0.23rem 0.2rem;
+  color: var(--primary);
+  font-weight: 650;
+  font-size: 0.83rem;
+  text-decoration: underline;
+  text-underline-offset: 0.19em;
+}
+.repro-liste {
+  container-type: inline-size;
+  min-width: 0;
+}
+.repro-liste-titre {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.32rem 0.8rem;
+  padding: 0.5rem 0 0.68rem;
+  border-bottom: 1px solid var(--border);
+}
+.repro-liste-titre h3 {
+  font-size: 1.34rem;
+}
+.repro-liste-titre p {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.repro-vide {
+  padding: 1.8rem 0.6rem;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+.repro-liste-corps {
+  display: grid;
+  gap: 0;
+}
+.repro-liste-corps .app-personne,
+.repro-ligne {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 0.4rem;
+  padding: 0.25rem 0.28rem;
+}
+.repro-liste-corps .app-personne + .app-personne,
+.repro-ligne + .repro-ligne {
+  border-top: 1px solid var(--border);
+}
+.repro-liste-corps .app-personne::after {
+  content: none !important;
+}
+.repro-ligne:has([aria-pressed="true"]) {
+  background: var(--accent);
+}
+.repro-liste-corps .app-personne-corps,
+.repro-ligne-principale {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(5.9rem, auto);
+  align-items: center;
+  gap: 0.7rem;
+  text-align: left;
+  min-height: 3.7rem;
+  padding: 0.34rem 0.35rem;
+  border-radius: 0.48rem;
+}
+.repro-ligne-principale:hover {
+  background: var(--accent);
+}
+.repro-ligne-principale:focus-visible,
+.repro-action:focus-visible,
+.repro-reset:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.repro-liste-corps .app-personne-portrait,
+.repro-icone {
+  display: inline-grid;
+  place-items: center;
+  align-self: start;
+  margin-block-start: 0.15rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.7rem;
+  border: 0;
+  background: #e9f1ed;
+  color: #276348;
+}
+.repro-page[data-repertoire="prestataires"] .repro-icone {
+  background: #eaf0f7;
+  color: #375e80;
+}
+.repro-liste-corps .app-personne-portrait.inactive {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.repro-liste-corps .app-personne-portrait.doit {
+  background: #f5eee2;
+  color: #805820;
+}
+.repro-icone svg,
+.repro-action svg {
+  width: 1.06rem;
+  height: 1.06rem;
+}
+.repro-liste-corps .app-personne-nom,
+.repro-nom {
+  font-weight: 750;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.repro-identite {
+  display: grid;
+  min-width: 0;
+  gap: 0.11rem;
+}
+.repro-liste-corps .app-personne-meta,
+.repro-meta {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+}
+.repro-liste-corps .app-personne-puces {
+  gap: 0.18rem 0.3rem;
+}
+.repro-liste-corps .app-personne-puce,
+.repro-etat {
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+.repro-liste-corps .app-personne-total,
+.repro-chiffre strong {
+  font-size: 0.91rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+.repro-chiffre {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+  gap: 0.1rem;
+}
+.repro-chiffre small {
+  font-size: 0.71rem;
+  color: var(--muted-foreground);
+}
+.repro-liste-corps .app-personne-dette {
+  display: inline;
+  padding-inline: 0.26rem;
+}
+.repro-liste-corps .app-personne-dette svg {
+  display: inline-block;
+  vertical-align: text-bottom;
+}
+.repro-liste-corps .app-personne-appel,
+.repro-action {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2.6rem;
+  height: 2.6rem;
+  place-items: center;
+  border-radius: 0.55rem;
+}
+.repro-action {
+  color: var(--primary);
+  background: var(--muted);
+}
+.repro-action:hover {
+  background: var(--accent);
+}
+@container (min-width: 660px) {
+  .repro-reperes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width: 400px) {
+  .repro-champ,
+  .repro-champ.repro-statut {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+  .repro-reset {
+    min-height: 2.15rem;
+  }
+  .repro-liste-corps .app-personne-corps,
+  .repro-ligne-principale {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.16rem 0.55rem;
+  }
+  .repro-liste-corps .app-personne-portrait,
+  .repro-icone {
+    grid-row: 1 / 3;
+  }
+  .repro-liste-corps .app-personne-chiffres,
+  .repro-chiffre {
+    grid-column: 2;
+    display: flex;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0.16rem 0.4rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Sur les lignes Fournisseurs, le pictogramme distingue le métier ; le statut reste écrit. */
+.repro-page[data-repertoire="fournisseurs"] .app-portrait-icone:has([data-fournisseur-icone]) {
+  background: transparent;
+}
+.repro-page[data-repertoire="fournisseurs"]
+  .app-personne-portrait:not(.inactive)
+  [data-fournisseur-icone="papeterie"] {
+  color: #315c85;
+}
+.repro-page[data-repertoire="fournisseurs"]
+  .app-personne-portrait:not(.inactive)
+  [data-fournisseur-icone="emballages"] {
+  color: #875321;
+}
+.repro-page[data-repertoire="fournisseurs"]
+  .app-personne-portrait:not(.inactive)
+  [data-fournisseur-icone="alimentation"] {
+  color: #276348;
+}
+.repro-page[data-repertoire="fournisseurs"]
+  .app-personne-portrait:not(.inactive)
+  [data-fournisseur-icone="materiel"] {
+  color: #4e4d83;
+}

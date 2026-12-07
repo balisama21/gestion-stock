@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import {
+  BriefcaseBusiness,
   Building2,
   Save,
   Mail,
@@ -7,17 +8,20 @@ import {
   Pencil,
   Phone,
   Plus,
-  Search,
+  Printer,
   Trash2,
+  Truck,
   Wallet,
   Wrench,
   X,
-  CircleCheck,
-  CircleSlash,
 } from "lucide-react";
 import { formatCurrency } from "../utils/formulas";
 import { PageHeader } from "./shared/PageHeader";
-import { FilterBar, PastilleFiltre } from "./shared/FilterBar";
+import {
+  RepertoireFiltres,
+  RepertoireListe,
+  RepertoireReperes,
+} from "./shared/RepertoireProfessionnels";
 import { LignePersonne, PortraitIcone } from "./shared/LignePersonne";
 import { ChampsPersoLecture, ChampsPersoSaisie } from "./shared/ChampsPersonnalises";
 import {
@@ -83,6 +87,15 @@ const TYPES_SUGGERES = [
   "Consultant",
   "Technicien",
 ];
+
+/** Une deuxième façon de repérer le métier, sans utiliser la couleur seule. */
+const iconeDuMetier = (type: string | null) => {
+  const nom = type ?? "";
+  if (/transport|livr|coursier/i.test(nom)) return Truck;
+  if (/imprim|graphis/i.test(nom)) return Printer;
+  if (/répar|repar|techni|maintenan/i.test(nom)) return Wrench;
+  return BriefcaseBusiness;
+};
 
 const FORMULAIRE_VIDE = {
   nom: "",
@@ -193,10 +206,15 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
     return table;
   }, [providerServices]);
 
-  /** Combien d'actifs : les onglets disent leur compte avant le clic. */
+  /** Repères de tout le répertoire, indépendants de la recherche. */
   const nbActifs = useMemo(
     () => providers.filter((x) => (x.statut ?? "actif") === "actif").length,
     [providers],
+  );
+
+  const nbPrestations = useMemo(
+    () => providers.reduce((total, p) => total + (servicesParPrestataire[p.id]?.length ?? 0), 0),
+    [providers, servicesParPrestataire],
   );
 
   const listeFiltree = useMemo(() => {
@@ -361,12 +379,12 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="repro-page space-y-6" data-repertoire="prestataires">
       <PageHeader
         icon={<Wrench className="w-5 h-5 t-success" />}
         module="prestataires"
         title={`Prestataires (${providers.length})`}
-        subtitle="Transport, livraison, impression, réparation — ceux qui rendent un service, pas ceux qui livrent du stock."
+        subtitle="Retrouve tes contacts, leurs prestations et leurs tarifs en un coup d’œil."
         actions={
           peutCreer ? (
             <button onClick={ouvrirCreation} className="app-btn-primary w-full sm:w-auto">
@@ -375,6 +393,19 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
             </button>
           ) : undefined
         }
+      />
+
+      <RepertoireReperes
+        variant="prestataires"
+        items={[
+          { label: "Prestataires", value: providers.length, detail: "Contacts du répertoire" },
+          { label: "Contacts actifs", value: nbActifs, detail: "Statut actif sur la fiche" },
+          {
+            label: "Prestations",
+            value: nbPrestations,
+            detail: "Services enregistrés sur les fiches",
+          },
+        ]}
       />
 
       {succes && (
@@ -578,90 +609,79 @@ export const PrestatairesView: React.FC<PrestatairesViewProps> = ({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* ── La liste ── */}
         <div className={`space-y-4 ${selection ? "lg:col-span-1" : "lg:col-span-3"}`}>
-          {/* La recherche partagée, détachée de la liste, et les filtres
-              en onglets à icône — la même barre que le catalogue. */}
-          <FilterBar
-            searchValue={search}
-            onSearchChange={setSearch}
-            searchPlaceholder="Nom, entreprise, type de service, ville…"
-            rapides={(
-              [
-                { cle: "tous", libelle: "Tous", compte: providers.length, icone: <Wrench /> },
-                { cle: "actifs", libelle: "Actifs", compte: nbActifs, icone: <CircleCheck /> },
-                {
-                  cle: "inactifs",
-                  libelle: "Inactifs",
-                  compte: providers.length - nbActifs,
-                  icone: <CircleSlash />,
-                },
-              ] as const
-            ).map((o) => (
-              <PastilleFiltre
-                key={o.cle}
-                actif={filtre === o.cle}
-                compte={o.compte}
-                icone={o.icone}
-                onClick={() => setFiltre(o.cle)}
-              >
-                {o.libelle}
-              </PastilleFiltre>
-            ))}
+          <RepertoireFiltres
+            search={search}
+            onSearch={setSearch}
+            placeholder="Nom, métier, ville…"
+            filtre={filtre}
+            onFiltre={setFiltre}
+            total={providers.length}
+            actifs={nbActifs}
           />
 
-          {listeFiltree.length === 0 ? (
-            <div className="app-card p-10 text-center text-muted-foreground">
-              <Wrench className="mx-auto mb-3 h-10 w-10 opacity-30" />
-              <p className="text-sm">
-                {providers.length === 0
-                  ? "Aucun prestataire enregistré pour l'instant."
-                  : "Aucun prestataire ne correspond à cette recherche."}
-              </p>
-              {providers.length === 0 && peutCreer && (
-                <button onClick={ouvrirCreation} className="app-btn-secondary mt-4">
-                  <Plus className="h-4 w-4" />
-                  Ajouter le premier prestataire
-                </button>
-              )}
-            </div>
-          ) : (
-            /* Les prestataires, en personnes : leur portrait est un outil,
-               leur chiffre le tarif de base de leur service. */
-            <div className="app-personnes" role="list" aria-label="Prestataires">
-              {listeFiltree.map((p) => {
-                const choisi = selection?.id === p.id;
-                const nbServices = (servicesParPrestataire[p.id] ?? []).length;
-                const inactif = (p.statut ?? "actif") === "inactif";
-                return (
-                  <LignePersonne
-                    key={p.id}
-                    nom={p.nom}
-                    portrait={
-                      <PortraitIcone>
-                        <Wrench className="h-[22px] w-[22px]" />
-                      </PortraitIcone>
-                    }
-                    contact={[p.type_service, p.telephone, p.ville]}
-                    puces={[
-                      inactif ? "Inactif" : null,
-                      nbServices > 0
-                        ? `${nbServices} prestation${nbServices > 1 ? "s" : ""}`
-                        : null,
-                    ]}
-                    total={p.tarif_base !== null ? formatCurrency(p.tarif_base) : null}
-                    legende={p.tarif_unite ? `par ${p.tarif_unite}` : "tarif de base"}
-                    inactif={inactif}
-                    telephone={p.telephone}
-                    choisie={choisi}
-                    onChoisir={() => {
-                      setSelection(choisi ? null : p);
-                      setSuppressionDemandee(false);
-                      setPrestation({ libelle: "", tarif: "", unite: "" });
-                    }}
-                  />
-                );
-              })}
-            </div>
-          )}
+          <RepertoireListe titre="Répertoire des prestataires" count={listeFiltree.length}>
+            {listeFiltree.length === 0 ? (
+              <div className="repro-vide px-4 py-7 text-center text-muted-foreground">
+                <p className="text-sm">
+                  {providers.length === 0
+                    ? "Aucun prestataire enregistré pour l'instant."
+                    : "Aucun prestataire ne correspond à cette recherche."}
+                </p>
+                {providers.length === 0 && peutCreer && (
+                  <button type="button" onClick={ouvrirCreation} className="app-btn-secondary mt-4">
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    Ajouter le premier prestataire
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div
+                className="repro-liste-corps app-personnes"
+                role="list"
+                aria-label="Prestataires"
+              >
+                {listeFiltree.map((p) => {
+                  const choisi = selection?.id === p.id;
+                  const nbServices = (servicesParPrestataire[p.id] ?? []).length;
+                  const inactif = (p.statut ?? "actif") === "inactif";
+                  const IconeMetier = iconeDuMetier(p.type_service);
+                  return (
+                    <LignePersonne
+                      key={p.id}
+                      nom={p.nom}
+                      portrait={
+                        <PortraitIcone taille={38}>
+                          <IconeMetier className="h-[17px] w-[17px]" />
+                        </PortraitIcone>
+                      }
+                      contact={[
+                        p.type_service,
+                        p.entreprise !== p.nom ? p.entreprise : null,
+                        p.ville,
+                        p.telephone ?? p.email,
+                      ]}
+                      puces={[
+                        inactif ? "Inactif" : "Actif",
+                        nbServices > 0
+                          ? `${nbServices} prestation${nbServices > 1 ? "s" : ""}`
+                          : null,
+                      ]}
+                      total={p.tarif_base !== null ? formatCurrency(p.tarif_base) : null}
+                      legende={p.tarif_unite ? `par ${p.tarif_unite}` : "tarif de base"}
+                      inactif={inactif}
+                      telephone={p.telephone}
+                      choisie={choisi}
+                      onChoisir={() => {
+                        setSelection(choisi ? null : p);
+                        setSuppressionDemandee(false);
+                        setPrestation({ libelle: "", tarif: "", unite: "" });
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </RepertoireListe>
         </div>
 
         {/* ── La fiche ── */}
