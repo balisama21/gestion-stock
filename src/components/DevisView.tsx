@@ -1,10 +1,19 @@
 import React, { useMemo, useState } from "react";
-import { Edit3, FileText, Plus, Printer, Save, ShoppingCart, Trash2 } from "lucide-react";
+import {
+  Edit3,
+  FileCheck2,
+  FileText,
+  Plus,
+  Printer,
+  Save,
+  ShoppingCart,
+  Trash2,
+} from "lucide-react";
 import type { Product, StoreSettings } from "../types";
 import type { Database } from "../lib/database.types";
 import { formatCurrency, formatDateLocale, getProductLabel } from "../utils/formulas";
-import { PageHeader, HeaderMetric } from "./shared/PageHeader";
-import { FilterBar, FilterField } from "./shared/FilterBar";
+import { PageHeader } from "./shared/PageHeader";
+import { ParcoursFiltres, ParcoursReperes, ParcoursSelect } from "./shared/ParcoursLecture";
 import { DataList, type DataListItem } from "./shared/DataList";
 import { DateJour, Deux } from "./shared/Cellules";
 import { StatCol } from "./shared/StatBar";
@@ -27,7 +36,6 @@ import { dateDuJour, dateDansNJours } from "../lib/dates";
 import { useOuvertureFiche, useRechercheInitiale } from "../lib/cibleRecherche";
 import { AideLigneLibre, LIBELLE_LIGNE_LIBRE } from "./shared/LigneLibre";
 import { SelecteurProduit, versProduitAChoisir } from "./shared/SelecteurProduit";
-import { AvatarPersonne } from "./shared/AvatarPersonne";
 import { useConfirmation } from "../hooks/useConfirmation";
 
 type Client = Database["public"]["Tables"]["clients"]["Row"];
@@ -384,9 +392,17 @@ export const DevisView: React.FC<DevisViewProps> = ({
   const item = (devis: Devis): DataListItem => {
     const sesLignes = lignesDe[devis.id] ?? [];
     const fige = devis.statut === "accepte";
+    const proforma = typeDe(devis) === "proforma";
     return {
       id: devis.id,
-      leading: <AvatarPersonne nom={devis.client_nom} taille={36} />,
+      leading: (
+        <span
+          className={`grid size-9 shrink-0 place-items-center rounded-xl ${proforma ? "bg-success-soft t-success" : "bg-muted text-muted-foreground"}`}
+          aria-hidden="true"
+        >
+          {proforma ? <FileCheck2 className="size-4" /> : <FileText className="size-4" />}
+        </span>
+      ),
       primary: <span className="block truncate">{devis.client_nom || "Sans nom"}</span>,
       meta: [
         typeDe(devis) === "proforma" ? "Proforma" : null,
@@ -519,19 +535,12 @@ export const DevisView: React.FC<DevisViewProps> = ({
   });
 
   return (
-    <div className="space-y-4">
+    <div className="parcours-page space-y-4">
       <PageHeader
         icon={<FileText className="h-5 w-5 t-success" />}
         title="Devis"
         module="devis"
         subtitle="Ce que vous avez proposé, et ce qui attend encore une réponse."
-        metric={
-          <HeaderMetric
-            label="En attente de réponse"
-            value={formatCurrency(montantEnAttente)}
-            hint={`${enAttente.length} devis en cours`}
-          />
-        }
         actions={
           peutCreer ? (
             <>
@@ -574,49 +583,68 @@ export const DevisView: React.FC<DevisViewProps> = ({
         </p>
       )}
 
-      <FilterBar
-        searchValue={recherche}
-        onSearchChange={setRecherche}
-        searchPlaceholder="Rechercher un devis, un client, un article"
-        activeFilterCount={(filtreStatut === "Tous" ? 0 : 1) + (filtreType === "Tous" ? 0 : 1)}
-        onReset={() => {
-          setFiltreStatut("Tous");
-          setFiltreType("Tous");
-          setRecherche("");
-        }}
+      <ParcoursReperes
+        page="devis"
+        items={[
+          { label: "Pièces enregistrées", value: quotes.length, detail: "Devis et proformas" },
+          {
+            label: "Pièces en cours",
+            value: enAttente.length,
+            detail: "Brouillons et envois non expirés",
+          },
+          {
+            label: "Montant en cours",
+            value: formatCurrency(montantEnAttente),
+            detail: "Sur les pièces en cours",
+          },
+        ]}
+      />
+      <ParcoursFiltres
+        search={recherche}
+        onSearch={setRecherche}
+        placeholder="Devis, client ou article…"
+        onReset={
+          recherche || filtreStatut !== "Tous" || filtreType !== "Tous"
+            ? () => {
+                setFiltreStatut("Tous");
+                setFiltreType("Tous");
+                setRecherche("");
+              }
+            : undefined
+        }
       >
-        <FilterField label="Pièce">
-          <select
-            value={filtreType}
-            onChange={(e) => setFiltreType(e.target.value as "Tous" | TypePiece)}
-            className="app-field"
-          >
-            <option value="Tous">Toutes</option>
-            <option value="devis">Devis</option>
-            <option value="proforma">Factures proforma</option>
-          </select>
-        </FilterField>
-        <FilterField label="Statut">
-          <select
-            value={filtreStatut}
-            onChange={(e) => setFiltreStatut(e.target.value)}
-            className="app-field"
-          >
-            <option value="Tous">Tous</option>
-            {STATUTS_DEVIS.map((s) => (
-              <option key={s.valeur} value={s.valeur}>
-                {s.libelle}
-              </option>
-            ))}
-            <option value="expire">Expiré</option>
-          </select>
-        </FilterField>
-      </FilterBar>
+        <ParcoursSelect
+          label="Pièce"
+          value={filtreType}
+          onChange={(valeur) => setFiltreType(valeur as "Tous" | TypePiece)}
+        >
+          <option value="Tous">Toutes</option>
+          <option value="devis">Devis</option>
+          <option value="proforma">Factures proforma</option>
+        </ParcoursSelect>
+        <ParcoursSelect label="Statut" value={filtreStatut} onChange={setFiltreStatut}>
+          <option value="Tous">Tous</option>
+          {STATUTS_DEVIS.map((s) => (
+            <option key={s.valeur} value={s.valeur}>
+              {s.libelle}
+            </option>
+          ))}
+          <option value="expire">Expiré</option>
+        </ParcoursSelect>
+      </ParcoursFiltres>
 
-      <div className="app-card overflow-hidden">
+      <section className="parcours-liste" aria-labelledby="devis-pieces">
+        <header className="parcours-liste-entete flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-3 py-2.5">
+          <h2 id="devis-pieces" className="text-sm font-semibold text-foreground">
+            Devis et proformas
+          </h2>
+          <p aria-live="polite" className="text-xs text-muted-foreground">
+            {filtres.length} {filtres.length === 1 ? "résultat" : "résultats"}
+          </p>
+        </header>
         <DataList
           emptyLabel="Aucun devis ne correspond à ces filtres."
-          allure="operation"
+          allure="compact"
           ouvrir={ficheAOuvrir}
           titrePrincipal="Client"
           colonnes={[
@@ -628,7 +656,7 @@ export const DevisView: React.FC<DevisViewProps> = ({
           ]}
           items={filtres.map(item)}
         />
-      </div>
+      </section>
 
       <Modal
         open={formulaireOuvert}

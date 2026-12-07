@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { resteDuCommande } from "../lib/commandes";
-import { Banknote, Check, CreditCard, History, Search } from "lucide-react";
+import { Banknote, Check, CreditCard, History, ReceiptText, ShoppingBag } from "lucide-react";
 import { formatCurrency, getSaleLabel } from "../utils/formulas";
 import { PageHeader } from "./shared/PageHeader";
 import { Modal } from "./shared/Modal";
+import { ParcoursFiltres, ParcoursReperes, ParcoursSelect } from "./shared/ParcoursLecture";
 import { Sale, Payment, Product } from "../types";
 import type { Database } from "../lib/database.types";
 import { useRechercheInitiale } from "../lib/cibleRecherche";
@@ -51,11 +52,15 @@ export const PaiementsARecevoirView: React.FC<PaiementsARecevoirViewProps> = ({
   onAddPaymentToOrder,
 }) => {
   const [search, setSearch] = useState("");
+  const [typeFiltre, setTypeFiltre] = useState<"tous" | Receivable["type"]>("tous");
   /** Sur PC, la liste devient un tableau ; sur téléphone, elle ne change pas. */
   const ecranTableau = useEcranTableau();
   // Une notification peut viser une ligne précise : la recherche
   // s'ouvre alors remplie dessus. Voir `src/lib/cibleRecherche.ts`.
-  useRechercheInitiale("paiements", setSearch);
+  useRechercheInitiale("paiements", (texte) => {
+    setSearch(texte);
+    setTypeFiltre("tous");
+  });
   const [selected, setSelected] = useState<Receivable | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
@@ -95,6 +100,7 @@ export const PaiementsARecevoirView: React.FC<PaiementsARecevoirViewProps> = ({
       }));
 
     return [...fromSales, ...fromOrders]
+      .filter((r) => typeFiltre === "tous" || r.type === typeFiltre)
       .filter(
         (r) =>
           !search ||
@@ -102,12 +108,22 @@ export const PaiementsARecevoirView: React.FC<PaiementsARecevoirViewProps> = ({
           r.clientLabel.toLowerCase().includes(search.toLowerCase()),
       )
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [sales, orders, products, search]);
+  }, [sales, orders, products, search, typeFiltre]);
 
-  const totalARecevoir = useMemo(
-    () => receivables.reduce((acc, r) => acc + r.reste, 0),
+  const { totalARecevoir, ventesAEncaisser, commandesAEncaisser } = useMemo(
+    () =>
+      receivables.reduce(
+        (acc, r) => {
+          acc.totalARecevoir += r.reste;
+          if (r.type === "vente") acc.ventesAEncaisser += r.reste;
+          else acc.commandesAEncaisser += r.reste;
+          return acc;
+        },
+        { totalARecevoir: 0, ventesAEncaisser: 0, commandesAEncaisser: 0 },
+      ),
     [receivables],
   );
+  const filtresActifs = Boolean(search) || typeFiltre !== "tous";
 
   const historyFor = (r: Receivable) =>
     payments
@@ -162,7 +178,7 @@ export const PaiementsARecevoirView: React.FC<PaiementsARecevoirViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="parcours-page space-y-4">
       <PageHeader
         icon={<CreditCard className="w-5 h-5 t-danger" />}
         module="paiements"
@@ -170,43 +186,58 @@ export const PaiementsARecevoirView: React.FC<PaiementsARecevoirViewProps> = ({
         subtitle="Ventes et commandes qu'il vous reste à encaisser."
       />
 
-      {/* Bandeau total à recevoir */}
-      <div className="app-grand-chiffre app-grand-chiffre--danger app-feuille">
-        <div>
-          <div className="mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Total à recevoir
-          </div>
-          <div className="font-mono text-xl font-semibold tabular-nums t-danger">
-            {formatCurrency(totalARecevoir)}
-          </div>
-        </div>
-        <div className="text-xs text-muted-foreground text-right">
-          {receivables.length} élément{receivables.length > 1 ? "s" : ""} en attente
-        </div>
-      </div>
+      <ParcoursReperes
+        page="paiements"
+        items={[
+          {
+            label: "Total à recevoir",
+            value: formatCurrency(totalARecevoir),
+            detail: filtresActifs ? "Selon les filtres affichés" : "Toutes les créances ouvertes",
+          },
+          { label: "Sur les ventes", value: formatCurrency(ventesAEncaisser) },
+          { label: "Sur les commandes", value: formatCurrency(commandesAEncaisser) },
+        ]}
+      />
+      <ParcoursFiltres
+        search={search}
+        onSearch={setSearch}
+        placeholder="Client, vente ou commande…"
+        onReset={
+          filtresActifs
+            ? () => {
+                setSearch("");
+                setTypeFiltre("tous");
+              }
+            : undefined
+        }
+      >
+        <ParcoursSelect
+          label="Origine"
+          value={typeFiltre}
+          onChange={(valeur) => setTypeFiltre(valeur as "tous" | Receivable["type"])}
+        >
+          <option value="tous">Toutes les créances</option>
+          <option value="vente">Ventes</option>
+          <option value="commande">Commandes</option>
+        </ParcoursSelect>
+      </ParcoursFiltres>
 
-      {/* Recherche */}
-      <div className="relative">
-        <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Rechercher un client, une vente, une commande..."
-          className="app-field pl-9"
-        />
-      </div>
-
-      {/* Liste */}
-      {/* Liste dense — chaque ligne est une créance à solder. Ce qui
-          compte est le reste dû, mis en avant à droite, et l'action
-          « recevoir » directement accessible sans ouvrir de détail. */}
-      <div className="app-card overflow-hidden">
+      <section className="parcours-liste" aria-labelledby="paiements-creances">
+        <header className="parcours-liste-entete flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-3 py-2.5">
+          <h2 id="paiements-creances" className="text-sm font-semibold text-foreground">
+            Créances à encaisser
+          </h2>
+          <p aria-live="polite" className="text-xs text-muted-foreground">
+            {receivables.length} {receivables.length === 1 ? "résultat" : "résultats"}
+          </p>
+        </header>
         {receivables.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <CreditCard className="mx-auto mb-3 h-10 w-10 text-muted-foreground opacity-30" />
             <p className="text-sm text-muted-foreground">
-              Aucun paiement en attente. Tout est à jour.
+              {filtresActifs
+                ? "Aucune créance ne correspond à ces filtres."
+                : "Aucun paiement en attente. Tout est à jour."}
             </p>
           </div>
         ) : ecranTableau ? (
@@ -295,19 +326,40 @@ export const PaiementsARecevoirView: React.FC<PaiementsARecevoirViewProps> = ({
             </table>
           </div>
         ) : (
-          <div className="app-list">
+          <div className="app-list" role="list" aria-label="Créances à encaisser">
             {receivables.map((r) => (
-              <div key={r.key} className="app-list-row flex-wrap justify-between gap-3">
-                <span className="min-w-0 flex-1">
-                  <span className="app-list-primary block">{r.label}</span>
-                  <span className="app-list-secondary block">
-                    {[r.type === "vente" ? "Vente" : "Commande", r.clientLabel]
-                      .filter(Boolean)
-                      .join(" · ")}
+              <div
+                key={r.key}
+                role="listitem"
+                className="app-list-row flex-wrap justify-between gap-x-3 gap-y-2 px-3 py-2.5"
+              >
+                <span className="flex min-w-0 flex-[1_1_11rem] items-center gap-2.5">
+                  <span
+                    className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    {r.type === "vente" ? (
+                      <ReceiptText className="size-4" />
+                    ) : (
+                      <ShoppingBag className="size-4" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="app-list-primary block">{r.label}</span>
+                    <span className="app-list-secondary block">
+                      {[r.type === "vente" ? "Vente" : "Commande", r.clientLabel]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    {r.date && (
+                      <span className="app-list-secondary block">
+                        <DateJour iso={r.date.slice(0, 10)} locale="FR" />
+                      </span>
+                    )}
                   </span>
                 </span>
 
-                <span className="flex shrink-0 items-center gap-3">
+                <span className="ml-auto flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1.5">
                   <span className="text-right">
                     <span className="app-list-amount block t-danger">
                       {formatCurrency(r.reste)}
@@ -334,7 +386,7 @@ export const PaiementsARecevoirView: React.FC<PaiementsARecevoirViewProps> = ({
             ))}
           </div>
         )}
-      </div>
+      </section>
 
       {/* Encaissement */}
       {showPaymentModal && selected && (
