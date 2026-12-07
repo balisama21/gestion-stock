@@ -1,0 +1,76 @@
+.lecture-facturation { container-type: inline-size; }
+.lecture-facturation .app-page-title, .lecture-facturation-entete h3 {
+  font-family: Georgia,"Times New Roman",serif; font-weight: 700; letter-spacing: -.025em; line-height: 1.16;
+}
+.lecture-facturation .app-page-title { font-size: clamp(1.65rem, 1.2rem + 1.2cqi, 2.35rem); white-space: normal; }
+.lecture-facturation-filtres, .lecture-facturation-resume, .lecture-facturation-journal { margin-top: 1.3rem; }
+.lecture-facturation-filtres { padding-bottom: .75rem; border-bottom: 1px solid var(--border); }
+.lecture-facturation-commandes, .lecture-facturation-dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem .8rem; }
+.lecture-facturation-filtres label { display: block; margin-bottom: .24rem; color: var(--muted-foreground); font-size: .83rem; font-weight: 650; }
+.lecture-facturation-recherche { min-width: 0; flex: 1 1 13rem; max-width: 23rem; }
+.lecture-facturation-champ { position: relative; }
+.lecture-facturation-champ svg { position: absolute; left: .65rem; top: 50%; transform: translateY(-50%); width: 1rem; height: 1rem; color: var(--muted-foreground); pointer-events: none; }
+.lecture-facturation-select { flex: 0 1 12.6rem; min-width: min(100%,12rem); }
+.lecture-facturation-filtres input, .lecture-facturation-filtres select {
+  width: 100%; min-width: 0; min-height: 2.68rem; padding: .45rem .65rem;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--foreground);
+  font-size: .91rem;
+}
+.lecture-facturation-filtres input[type="search"] { padding-inline-start: 2rem; }
+.lecture-facturation-filtres select { font-weight: 600; }
+.lecture-facturation-dates { margin-top: .54rem; }
+.lecture-facturation-dates > div { min-width: min(100%,9.8rem); }
+.lecture-facturation-avances { margin-top: .36rem; }
+.lecture-facturation-avances summary {
+  display: inline-flex; align-items: center; gap: .25rem; min-height: 2.3rem;
+  color: var(--primary); cursor: pointer; font-size: .86rem; font-weight: 650; list-style: none;
+}
+.lecture-facturation-avances summary::-webkit-details-marker { display: none; }
+.lecture-facturation-avances svg { width: 1rem; height: 1rem; }
+.lecture-facturation-avances[open] summary svg { transform: rotate(180deg); }
+.lecture-facturation-avances .lecture-facturation-commandes { padding-bottom: .35rem; }
+.lecture-facturation-tri { display: flex; gap: .35rem; }
+.lecture-facturation-tri button { min-width: 2.55rem; padding-inline: .5rem; }
+.lecture-facturation-reset { text-decoration: underline; text-underline-offset: 3px; color: var(--primary); font-size: .86rem; }
+.lecture-facturation-entete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem .8rem; margin-bottom: .52rem; }
+.lecture-facturation-entete h3 { font-size: 1.33rem; }
+.lecture-facturation-entete p { color: var(--muted-foreground); font-size: .85rem; }
+.lecture-facturation-journal .lecture-facturation-entete { align-items: center; padding-bottom: .5rem; border-bottom: 1px solid var(--border); }
+.lecture-facturation-reperes { display: grid; gap: .65rem; }
+.lecture-facturation-repere {
+  --fact-papier: #eaf3eb;
+  display: grid; grid-template-columns: minmax(0,1fr) 28%; align-items: center; gap: .32rem;
+  text-align: left; background: var(--fact-papier); color: #24322b;
+  border: 1px solid rgb(35 57 48 / .11); border-radius: 15px; min-width: 0;
+  padding: .66rem clamp(.68rem, 1.5cqi, 1.15rem);
+}
+.lecture-facturation-repere[data-ton="en_retard"] { --fact-papier: #f8eae7; }
+.lecture-facturation-repere[data-ton="encaisse"] { --fact-papier: #eaf0f4; }
+.lecture-facturation-repere[data-ton="offres"] { --fact-papier: #f4eee1; }
+button.lecture-facturation-repere:hover, .lecture-facturation-repere[aria-pressed="true"] { border-color: var(--primary); }
+.lecture-facturation-repere[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--primary); }
+.lecture-facturation-texte { min-width: 0; }
+.lecture-facturation-libelle { display: block; font-size: .87rem; font-weight: 700; }
+.lecture-facturation-repere strong {
+  display: block; margin: .2rem 0; font: 700 clamp(1.22rem,.98rem + .94cqi,1.73rem)/1.12 Georgia,"Times New Roman",serif;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.lecture-facturation-repere small { display: block; color: #48564e; font-size: .77rem; line-height: 1.32; }
+.lecture-facturation-repere img { width: 100%; height: auto; max-height: 4.4rem; object-fit: contain; }
+.lecture-facturation-liste.app-grille-cadre { border: 0; border-radius: 0; box-shadow: none; }
+.lecture-facturation-liste.app-grille-cadre .app-grille { background: transparent; }
+.lecture-facturation-liste.app-allure-document { gap: .55rem; }
+.lecture-facturation-liste.app-allure-document .app-list-row { padding-block: .56rem; }
+.lecture-facturation-liste.app-allure-document .app-ligne-prix .app-list-amount { white-space: normal; overflow-wrap: anywhere; }
+@container (min-width: 480px) {
+  .lecture-facturation-reperes { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container (min-width: 920px) {
+  .lecture-facturation-reperes { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@container (max-width: 430px) {
+  .lecture-facturation-select, .lecture-facturation-recherche { flex-basis: 100%; max-width: 100%; }
+}
+@container (min-width: 431px) {
+  .lecture-facturation-select:has(> #facturation-type) { flex-basis: 14.25rem; }
+}
