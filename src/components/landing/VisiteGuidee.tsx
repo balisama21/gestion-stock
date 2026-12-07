@@ -292,7 +292,10 @@ const Cycle: React.FC = () => {
   const point = (angle: number) => [cx + rayon * Math.cos(angle), cy + rayon * Math.sin(angle)];
 
   return (
-    <div className="relative mx-auto w-full max-w-[40rem]" style={{ containerType: "inline-size" }}>
+    <div
+      className="relative mx-auto w-full max-w-[40rem] max-sm:-mx-2 max-sm:w-[calc(100%+1rem)]"
+      style={{ containerType: "inline-size" }}
+    >
       <div className="relative aspect-[620/520]">
         <svg viewBox="0 0 620 520" className="absolute inset-0 size-full" aria-hidden="true">
           <defs>
@@ -350,7 +353,7 @@ const Cycle: React.FC = () => {
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    className="block size-full object-contain object-bottom"
+                    className="block size-full object-contain object-bottom max-sm:origin-bottom max-sm:scale-[1.15]"
                   />
                 </div>
                 <p
