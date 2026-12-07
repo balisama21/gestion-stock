@@ -1,0 +1,569 @@
+.landing-metiers {
+  --metiers-papier: #f3f0e8;
+  --metiers-encre: #21332c;
+  --metiers-texte: #4a5b51;
+  --metiers-accent: #126349;
+  --metiers-ligne: #cdd6c9;
+  --metiers-fonce: #1c5e46;
+  --metiers-blanc: #fffcf6;
+  --metiers-vert-pale: #e0eadd;
+  --metiers-transition: 0.65s cubic-bezier(0.2, 0.68, 0.23, 1);
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  background: var(--metiers-papier);
+  color: var(--metiers-encre);
+}
+.landing-metiers *,
+.landing-metiers *::before,
+.landing-metiers *::after {
+  box-sizing: border-box;
+}
+.landing-metiers button {
+  font: inherit;
+}
+.landing-metiers button:focus-visible,
+.landing-metiers summary:focus-visible {
+  outline: 3px solid var(--metiers-accent);
+  outline-offset: 4px;
+}
+.landing-metiers svg {
+  display: block;
+}
+.landing-metiers .wrap {
+  width: min(1300px, 100% - 96px);
+  margin-inline: auto;
+}
+.landing-metiers .notice {
+  font-size: 0.69rem;
+  letter-spacing: 0.115em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--metiers-texte);
+}
+.landing-metiers .intro {
+  display: grid;
+  grid-template-columns: 1.32fr 0.62fr;
+  align-items: end;
+  gap: 25px;
+  padding-top: 42px;
+  padding-bottom: 26px;
+}
+.landing-metiers .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 11px;
+  font-size: 0.71rem;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--metiers-accent);
+}
+.landing-metiers .eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+}
+.landing-metiers .metiers-title {
+  margin: 0;
+  font:
+    normal clamp(2.55rem, 5.1vw, 4.8rem)/1.04 Georgia,
+    serif;
+  letter-spacing: -0.06em;
+  color: var(--metiers-encre);
+}
+.landing-metiers .intro p:not(.eyebrow) {
+  margin: 0;
+  color: var(--metiers-texte);
+  font-size: 1.02rem;
+  line-height: 1.55;
+  max-width: 34ch;
+  padding-bottom: 5px;
+}
+.landing-metiers nav {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--metiers-ligne);
+  padding-bottom: 15px;
+}
+.landing-metiers nav button {
+  border-radius: 999px;
+  background: none;
+  border: 1px solid #acbcb0;
+  padding: 0.62rem 0.95rem;
+  color: var(--metiers-encre);
+  font-size: 0.81rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.landing-metiers nav button[aria-pressed="true"] {
+  background: var(--metiers-fonce);
+  color: #fff;
+  border-color: var(--metiers-fonce);
+}
+.landing-metiers nav button[aria-pressed="false"]:hover,
+.landing-metiers .nav-button:hover,
+.landing-metiers .pause:hover {
+  background: var(--metiers-vert-pale);
+}
+.landing-metiers .viewport {
+  touch-action: pan-y;
+  overflow: hidden;
+  margin-top: 10px;
+}
+.landing-metiers .track {
+  display: flex;
+  transition: transform var(--metiers-transition);
+  will-change: transform;
+}
+.landing-metiers .scene {
+  position: relative;
+  flex: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 30% 70%;
+  align-items: center;
+  min-height: 485px;
+}
+.landing-metiers .story {
+  position: relative;
+  z-index: 3;
+  min-width: 0;
+  padding: 20px 0 14px;
+}
+.landing-metiers .scene-type {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--metiers-accent);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin: 0 0 14px;
+}
+.landing-metiers .scene-type span {
+  padding: 4px 7px;
+  background: var(--metiers-vert-pale);
+  border-radius: 6px;
+  letter-spacing: 0.09em;
+}
+.landing-metiers .story h3 {
+  margin: 0 0 13px;
+  font:
+    normal clamp(2rem, 3.35vw, 3.25rem)/1.04 Georgia,
+    serif;
+  letter-spacing: -0.048em;
+  max-width: 11ch;
+}
+.landing-metiers .story p:not(.scene-type) {
+  color: var(--metiers-texte);
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.56;
+  max-width: 28ch;
+}
+.landing-metiers .story ul {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.landing-metiers .story li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.landing-metiers .story li::before {
+  content: "✓";
+  font-weight: 850;
+  color: var(--metiers-accent);
+}
+.landing-metiers .visual {
+  height: 100%;
+  position: relative;
+  display: grid;
+  grid-template-columns: 34% 66%;
+  align-items: center;
+  isolation: isolate;
+  min-width: 0;
+}
+.landing-metiers .people {
+  position: absolute;
+  z-index: 1;
+  inset: auto auto 3% -6%;
+  width: 52%;
+  height: 95%;
+  pointer-events: none;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(6px 12px 12px #1336251c);
+}
+.landing-metiers .display {
+  margin: 0 10px 0 0;
+  z-index: 2;
+  grid-column: 2;
+  min-width: 0;
+  transform: translateY(51px);
+}
+.landing-metiers .screen {
+  box-shadow: 0 22px 38px -21px #163d2c67;
+  border: 1px solid #b4c3b4;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #fcfcfa;
+}
+.landing-metiers .chrome {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 10px;
+  background: #f5f8f3;
+  border-bottom: 1px solid var(--metiers-ligne);
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--metiers-encre);
+}
+.landing-metiers .chrome svg {
+  margin-right: 5px;
+  color: var(--metiers-fonce);
+  flex: none;
+}
+.landing-metiers .chrome em {
+  margin-left: auto;
+  font-size: 0.62rem;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--metiers-texte);
+}
+.landing-metiers .screen img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.landing-metiers .display figcaption {
+  margin: 9px 0 0;
+  color: var(--metiers-texte);
+  font-size: 0.67rem;
+  line-height: 1.3;
+  text-align: right;
+}
+.landing-metiers .controls {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 0 16px;
+  border-bottom: 1px solid var(--metiers-ligne);
+}
+.landing-metiers .controls-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.landing-metiers .progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(0.65rem, 1.4vw, 0.76rem);
+  font-weight: 720;
+  color: var(--metiers-texte);
+}
+.landing-metiers .progress b {
+  color: var(--metiers-accent);
+  min-width: 1.2em;
+}
+.landing-metiers .trackline {
+  width: 50px;
+  height: 1px;
+  background: #91a294;
+}
+.landing-metiers .nav-button,
+.landing-metiers .pause {
+  display: grid;
+  place-items: center;
+  border: 1px solid #aabbad;
+  border-radius: 999px;
+  color: var(--metiers-accent);
+  background: none;
+  cursor: pointer;
+  min-width: 44px;
+  height: 44px;
+}
+.landing-metiers .pause {
+  display: flex;
+  gap: 6px;
+  padding: 0 11px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.landing-metiers .team {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 18px;
+  padding-top: 17px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--metiers-ligne);
+}
+.landing-metiers .team h3 {
+  font-size: 0.88rem;
+  margin: 0 0 4px;
+}
+.landing-metiers .team p {
+  font-size: 0.78rem;
+  color: var(--metiers-texte);
+  line-height: 1.55;
+  margin: 0;
+}
+.landing-metiers details {
+  font-size: 0.78rem;
+  color: var(--metiers-texte);
+  text-align: right;
+}
+.landing-metiers summary {
+  cursor: pointer;
+  color: var(--metiers-accent);
+  min-height: 44px;
+  font-weight: 750;
+}
+.landing-metiers .roles {
+  list-style: none;
+  margin: 9px 0 0;
+  padding: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 315px;
+}
+.landing-metiers .roles li {
+  padding: 4px 8px;
+  border-radius: 100px;
+  border: 1px solid var(--metiers-ligne);
+}
+.landing-metiers .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 1000px) {
+  .landing-metiers .wrap {
+    width: calc(100% - 52px);
+  }
+  .landing-metiers .scene {
+    min-height: 395px;
+    grid-template-columns: 31% 69%;
+  }
+  .landing-metiers .visual {
+    grid-template-columns: 32% 68%;
+  }
+  .landing-metiers .people {
+    width: 55%;
+  }
+  .landing-metiers .story h3 {
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+  }
+  .landing-metiers .story ul {
+    font-size: 0.77rem;
+  }
+  .landing-metiers .story p:not(.scene-type) {
+    font-size: 0.85rem;
+  }
+}
+@media (max-width: 690px) {
+  .landing-metiers .wrap {
+    width: calc(100% - 34px);
+  }
+  .landing-metiers .intro {
+    display: block;
+    padding-top: 27px;
+    padding-bottom: 16px;
+  }
+  .landing-metiers .eyebrow {
+    font-size: 0.63rem;
+    margin-bottom: 9px;
+  }
+  .landing-metiers .intro p:not(.eyebrow) {
+    font-size: 0.84rem;
+    margin-top: 12px;
+    padding-bottom: 0;
+  }
+  .landing-metiers .metiers-title {
+    font-size: clamp(2.34rem, 9.8vw, 3.35rem);
+  }
+  .landing-metiers nav {
+    gap: 6px;
+    padding-bottom: 12px;
+  }
+  .landing-metiers nav button {
+    font-size: 0.71rem;
+    padding: 7px 8px;
+    min-height: 41px;
+  }
+  .landing-metiers .scene {
+    display: block;
+    min-height: 0;
+    align-content: start;
+  }
+  .landing-metiers .story {
+    padding: 10px 2px 0;
+  }
+  .landing-metiers .scene-type {
+    font-size: 0.6rem;
+    margin-bottom: 8px;
+  }
+  .landing-metiers .story h3 {
+    font-size: 1.95rem;
+    max-width: unset;
+    margin-bottom: 6px;
+  }
+  .landing-metiers .story p:not(.scene-type) {
+    max-width: 44ch;
+    font-size: 0.81rem;
+  }
+  .landing-metiers .story ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 0.7rem;
+    margin-top: 7px;
+  }
+  .landing-metiers .story li {
+    gap: 5px;
+  }
+  .landing-metiers .visual {
+    min-height: 0;
+    height: auto;
+    position: relative;
+    grid-template-columns: 1fr;
+    align-items: end;
+    margin: 10px 0 0;
+  }
+  .landing-metiers .people {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    width: 82%;
+    height: 205px;
+    inset: auto;
+    margin: 0 0 -14px;
+    filter: drop-shadow(3px 6px 6px #13362523);
+  }
+  .landing-metiers .display {
+    grid-column: 1;
+    grid-row: 2;
+    transform: none;
+    margin: 0 2px 0 0;
+    align-self: end;
+  }
+  .landing-metiers .screen {
+    border-radius: 8px;
+  }
+  .landing-metiers .chrome {
+    padding: 5px 6px;
+    font-size: 0.54rem;
+  }
+  .landing-metiers .chrome svg {
+    width: 11px;
+    height: 11px;
+    margin-right: 1px;
+  }
+  .landing-metiers .chrome em {
+    font-size: 0.53rem;
+  }
+  .landing-metiers .display figcaption {
+    font-size: 0.54rem;
+    margin-top: 5px;
+    white-space: normal;
+  }
+  .landing-metiers .controls {
+    margin-top: 3px;
+    padding-top: 13px;
+    padding-bottom: 12px;
+  }
+  .landing-metiers .controls-right {
+    gap: 5px;
+  }
+  .landing-metiers .nav-button,
+  .landing-metiers .pause {
+    height: 44px;
+    min-width: 44px;
+  }
+  .landing-metiers .pause {
+    padding: 0 8px;
+  }
+  .landing-metiers .trackline {
+    width: 22px;
+  }
+  .landing-metiers .team {
+    display: block;
+    padding-top: 13px;
+  }
+  .landing-metiers .team p {
+    font-size: 0.74rem;
+  }
+  .landing-metiers .team details {
+    text-align: left;
+    margin-top: 8px;
+  }
+  .landing-metiers .roles {
+    justify-content: flex-start;
+  }
+  .landing-metiers .notice {
+    font-size: 0.59rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-metiers .track {
+    transition: none;
+  }
+}
+
+.landing-metiers .coming {
+  padding: 0.85rem 0 0;
+  text-align: left;
+}
+.landing-metiers .coming summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: fit-content;
+}
+.landing-metiers .coming .roles {
+  justify-content: flex-start;
+  max-width: none;
+}
+.landing-metiers .notice {
+  margin: 0.55rem 0 0;
+}
+.landing-metiers .controls-right svg {
+  flex: none;
+}
+.landing-metiers .people {
+  user-select: none;
+}
+.landing-metiers button,
+.landing-metiers summary {
+  -webkit-tap-highlight-color: transparent;
+}
+.landing-metiers .wrap {
+  margin-block: 0;
+}
