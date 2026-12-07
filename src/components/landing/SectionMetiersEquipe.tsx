@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Monitor, Pause, Play } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Monitor } from "lucide-react";
 import { NATURES, type CleNature } from "../../lib/natures";
 import { ROLE_LABELS } from "../../lib/permissions";
 import boutiquePersonne from "./metiers-boutique-personne.webp";
@@ -58,55 +58,17 @@ const scenes = apercus.flatMap((apercu) => {
   const nature = NATURES.find((n) => n.cle === apercu.cle && n.disponible);
   return nature ? [{ ...apercu, nom: nature.nom }] : [];
 });
-const autresActivites = NATURES.filter((n) => !scenes.some((a) => a.cle === n.cle));
 const total = scenes.length;
-const duree = 8500;
 const entier = (n: number) => String(n).padStart(2, "0");
 
 export const SectionMetiersEquipe: React.FC = () => {
-  const racine = useRef<HTMLElement>(null);
   const toucher = useRef<{ x: number; y: number } | null>(null);
   const [index, setIndex] = useState(0);
-  const [pause, setPause] = useState(false);
-  const [mouvementReduit, setMouvementReduit] = useState(true);
-  const [visible, setVisible] = useState(false);
-  const [visibleOnglet, setVisibleOnglet] = useState(true);
-  const [survol, setSurvol] = useState(false);
-  const [focus, setFocus] = useState(false);
   const [annonce, setAnnonce] = useState("");
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const synchro = () => setMouvementReduit(media.matches);
-    const visibilite = () => setVisibleOnglet(!document.hidden);
-    synchro();
-    visibilite();
-    media.addEventListener("change", synchro);
-    document.addEventListener("visibilitychange", visibilite);
-    const observation =
-      typeof IntersectionObserver === "function" && racine.current
-        ? new IntersectionObserver(([entree]) => setVisible(entree.isIntersecting))
-        : null;
-    if (observation && racine.current) observation.observe(racine.current);
-    else setVisible(true);
-    return () => {
-      observation?.disconnect();
-      media.removeEventListener("change", synchro);
-      document.removeEventListener("visibilitychange", visibilite);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (total < 2 || pause || mouvementReduit || !visible || !visibleOnglet || survol || focus)
-      return;
-    const id = window.setTimeout(() => setIndex((courant) => (courant + 1) % total), duree);
-    return () => window.clearTimeout(id);
-  }, [index, pause, mouvementReduit, visible, visibleOnglet, survol, focus]);
 
   const choisir = (cible: number) => {
     if (!total) return;
     const suivant = (cible + total) % total;
-    setPause(true);
     setIndex(suivant);
     setAnnonce(`${scenes[suivant].nom}, ${suivant + 1} sur ${total}`);
   };
@@ -114,13 +76,8 @@ export const SectionMetiersEquipe: React.FC = () => {
   return (
     <section
       id="metiers"
-      ref={racine}
       className="landing-metiers scroll-mt-16 py-12 sm:py-20"
       aria-labelledby="titre-metiers"
-      onFocusCapture={() => setFocus(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setFocus(false);
-      }}
     >
       <div className="wrap">
         <header className="intro">
@@ -160,8 +117,6 @@ export const SectionMetiersEquipe: React.FC = () => {
             </nav>
             <div
               className="viewport"
-              onMouseEnter={() => setSurvol(true)}
-              onMouseLeave={() => setSurvol(false)}
               onTouchStart={(event) => {
                 const t = event.changedTouches[0];
                 toucher.current = { x: t.clientX, y: t.clientY };
@@ -252,23 +207,6 @@ export const SectionMetiersEquipe: React.FC = () => {
                   >
                     <ArrowRight size={20} aria-hidden="true" />
                   </button>
-                  {!mouvementReduit && (
-                    <button
-                      className="pause"
-                      type="button"
-                      aria-label={
-                        pause ? "Lancer le défilement automatique" : "Mettre le défilement en pause"
-                      }
-                      onClick={() => setPause((etat) => !etat)}
-                    >
-                      {pause ? (
-                        <Play size={14} aria-hidden="true" />
-                      ) : (
-                        <Pause size={14} aria-hidden="true" />
-                      )}
-                      {pause ? "Lancer" : "Pause"}
-                    </button>
-                  )}
                 </div>
               </div>
             )}
@@ -294,20 +232,6 @@ export const SectionMetiersEquipe: React.FC = () => {
             </ul>
           </details>
         </aside>
-        {autresActivites.length > 0 && (
-          <details className="coming">
-            <summary>Autres métiers</summary>
-            <ul className="roles">
-              {autresActivites.map((n) => (
-                <li key={n.cle}>
-                  {n.nom}
-                  {n.disponible ? "" : " · Bientôt"}
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-        <p className="notice">Illustrations générées · Données de démonstration</p>
       </div>
     </section>
   );
