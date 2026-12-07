@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { FacturationView } from "./FacturationView";
 import type { Payment, StoreSettings } from "../types";
 import type { DocumentCommercial } from "./facturation/documents";
@@ -134,11 +134,14 @@ describe("ce que la page montre", () => {
     expect(screen.getAllByText("En retard").length).toBeGreaterThan(0);
   });
 
-  it("annonce le nombre de pièces sur chaque onglet", () => {
+  it("annonce le nombre de pièces par type et applique le choix", () => {
     afficher();
-    const onglets = screen.getByRole("tablist");
-    expect(within(onglets).getByRole("tab", { name: /Tous/ })).toBeTruthy();
-    expect(within(onglets).getByRole("tab", { name: /Factures d'achat/ })).toBeTruthy();
+    const select = screen.getByRole("combobox", { name: "Type de document" });
+    expect(screen.getByRole("option", { name: /Tous les documents \(3\)/ })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /Factures d'achat \(1\)/ })).toBeTruthy();
+    fireEvent.change(select, { target: { value: "facture_achat" } });
+    expect(screen.getByText("FA-FA001")).toBeTruthy();
+    expect(screen.queryByText("FAC-V001")).toBeNull();
   });
 });
 
@@ -146,8 +149,7 @@ describe("la portée", () => {
   it("un vendeur qui ne voit que ses pièces n'a pas le classeur des factures reçues", () => {
     afficher({ voitTout: false });
     expect(screen.queryByText("FA-FA001")).toBeNull();
-    const onglets = screen.getByRole("tablist");
-    expect(within(onglets).queryByRole("tab", { name: /Factures d'achat/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Factures d'achat/ })).toBeNull();
   });
 });
 
@@ -173,6 +175,16 @@ describe("les états de la page", () => {
     expect(screen.getByText("Aucun document ne correspond.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Effacer les filtres/ }));
     expect(screen.getByText("FAC-V001")).toBeTruthy();
+  });
+
+  it("applique les dates personnalisées seulement à la validation", () => {
+    afficher();
+    expect(screen.queryByLabelText("Du")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Période"), { target: { value: "custom" } });
+    fireEvent.change(screen.getByLabelText("Au"), { target: { value: "2026-09-18" } });
+    expect(screen.getByText("FAC-V001")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Appliquer les dates" }));
+    expect(screen.queryByText("FAC-V001")).toBeNull();
   });
 
   it("une erreur de chargement propose de réessayer", () => {

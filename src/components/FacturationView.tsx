@@ -1,13 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, FileText, Plus, ReceiptText, RotateCw } from "lucide-react";
+import { AlertTriangle, FileText, Plus, ReceiptText, RotateCw, Search, ChevronDown } from "lucide-react";
 import type { LocaleSetting, Payment, StoreSettings } from "../types";
 import { formatDateLocale } from "../utils/formulas";
 import { montant as formaterMontant } from "../features/documents/lib/format";
 import { PageHeader } from "./shared/PageHeader";
-import { FilterBar, FilterField } from "./shared/FilterBar";
 import { DataList, type DataListItem, libelleDuJour, PictoDocument } from "./shared/DataList";
 import { DateJour, Deux, Texte } from "./shared/Cellules";
-import { StatCol } from "./shared/StatBar";
 import { SquelettePage } from "./shared/SquelettePage";
 import {
   construirePeriode,
@@ -28,9 +26,13 @@ import {
   type CleTri,
   type FiltresFacturation,
 } from "./facturation/filtrer";
-import { OngletsType, type CleOnglet, type Onglet } from "./facturation/OngletsType";
+import type { CleOnglet, Onglet } from "./facturation/OngletsType";
 import { PucesFiltres, type Puce } from "./facturation/PucesFiltres";
-import { SelecteurPeriodeFacturation } from "./facturation/SelecteurPeriodeFacturation";
+import photoEncaisser from "./facturation-a-encaisser.webp";
+import photoRetard from "./facturation-retard.webp";
+import photoEncaisse from "./facturation-encaisse.webp";
+import photoDevis from "./facturation-devis.webp";
+import "./facturation-lecture.css";
 
 /**
  * LA PAGE FACTURATION
@@ -146,6 +148,9 @@ export const FacturationView: React.FC<FacturationViewProps> = ({
     debut: debutDeMois(facturation.aujourdhui),
     fin: facturation.aujourdhui,
   });
+  const [personnaliser, setPersonnaliser] = useState(false);
+  const [brouillon, setBrouillon] = useState(libre);
+  const [erreurPeriode, setErreurPeriode] = useState(false);
   const [filtres, setFiltres] = useState<FiltresFacturation>(FILTRES_VIDES);
   const [tri, setTri] = useState<CleTri>("date");
   const [descendant, setDescendant] = useState(true);
@@ -265,6 +270,25 @@ export const FacturationView: React.FC<FacturationViewProps> = ({
      devise de la boutique. Les deux écrans doivent dire la même chose. */
   const argent = (n: number) => formaterMontant(n, settings.currencySymbol);
 
+  const indicateursVisuels = [
+    {
+      id: "a_encaisser", label: "À encaisser", valeur: indicateurs.aEncaisser.montant,
+      info: `${indicateurs.aEncaisser.nombre} facture${indicateurs.aEncaisser.nombre > 1 ? "s" : ""}`,
+      photo: photoEncaisser, action: "Ne montrer que ce qui reste à encaisser",
+    },
+    {
+      id: "en_retard", label: "En retard", valeur: indicateurs.enRetard.montant,
+      info: `${indicateurs.enRetard.nombre} facture${indicateurs.enRetard.nombre > 1 ? "s" : ""}`,
+      photo: photoRetard, action: "Ne montrer que les factures en retard",
+    },
+    { id: "encaisse", label: "Encaissé", valeur: indicateurs.encaisse.montant, info: periode.libelle, photo: photoEncaisse },
+    {
+      id: "offres", label: "Devis en attente", valeur: indicateurs.offres.montant,
+      info: `${indicateurs.offres.nombre} sans réponse`, photo: photoDevis,
+      action: "Ne montrer que les devis restés sans réponse",
+    },
+  ] as const;
+
   const lignes: DataListItem[] = visibles.map((d) => {
     const retard = d.statut === "retard" && d.echeance;
     const jours = retard ? joursDeRetard(d.echeance!, facturation.aujourdhui) : 0;
@@ -357,7 +381,7 @@ export const FacturationView: React.FC<FacturationViewProps> = ({
   const listeVide = documents.length === 0;
 
   return (
-    <div>
+    <div className="lecture-facturation pb-10">
       <PageHeader
         icon={<ReceiptText className="h-5 w-5" />}
         title="Facturation"
@@ -382,150 +406,153 @@ export const FacturationView: React.FC<FacturationViewProps> = ({
         </div>
       ) : (
         <>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <SelecteurPeriodeFacturation
-              periode={periode}
-              apercus={apercus}
-              intervalleLibre={libre}
-              aujourdhui={facturation.aujourdhui}
-              onChoisir={(c) => setCle(c)}
-              onChoisirIntervalle={(debut, fin) => {
-                setLibre({ debut, fin });
-                setCle("custom");
-              }}
-            />
-            {exports?.(visibles)}
-          </div>
-
-          <div className="app-statbar mt-3 grid-cols-2 xl:grid-cols-4">
-            <StatCol
-              label="À encaisser"
-              value={argent(indicateurs.aEncaisser.montant)}
-              hint={`${indicateurs.aEncaisser.nombre} facture${indicateurs.aEncaisser.nombre > 1 ? "s" : ""}`}
-              ariaLabel="Ne montrer que ce qui reste à encaisser"
-              actif={filtres.vue === "a_encaisser"}
-              onClick={() => poser({ vue: filtres.vue === "a_encaisser" ? "" : "a_encaisser" })}
-            />
-            <StatCol
-              label="En retard"
-              value={argent(indicateurs.enRetard.montant)}
-              hint={`${indicateurs.enRetard.nombre} facture${indicateurs.enRetard.nombre > 1 ? "s" : ""}`}
-              alert={indicateurs.enRetard.nombre > 0}
-              ariaLabel="Ne montrer que les factures en retard"
-              actif={filtres.vue === "en_retard"}
-              onClick={() => poser({ vue: filtres.vue === "en_retard" ? "" : "en_retard" })}
-            />
-            <StatCol
-              label="Encaissé"
-              value={argent(indicateurs.encaisse.montant)}
-              hint={periode.libelle}
-            />
-            <StatCol
-              label="Devis en attente"
-              value={argent(indicateurs.offres.montant)}
-              hint={`${indicateurs.offres.nombre} sans réponse`}
-              ariaLabel="Ne montrer que les devis restés sans réponse"
-              actif={filtres.vue === "offres"}
-              onClick={() => poser({ vue: filtres.vue === "offres" ? "" : "offres" })}
-            />
-          </div>
-
-          <div className="mt-4">
-            <OngletsType
-              onglets={onglets}
-              actif={filtres.onglet}
-              onChoisir={(o) => poser({ onglet: o })}
-            />
-
-            <FilterBar
-              searchValue={filtres.recherche}
-              onSearchChange={(v) => poser({ recherche: v })}
-              searchPlaceholder="Numéro, client, montant, référence…"
-              activeFilterCount={compterFiltres(filtres)}
-              onReset={() => setFiltres({ ...FILTRES_VIDES, onglet: filtres.onglet })}
-            >
-              <FilterField label="Statut">
-                <select
-                  value={filtres.statut}
-                  onChange={(e) =>
-                    poser({ statut: e.target.value as FiltresFacturation["statut"] })
-                  }
-                  className="app-field-sm"
-                >
-                  <option value="">Tous</option>
-                  {statutsConnus.map((s) => (
-                    <option key={s} value={s}>
-                      {LIBELLE_STATUT[s]}
-                    </option>
-                  ))}
-                </select>
-              </FilterField>
-
-              <FilterField label="Client ou fournisseur">
-                <select
-                  value={filtres.tiers}
-                  onChange={(e) => poser({ tiers: e.target.value })}
-                  className="app-field-sm"
-                >
-                  <option value="">Tous</option>
-                  {tiersConnus.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </FilterField>
-
-              {vendeursConnus.length > 0 && (
-                <FilterField label="Vendeur">
-                  <select
-                    value={filtres.vendeur}
-                    onChange={(e) => poser({ vendeur: e.target.value })}
-                    className="app-field-sm"
-                  >
-                    <option value="">Tous</option>
-                    {vendeursConnus.map((v) => (
-                      <option key={v} value={v}>
-                        {v === moiNom ? `${v} (moi)` : v}
-                      </option>
-                    ))}
-                  </select>
-                </FilterField>
-              )}
-
-              <FilterField label="Trier par">
-                <div className="flex gap-2">
-                  <select
-                    value={tri}
-                    onChange={(e) => setTri(e.target.value as CleTri)}
-                    className="app-field-sm"
-                  >
-                    {TRIS.map((t) => (
-                      <option key={t.cle} value={t.cle}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setDescendant((d) => !d)}
-                    className="app-chip shrink-0"
-                    aria-label={
-                      descendant ? "Trier par ordre croissant" : "Trier par ordre décroissant"
-                    }
-                  >
-                    {descendant ? "↓" : "↑"}
-                  </button>
+          <section className="lecture-facturation-filtres" aria-label="Filtres de facturation">
+            <div className="lecture-facturation-commandes">
+              <div className="lecture-facturation-recherche">
+                <label htmlFor="facturation-recherche">Rechercher</label>
+                <div className="lecture-facturation-champ">
+                  <Search aria-hidden="true" />
+                  <input id="facturation-recherche" type="search" placeholder="Numéro, client, montant, référence…"
+                    value={filtres.recherche} onChange={(e) => poser({ recherche: e.target.value })} />
                 </div>
-              </FilterField>
-            </FilterBar>
+              </div>
+              <div className="lecture-facturation-select">
+                <label htmlFor="facturation-periode">Période</label>
+                <select id="facturation-periode" value={personnaliser ? "custom" : cle}
+                  onChange={(e) => {
+                    const choix = e.target.value as ClePeriode;
+                    setErreurPeriode(false);
+                    if (choix === "custom") {
+                      setBrouillon(libre);
+                      setPersonnaliser(true);
+                    } else {
+                      setPersonnaliser(false);
+                      setCle(choix);
+                    }
+                  }}>
+                  {apercus.map((a) => <option key={a.cle} value={a.cle}>{a.nom}</option>)}
+                  <option value="custom">Dates personnalisées</option>
+                </select>
+              </div>
+              <div className="lecture-facturation-select">
+                <label htmlFor="facturation-type">Type de document</label>
+                <select id="facturation-type" value={filtres.onglet}
+                  onChange={(e) => poser({ onglet: e.target.value as CleOnglet })}>
+                  {onglets.map((o) => <option key={o.cle} value={o.cle}>{o.cle === "tous" ? "Tous les documents" : o.label} ({o.compte})</option>)}
+                </select>
+              </div>
+            </div>
+            {(personnaliser || cle === "custom") && (
+              <form className="lecture-facturation-dates" aria-label="Dates personnalisées" onSubmit={(e) => {
+                e.preventDefault();
+                if (!brouillon.debut || !brouillon.fin || brouillon.debut > brouillon.fin) {
+                  setErreurPeriode(true);
+                  return;
+                }
+                setLibre(brouillon);
+                setCle("custom");
+                setPersonnaliser(false);
+                setErreurPeriode(false);
+              }}>
+                <div><label htmlFor="fact-du">Du</label><input id="fact-du" type="date" required
+                  max={facturation.aujourdhui} value={brouillon.debut}
+                  onChange={(e) => setBrouillon((p) => ({ ...p, debut: e.target.value }))} /></div>
+                <div><label htmlFor="fact-au">Au</label><input id="fact-au" type="date" required
+                  max={facturation.aujourdhui} value={brouillon.fin}
+                  onChange={(e) => setBrouillon((p) => ({ ...p, fin: e.target.value }))} /></div>
+                <button type="submit" className="app-btn-secondary">Appliquer les dates</button>
+                {erreurPeriode && <p className="t-danger text-sm" role="alert">Le début ne peut pas être après la fin.</p>}
+              </form>
+            )}
+            <details className="lecture-facturation-avances">
+              <summary>Plus de filtres <ChevronDown aria-hidden="true" /></summary>
+              <div className="lecture-facturation-commandes">
+                <div className="lecture-facturation-select">
+                  <label htmlFor="facturation-statut">Statut</label>
+                  <select id="facturation-statut" value={filtres.statut}
+                    onChange={(e) => poser({ statut: e.target.value as FiltresFacturation["statut"] })}>
+                    <option value="">Tous les statuts</option>
+                    {statutsConnus.map((s) => <option key={s} value={s}>{LIBELLE_STATUT[s]}</option>)}
+                  </select>
+                </div>
+                <div className="lecture-facturation-select">
+                  <label htmlFor="facturation-tiers">Client ou fournisseur</label>
+                  <select id="facturation-tiers" value={filtres.tiers} onChange={(e) => poser({ tiers: e.target.value })}>
+                    <option value="">Tous</option>
+                    {tiersConnus.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+                {vendeursConnus.length > 0 && (
+                  <div className="lecture-facturation-select">
+                    <label htmlFor="facturation-vendeur">Vendeur</label>
+                    <select id="facturation-vendeur" value={filtres.vendeur} onChange={(e) => poser({ vendeur: e.target.value })}>
+                      <option value="">Tous les vendeurs</option>
+                      {vendeursConnus.map((v) => <option key={v} value={v}>{v === moiNom ? `${v} (moi)` : v}</option>)}
+                    </select>
+                  </div>
+                )}
+                <div className="lecture-facturation-select">
+                  <label htmlFor="facturation-tri">Trier par</label>
+                  <div className="lecture-facturation-tri">
+                    <select id="facturation-tri" value={tri} onChange={(e) => setTri(e.target.value as CleTri)}>
+                      {TRIS.map((t) => <option key={t.cle} value={t.cle}>{t.label}</option>)}
+                    </select>
+                    <button type="button" className="app-btn-secondary" onClick={() => setDescendant((d) => !d)}
+                      aria-label={descendant ? "Trier par ordre croissant" : "Trier par ordre décroissant"}>
+                      {descendant ? "↓" : "↑"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </details>
+            {(puces.length > 0 || compterFiltres(filtres) > 0) && (
+              <div className="lecture-facturation-puces">
+                <PucesFiltres puces={puces} onToutEffacer={() => setFiltres({ ...FILTRES_VIDES, onglet: filtres.onglet })} />
+                {puces.length === 0 && (
+                  <button type="button" className="lecture-facturation-reset" onClick={() => poser({ recherche: "" })}>Effacer la recherche</button>
+                )}
+              </div>
+            )}
+          </section>
 
-            <PucesFiltres
-              puces={puces}
-              onToutEffacer={() => setFiltres({ ...FILTRES_VIDES, onglet: filtres.onglet })}
-            />
+          <section className="lecture-facturation-resume" aria-labelledby="facturation-resume">
+            <header className="lecture-facturation-entete">
+              <h3 id="facturation-resume">Vue d’ensemble</h3><p>{periode.libelle}</p>
+            </header>
+            <div className="lecture-facturation-reperes">
+              {indicateursVisuels.map((item) => {
+                const contenu = (
+                  <>
+                    <span className="lecture-facturation-texte">
+                      <span className="lecture-facturation-libelle">{item.label}</span>
+                      <strong>{argent(item.valeur)}</strong>
+                      <small>{item.info}</small>
+                    </span>
+                    <img src={item.photo} alt="" width="480" height="340" decoding="async" />
+                  </>
+                );
+                return item.id === "encaisse"
+                  ? <div className="lecture-facturation-repere" data-ton={item.id} key={item.id}>{contenu}</div>
+                  : (
+                    <button type="button" className="lecture-facturation-repere" data-ton={item.id} key={item.id}
+                      aria-label={item.action} aria-description={`${argent(item.valeur)}, ${item.info}`} aria-pressed={filtres.vue === item.id}
+                      onClick={() => poser({ vue: filtres.vue === item.id ? "" : item.id as FiltresFacturation["vue"] })}>
+                      {contenu}
+                    </button>
+                  );
+              })}
+            </div>
+          </section>
 
-            <div className="app-card">
+          <section className="lecture-facturation-journal" aria-labelledby="facturation-documents">
+            <header className="lecture-facturation-entete">
+              <div>
+                <h3 id="facturation-documents">Documents</h3>
+                <p role="status">{visibles.length} {visibles.length === 1 ? "document affiché" : "documents affichés"}</p>
+              </div>
+              {exports?.(visibles)}
+            </header>
+            <div className="lecture-facturation-registre">
               {visibles.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
                   <p className="text-sm text-muted-foreground">Aucun document ne correspond.</p>
@@ -540,6 +567,7 @@ export const FacturationView: React.FC<FacturationViewProps> = ({
               ) : (
                 <DataList
                   items={lignes}
+                  className="lecture-facturation-liste"
                   /* Une liasse de pièces, avec des pointillés de détachement. */
                   allure="document"
                   titrePrincipal="Document"
@@ -554,7 +582,7 @@ export const FacturationView: React.FC<FacturationViewProps> = ({
                 />
               )}
             </div>
-          </div>
+          </section>
         </>
       )}
     </div>
