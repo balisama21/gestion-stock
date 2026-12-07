@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Bell, CheckCircle2 } from "lucide-react";
+import { Bell, CheckCircle2, ChevronRight } from "lucide-react";
+import photoPriorites from "./accueil-priorites.webp";
 
 /**
  * À FAIRE MAINTENANT
@@ -60,6 +61,7 @@ export const CarteAFaire: React.FC<CarteAFaireProps> = ({ alertes, toutEstAJour 
           À faire maintenant
         </h2>
         <span className="acc-compteur">{alertes.length}</span>
+        <img className="acc-priorites-photo" src={photoPriorites} alt="" width="480" height="340" decoding="async" />
       </header>
 
       <ul className="acc-liste">
@@ -71,13 +73,14 @@ export const CarteAFaire: React.FC<CarteAFaireProps> = ({ alertes, toutEstAJour 
             </span>
             <button type="button" className="acc-alerte-action" onClick={a.onAction}>
               {a.action}
+              <ChevronRight aria-hidden="true" />
             </button>
           </li>
         ))}
       </ul>
 
       {(cachees > 0 || tout) && triees.length > VISIBLES && (
-        <button type="button" className="acc-plus" onClick={() => setTout((t) => !t)}>
+        <button type="button" className="acc-plus" aria-expanded={tout} onClick={() => setTout((t) => !t)}>
           {tout ? "Voir moins" : `Voir ${cachees} de plus`}
         </button>
       )}
