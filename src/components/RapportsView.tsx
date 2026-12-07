@@ -20,7 +20,10 @@ import { chiffreAffairesNet, effetDesAvoirsSurLaMarge, type AvoirDeVente } from 
 import type { Patrimoine } from "../lib/patrimoine";
 import { classerProduitsBilan, type ProduitClasseBilan } from "./classementProduitsBilan";
 import "./rapports-lecture.css";
-import illustrationMois from "./bilan-detail-mensuel.webp";
+import photoVentes from "./bilan-indicateur-ventes.webp";
+import photoPanier from "./bilan-indicateur-panier.webp";
+import photoEvolution from "./bilan-indicateur-evolution.webp";
+import photoAchats from "./bilan-indicateur-achats.webp";
 
 /**
  * Un montant qui peut être une perte. Il s'affichait toujours en vert avec
@@ -755,6 +758,22 @@ const ListeClassement: React.FC<{
   </div>
 );
 
+const IndicateurMois: React.FC<{
+  libelle: string;
+  photo: string;
+  ton: "ventes" | "panier" | "evolution" | "achats";
+  valeur: React.ReactNode;
+  classeValeur?: string;
+}> = ({ libelle, photo, ton, valeur, classeValeur }) => (
+  <div className={`app-mois-tuile lecture-bilan-indicateur lecture-bilan-indicateur-${ton}`}>
+    <div>
+      <small>{libelle}</small>
+      <b className={classeValeur}>{valeur}</b>
+    </div>
+    <img src={photo} alt="" width={240} height={240} loading="lazy" decoding="async" />
+  </div>
+);
+
 /**
  * Douze barres, une par mois : la hauteur dit le chiffre d'affaires, la
  * part foncée la marge. Un appui choisit un mois ; son détail s'affiche
@@ -809,45 +828,38 @@ const MoisParMois: React.FC<{ mois: StatMois[]; moisCourant: number; annee: numb
         ))}
       </div>
 
-      <div className="app-mois-detail lecture-bilan-mois-illustre" role="tabpanel">
+      <div className="app-mois-detail lecture-bilan-mois-indicateurs" role="tabpanel">
         <div className="app-mois-detail-tete">
           <b>
             {m.month} {annee}
           </b>
           {vide && <span>Aucune activité</span>}
         </div>
-        <img
-          className="lecture-bilan-mois-photo"
-          src={illustrationMois}
-          alt=""
-          width={660}
-          height={396}
-          loading="lazy"
-          decoding="async"
-        />
         <div className="app-mois-tuiles">
-          <span className="app-mois-tuile">
-            <small>Ventes</small>
-            <b>{m.countSales}</b>
-          </span>
-          <span className="app-mois-tuile">
-            <small>Panier moyen</small>
-            <b>{m.countSales > 0 ? formatCurrency(Math.round(m.ca / m.countSales)) : "—"}</b>
-          </span>
-          <span
-            className={`app-mois-tuile${evolution !== null && evolution < 0 ? " est-perte" : evolution !== null ? " est-resultat" : ""}`}
-          >
-            <small>vs {precedent ? precedent.month.toLowerCase() : "mois d'avant"}</small>
-            <b className={evolution === null ? "" : evolution < 0 ? "t-danger" : "t-success"}>
-              {evolution === null
+          <IndicateurMois libelle="Ventes" photo={photoVentes} ton="ventes" valeur={m.countSales} />
+          <IndicateurMois
+            libelle="Panier moyen"
+            photo={photoPanier}
+            ton="panier"
+            valeur={m.countSales > 0 ? formatCurrency(Math.round(m.ca / m.countSales)) : "—"}
+          />
+          <IndicateurMois
+            libelle={`vs ${precedent ? precedent.month.toLowerCase() : "mois d'avant"}`}
+            photo={photoEvolution}
+            ton="evolution"
+            classeValeur={evolution === null ? undefined : evolution < 0 ? "t-danger" : "t-success"}
+            valeur={
+              evolution === null
                 ? "—"
-                : `${evolution > 0 ? "+" : evolution < 0 ? "−" : ""}${Math.abs(evolution)} %`}
-            </b>
-          </span>
-          <span className="app-mois-tuile">
-            <small>Achats de stock</small>
-            <b>{formatCurrency(m.achats)}</b>
-          </span>
+                : `${evolution > 0 ? "+" : evolution < 0 ? "−" : ""}${Math.abs(evolution)} %`
+            }
+          />
+          <IndicateurMois
+            libelle="Achats de stock"
+            photo={photoAchats}
+            ton="achats"
+            valeur={formatCurrency(m.achats)}
+          />
         </div>
       </div>
       <p className="app-mois-legende" aria-hidden="true">
