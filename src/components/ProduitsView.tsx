@@ -2,13 +2,12 @@ import React, { useState, useMemo } from "react";
 import { Product, LocaleSetting, type StoreSettings } from "../types";
 import {
   Package,
-  LayoutGrid,
-  Star,
   Plus,
   Search,
+  X,
   AlertTriangle,
-  Filter,
-  CheckCircle2,
+  LayoutGrid,
+  ClipboardList,
   Save,
   RefreshCw,
   Pencil,
@@ -21,10 +20,10 @@ import {
   quantiteEnMots,
 } from "../utils/formulas";
 import { VariantBadge } from "./shared/VariantBadge";
-import { FilterBar, FilterField, PastilleFiltre } from "./shared/FilterBar";
 import { DataList, type DataListItem } from "./shared/DataList";
 import { VignetteProduit, vignettesParProduit } from "./shared/VignetteProduit";
-import { Deux, Stock, Texte } from "./shared/Cellules";
+import { Deux } from "./shared/Cellules";
+import "./produits/RepertoireProduits.css";
 import { Modal } from "./shared/Modal";
 import { PhotoProduitFiche } from "./produits/PhotoProduitFiche";
 import { DetailsProduit } from "./produits/DetailsProduit";
@@ -724,36 +723,33 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
           {rupture ? "Rupture" : `${quantiteEnMots(p.stockActuel, p.unite)} en stock`}
         </span>
       ),
-      sousTitre: p.numero,
+      sousTitre: [p.numero, categorie, showFournisseur ? p.fournisseur : null]
+        .filter(Boolean)
+        .join(" · "),
       cellules: {
-        categorie: <Texte valeur={categorie} />,
-        fournisseur: showFournisseur ? <Texte valeur={p.fournisseur || null} /> : null,
         vente: <Deux haut={formatCurrency(p.prixVenteDefaut)} />,
         achat: showPrixAchat ? (
           <Deux
             haut={formatCurrency(p.prixAchat)}
             bas={
               p.prixVenteDefaut > 0
-                ? `marge ${Math.round(((p.prixVenteDefaut - p.prixAchat) / p.prixVenteDefaut) * 100)} %`
+                ? `Marge ${Math.round(((p.prixVenteDefaut - p.prixAchat) / p.prixVenteDefaut) * 100)} %`
                 : undefined
             }
             tonBas={p.prixVenteDefaut >= p.prixAchat ? "succes" : "danger"}
           />
         ) : null,
-        stock: (
-          <Stock
-            quantite={p.stockActuel}
-            seuil={p.seuilAlerte}
-            suivi={suivi}
-            unite={p.unite}
-            detail={enCartons}
+        stock: suivi ? (
+          <Deux
+            haut={rupture ? "Rupture" : quantiteEnMots(p.stockActuel, p.unite)}
+            tonHaut={rupture ? "danger" : bas ? "alerte" : "neutre"}
+            bas={[enCartons, bas ? `Seuil : ${p.seuilAlerte}` : null].filter(Boolean).join(" · ")}
           />
-        ),
+        ) : <span className="app-cellule-bas">Non suivi</span>,
         reserve:
           p.stockReserve > 0 ? (
             <Deux haut={p.stockDisponible} bas={`${p.stockReserve} réservé(s)`} />
           ) : null,
-        seuil: <span className="tabular-nums text-muted-foreground">{p.seuilAlerte}</span>,
       },
       detailTitle: getProductLabel(p, products),
       detailSubtitle: p.numero,
@@ -893,134 +889,106 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
       )}
 
       {!reapproVisible && (
-        <>
-          {/* Recherche et filtres */}
-          <FilterBar
-            searchValue={searchTerm}
-            onSearchChange={setSearchTerm}
-            searchPlaceholder="Rechercher un produit, une référence, un fournisseur…"
-            /* La pastille du bouton « Filtres » ne compte que ce qu'il
-               range : l'état du stock, lui, se lit sur ses pastilles. */
-            activeFilterCount={
-              (supplierFilter !== "Tous" ? 1 : 0) + (categoryFilter !== "Tous" ? 1 : 0)
-            }
-            onReset={() => {
-              setStockFilter("Tous");
-              setSupplierFilter("Tous");
-              setCategoryFilter("Tous");
-              setSearchTerm("");
-            }}
-            rapides={(
-              [
-                {
-                  key: "Tous" as const,
-                  label: "Tous",
-                  count: products.length,
-                  icone: <LayoutGrid />,
-                },
-                {
-                  key: "OK" as const,
-                  label: "En stock",
-                  count: products.length - totalAlertesStock,
-                  icone: <Package />,
-                },
-                {
-                  key: "Alerte" as const,
-                  label: "Alertes",
-                  count: totalAlertesStock,
-                  icone: <AlertTriangle />,
-                },
-                ...(reglagesAlertes.prealerteActive
-                  ? [
-                      {
-                        key: FILTRE_A_RECOMMANDER,
-                        label: "À recommander",
-                        count: totalARecommander,
-                        icone: <Star />,
-                      },
-                    ]
-                  : []),
-              ] as { key: FiltreStock; label: string; count: number; icone: React.ReactNode }[]
-            ).map((opt) => (
-              <PastilleFiltre
-                key={opt.key}
-                actif={stockFilter === opt.key}
-                compte={opt.count}
-                icone={opt.icone}
-                onClick={() => setStockFilter(opt.key)}
-              >
-                {opt.label}
-              </PastilleFiltre>
-            ))}
-          >
+        <section className="produits-repertoire" aria-label="Liste des produits">
+          <div className="produits-repertoire-barre">
+            <div className="produits-repertoire-recherche">
+              <Search className="h-4 w-4" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Rechercher un produit, une référence…"
+                aria-label="Rechercher un produit, une référence, un fournisseur"
+              />
+            </div>
             {optionsCategorie.length > 0 && (
-              <FilterField label="Catégorie">
-                <select
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="app-field-sm lg:w-auto"
-                  aria-label="Catégorie"
-                >
-                  <option value="Tous">Toutes les catégories</option>
-                  {optionsCategorie.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.libelle}
-                    </option>
-                  ))}
-                  <option value="aucune">Sans catégorie</option>
-                </select>
-              </FilterField>
-            )}
-
-            <FilterField label="Fournisseur">
               <select
-                value={supplierFilter}
-                onChange={(e) => setSupplierFilter(e.target.value)}
-                className="app-field-sm lg:w-auto"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                aria-label="Catégorie"
               >
-                <option value="Tous">Tous les fournisseurs</option>
-                {uniqueSuppliers.map((sup) => (
-                  <option key={sup} value={sup}>
-                    {sup}
+                <option value="Tous">Toutes les catégories</option>
+                {optionsCategorie.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.libelle}
                   </option>
                 ))}
+                <option value="aucune">Sans catégorie</option>
               </select>
-            </FilterField>
-          </FilterBar>
-
-          {/* Liste unique — desktop ET mobile.
-          Une fiche produit ne se lit pas comme une transaction : ce qui
-          compte ici est le nom, l'état du stock et le prix de vente,
-          pas un montant total. Le stock devient donc le badge, et le
-          prix le montant de droite. */}
-          <div className="app-card overflow-hidden">
-            <DataList
-              emptyLabel="Aucun produit ne correspond à ces filtres."
-              allure="produit"
-              ouvrir={ficheAOuvrir}
-              titrePrincipal="Produit"
-              colonnes={[
-                ...(optionsCategorie.length > 0
-                  ? [{ cle: "categorie", titre: "Catégorie", large: showFournisseur }]
-                  : []),
-                ...(showFournisseur ? [{ cle: "fournisseur", titre: "Fournisseur" }] : []),
-                { cle: "vente", titre: "Prix de vente", align: "droite" as const },
-                ...(showPrixAchat
-                  ? [{ cle: "achat", titre: "Prix d'achat", align: "droite" as const }]
-                  : []),
-                { cle: "stock", titre: "Stock", align: "droite" as const, largeur: "7.5rem" },
-                {
-                  cle: "reserve",
-                  titre: "Disponible",
-                  align: "droite" as const,
-                  large: true,
-                },
-                { cle: "seuil", titre: "Seuil", align: "droite" as const, large: true },
-              ]}
-              items={filteredProducts.map(versItemProduit)}
-            />
+            )}
+            <select
+              value={supplierFilter}
+              onChange={(e) => setSupplierFilter(e.target.value)}
+              aria-label="Fournisseur"
+            >
+              <option value="Tous">Tous les fournisseurs</option>
+              {uniqueSuppliers.map((sup) => (
+                <option key={sup} value={sup}>
+                  {sup}
+                </option>
+              ))}
+            </select>
           </div>
-        </>
+
+          <div className="produits-repertoire-outils">
+            <div className="produits-repertoire-statut" role="group" aria-label="État du stock">
+              {([
+                { key: "Tous", label: "Tous", count: products.length, Icon: LayoutGrid, ton: "neutre" },
+                { key: "OK", label: "En stock", count: products.length - totalAlertesStock, Icon: Package, ton: "stock" },
+                { key: "Alerte", label: "Alertes", count: totalAlertesStock, Icon: AlertTriangle, ton: "alerte" },
+                ...(reglagesAlertes.prealerteActive
+                  ? [{ key: FILTRE_A_RECOMMANDER as typeof FILTRE_A_RECOMMANDER, label: "À recommander", count: totalARecommander, Icon: ClipboardList, ton: "reappro" }]
+                  : []),
+              ] satisfies { key: FiltreStock; label: string; count: number; Icon: typeof Package; ton: string }[]).map((opt) => (
+                <button
+                  type="button"
+                  key={opt.key}
+                  data-ton={opt.ton}
+                  aria-pressed={stockFilter === opt.key}
+                  onClick={() => setStockFilter(opt.key)}
+                >
+                  <opt.Icon className="produits-statut-icone" aria-hidden="true" />
+                  <span className="produits-statut-libelle">{opt.label}</span>{" "}
+                  <span className="produits-statut-compte">{opt.count}</span>
+                </button>
+              ))}
+            </div>
+            <div className="produits-repertoire-resultat">
+              <span role="status">
+                {filteredProducts.length} produit{filteredProducts.length > 1 ? "s" : ""}
+              </span>
+              {(stockFilter !== "Tous" || supplierFilter !== "Tous" || categoryFilter !== "Tous" || searchTerm) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStockFilter("Tous");
+                    setSupplierFilter("Tous");
+                    setCategoryFilter("Tous");
+                    setSearchTerm("");
+                  }}
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" /> Réinitialiser
+                </button>
+              )}
+            </div>
+          </div>
+
+          <DataList
+            emptyLabel="Aucun produit ne correspond à ces filtres."
+            allure="produit"
+            ouvrir={ficheAOuvrir}
+            titrePrincipal="Produit"
+            colonnes={[
+              { cle: "vente", titre: "Prix de vente", align: "droite" as const },
+              ...(showPrixAchat
+                ? [{ cle: "achat", titre: "Prix d'achat", align: "droite" as const }]
+                : []),
+              { cle: "stock", titre: "Stock", align: "droite" as const, largeur: "9rem" },
+              { cle: "reserve", titre: "Disponible", align: "droite" as const, large: true },
+            ]}
+            items={filteredProducts.map(versItemProduit)}
+          />
+        </section>
       )}
 
       {/* ── Nouveau produit ── */}
