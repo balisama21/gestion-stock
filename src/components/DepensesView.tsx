@@ -7,17 +7,12 @@ import {
   Check,
   Save,
   Plus,
-  Wallet,
   Edit3,
   Trash2,
   Image as ImageIcon,
   Printer,
   Search,
-  Filter,
   Download,
-  RefreshCw,
-  ShoppingBag,
-  TrendingDown,
   Banknote as BilletPicto,
   Package as ColisPicto,
   Receipt as RecuPicto,
@@ -28,11 +23,9 @@ import { SelecteurListe } from "./shared/SelecteurListe";
 import { SelecteurPersonne } from "./shared/SelecteurPersonne";
 import { cleDeListe } from "../lib/listes";
 import type { Personne } from "../lib/personnes";
-import { FilterBar, FilterField } from "./shared/FilterBar";
 import { DataList, type DataListItem, libelleDuJour, Picto } from "./shared/DataList";
 import { DateJour, Deux, Texte } from "./shared/Cellules";
 import { adresseDocument, envoyerFichier, reduireImage } from "../lib/stockageFichiers";
-import { StatCol } from "./shared/StatBar";
 import { Modal } from "./shared/Modal";
 import { exporterPdf, exporterImage, imprimerDocument, nomDeFichier } from "../lib/documentExport";
 import { reprendreApresDeploiement, messageDErreurExport } from "../lib/chunkRecovery";
@@ -46,6 +39,11 @@ import {
 } from "../lib/cibleRecherche";
 import { symboleDeSaisie } from "../lib/affichageDevise";
 import { useConfirmation } from "../hooks/useConfirmation";
+import photoTotal from "./depenses-total.webp";
+import photoRetraits from "./depenses-retraits.webp";
+import photoStock from "./depenses-stock.webp";
+import photoFrais from "./depenses-frais.webp";
+import "./depenses-lecture.css";
 
 interface DepensesViewProps {
   expenses: Expense[];
@@ -123,6 +121,8 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
   useFiltreInitial("depenses", (f) => {
     if (f === FILTRE_CREATION) setIsModalOpen(true);
   });
+
+  const rechercheRef = useRef<HTMLInputElement>(null);
 
   // Search & Filter State
   const [searchTerm, setSearchTerm] = useState("");
@@ -291,6 +291,14 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
   const totalAutres = expenses
     .filter((e) => e.type === "Autre dépense")
     .reduce((acc, e) => acc + e.montant, 0);
+
+  const reperes = [
+    { cle: "total", titre: "Total des dépenses", valeur: totalDepenses, photo: photoTotal },
+    { cle: "retraits", titre: "Retraits de caisse", valeur: totalRetraits, photo: photoRetraits },
+    { cle: "stock", titre: "Achats de stock", valeur: totalAchatsStock, photo: photoStock },
+    { cle: "frais", titre: "Autres frais", valeur: totalAutres, photo: photoFrais },
+  ];
+  const filtresActifs = searchTerm !== "" || sellerFilter !== "Tous" || typeFilter !== "Tous";
 
   // Filtered Data for Report Generator
   // Libellé de la période couverte, écrit une fois pour les deux
@@ -475,8 +483,7 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
   });
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <div className="lecture-depenses space-y-6 pb-10">
       <PageHeader
         icon={<ArrowRightLeft className="w-5 h-5 t-danger" />}
         module="depenses"
@@ -506,87 +513,76 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
         }
       />
 
-      {/* Indicateurs */}
-      <div className="app-statbar grid-cols-2 lg:grid-cols-4">
-        <StatCol
-          label="Total"
-          value={formatCurrency(totalDepenses)}
-          hint="toutes dépenses"
-          icon={<TrendingDown className="w-5 h-5" />}
-          tone="danger"
-        />
-        <StatCol
-          label="Retraits"
-          value={formatCurrency(totalRetraits)}
-          hint="argent sorti de caisse"
-          icon={<Wallet className="w-5 h-5" />}
-          tone="warning"
-        />
-        <StatCol
-          label="Achats de stock"
-          value={formatCurrency(totalAchatsStock)}
-          hint="réapprovisionnement"
-          icon={<ShoppingBag className="w-5 h-5" />}
-          tone="violet"
-        />
-        <StatCol
-          label="Autres frais"
-          value={formatCurrency(totalAutres)}
-          hint="frais divers"
-          icon={<ArrowRightLeft className="w-5 h-5" />}
-          tone="info"
-        />
-      </div>
+      <section aria-labelledby="depenses-reperes">
+        <div className="lecture-depenses-entete">
+          <h3 id="depenses-reperes">Vue d’ensemble</h3>
+          <p>Toutes les dépenses</p>
+        </div>
+        <div className="lecture-depenses-reperes">
+          {reperes.map(({cle,titre,valeur,photo}) => (
+            <article className="lecture-depenses-repere" data-ton={cle} key={cle}>
+              <div>
+                <h4>{titre}</h4>
+                <p>{formatCurrency(valeur)}</p>
+              </div>
+              <img src={photo} alt="" width="480" height="340" decoding="async" />
+            </article>
+          ))}
+        </div>
+      </section>
 
-      {/* Recherche et filtres */}
-      <FilterBar
-        searchValue={searchTerm}
-        onSearchChange={setSearchTerm}
-        searchPlaceholder="Rechercher un vendeur, une note, une référence…"
-        activeFilterCount={(sellerFilter !== "Tous" ? 1 : 0) + (typeFilter !== "Tous" ? 1 : 0)}
-        onReset={() => {
-          setSearchTerm("");
-          setSellerFilter("Tous");
-          setTypeFilter("Tous");
-        }}
-      >
-        {avecEquipe && (
-          <FilterField label="Vendeur">
-            <select
-              value={sellerFilter}
-              onChange={(e) => setSellerFilter(e.target.value)}
-              className="app-field-sm lg:w-auto"
-            >
-              <option value="Tous">Tous les vendeurs</option>
-              {sellers.map((s) => (
-                <option key={s.id} value={s.nom}>
-                  {s.nom}
-                </option>
-              ))}
-            </select>
-          </FilterField>
-        )}
-
-        <FilterField label="Type">
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="app-field-sm lg:w-auto"
-          >
+      <section className="lecture-depenses-filtres" aria-label="Filtres des dépenses">
+        <div className="lecture-depenses-recherche">
+          <label htmlFor="depenses-recherche">Rechercher</label>
+          <div className="lecture-depenses-champ">
+            <Search aria-hidden="true" />
+            <input
+              id="depenses-recherche"
+              ref={rechercheRef}
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Motif, référence ou nom…"
+            />
+          </div>
+        </div>
+        <div className="lecture-depenses-select">
+          <label htmlFor="depenses-filtre-type">Type de dépense</label>
+          <select id="depenses-filtre-type" value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}>
             <option value="Tous">Tous les types</option>
-            <option value="Retrait d'argent">Retrait d'argent</option>
+            <option value="Retrait d'argent">Retrait d’argent</option>
             <option value="Achat de stock">Achat de stock</option>
             <option value="Autre dépense">Autre dépense</option>
           </select>
-        </FilterField>
-      </FilterBar>
+        </div>
+        {avecEquipe && (
+          <div className="lecture-depenses-select">
+            <label htmlFor="depenses-filtre-vendeur">{libelleEffectuePar}</label>
+            <select id="depenses-filtre-vendeur" value={sellerFilter}
+              onChange={(e) => setSellerFilter(e.target.value)}>
+              <option value="Tous">Toute l’équipe</option>
+              {sellers.map((s) => <option key={s.id} value={s.nom}>{s.nom}</option>)}
+            </select>
+          </div>
+        )}
+        {filtresActifs && (
+          <button type="button" className="lecture-depenses-reset" onClick={() => {
+            setSearchTerm("");
+            setSellerFilter("Tous");
+            setTypeFilter("Tous");
+            rechercheRef.current?.focus();
+          }}>Réinitialiser les filtres</button>
+        )}
+      </section>
 
-      {/* Liste unique — desktop ET mobile.
-          Sur une dépense, ce qu'on cherche c'est « qui a sorti combien
-          et pourquoi » : le motif devient donc la ligne principale, le
-          vendeur et la date passent en gris, et le type sert de badge. */}
-      <div className="app-card overflow-hidden">
+      <section className="lecture-depenses-journal" aria-labelledby="depenses-journal">
+        <header className="lecture-depenses-entete">
+          <h3 id="depenses-journal">Journal des dépenses</h3>
+          <p role="status">{filteredExpenses.length} {filteredExpenses.length === 1 ? "dépense affichée" : "dépenses affichées"}</p>
+        </header>
         <DataList
+          className="lecture-depenses-liste"
           emptyLabel="Aucune dépense ne correspond à ces filtres."
           /* Une frise : chaque dépense est un point sur la ligne du temps. */
           allure="chronologie"
@@ -601,7 +597,7 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
           ]}
           items={filteredExpenses.map(versItemDepense)}
         />
-      </div>
+      </section>
 
       {/* ── Journal & relevé des dépenses ──
           Le document imprimable est conservé tel quel. */}
@@ -974,8 +970,8 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
             </p>
           )}
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">Date</label>
-            <input
+            <label htmlFor="depense-ajout-date" className="mb-1.5 block text-sm font-medium text-foreground">Date</label>
+            <input id="depense-ajout-date"
               type="date"
               required
               value={date}
@@ -998,8 +994,8 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
           />
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">Type</label>
-            <select
+            <label htmlFor="depense-ajout-type" className="mb-1.5 block text-sm font-medium text-foreground">Type</label>
+            <select id="depense-ajout-type"
               value={type}
               onChange={(e: any) => setType(e.target.value)}
               className="app-field"
@@ -1084,10 +1080,10 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
           )}
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">
+            <label htmlFor="depense-ajout-montant" className="mb-1.5 block text-sm font-medium text-foreground">
               Montant ({symboleDeSaisie()})
             </label>
-            <input
+            <input id="depense-ajout-montant"
               type="number"
               required
               min="1"
@@ -1099,8 +1095,8 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">Motif</label>
-            <textarea
+            <label htmlFor="depense-ajout-motif" className="mb-1.5 block text-sm font-medium text-foreground">Motif</label>
+            <textarea id="depense-ajout-motif"
               rows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}
