@@ -6,8 +6,6 @@ import {
   PlusCircle,
   Trash2,
   Plus,
-  ShieldCheck,
-  Building2,
   FileSpreadsheet,
   PiggyBank,
   Landmark,
@@ -17,18 +15,21 @@ import {
   RotateCcw,
   Users,
 } from "lucide-react";
-import { Cascade } from "./shared/Cascade";
 import { formatCurrency, formatDateLocale } from "../utils/formulas";
 import { PageHeader } from "./shared/PageHeader";
-import { StatCol } from "./shared/StatBar";
-import { DataList, type DataListItem, libelleDuJour, Picto } from "./shared/DataList";
+import { DataList, type DataListItem, libelleDuJour } from "./shared/DataList";
 import { useOuvertureFiche } from "../lib/cibleRecherche";
 import { Modal } from "./shared/Modal";
 import { dateDuJour } from "../lib/dates";
 import { symboleDeSaisie } from "../lib/affichageDevise";
 import { useConfirmation } from "../hooks/useConfirmation";
+import photoTresorerie from "./capital-tresorerie.webp";
+import photoFonds from "./capital-fonds.webp";
+import photoSeuil from "./capital-seuil.webp";
+import photoRegistre from "./capital-registre.webp";
+import "./capital-lecture.css";
 
-/** L'icône de chaque poste de la trésorerie, dans la cascade. */
+/** L’icône de chaque poste de la trésorerie. */
 const ICONE_POSTE: Record<string, React.ReactNode> = {
   initial: <Landmark />,
   apports: <PiggyBank />,
@@ -149,7 +150,7 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
   };
 
   /**
-   * Les cinq postes qui composent la trésorerie disponible, dans l'ordre
+   * Les sept postes qui composent la trésorerie disponible, dans l'ordre
    * du calcul. Aucune ligne n'est masquée quand elle vaut zéro : c'est un
    * état financier, et une ligne absente casserait l'addition que le
    * lecteur refait de tête jusqu'au total.
@@ -213,6 +214,16 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
     },
   ];
 
+  // Même total que l’ancienne cascade : somme des postes, dans leur ordre.
+  const soldeComposition = composition.reduce(
+    (solde, poste) => solde + (poste.sign === "+" ? poste.value : -poste.value),
+    0,
+  );
+  const familles = [
+    { titre: "Fonds et encaissements", signe: "+", ton: "entrees" },
+    { titre: "Sorties d’argent", signe: "−", ton: "sorties" },
+  ] as const;
+
   const couverture =
     capital.seuilAlerteTresorerie > 0
       ? `${Math.round((capital.tresorerieGlobaleActuelle / capital.seuilAlerteTresorerie) * 100)} %`
@@ -222,18 +233,9 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
   const versItemApport = (app: CapitalApport): DataListItem => ({
     id: app.id,
     groupe: libelleDuJour(app.date),
-    leading: (
-      <Picto ton="vert">
-        <PiggyBank />
-      </Picto>
-    ),
-    // La part de cet apport dans tout ce qui a été apporté.
-    jauge:
+    amountHint:
       capital.apportsTotal > 0
-        ? {
-            part: app.montant / capital.apportsTotal,
-            libelle: `${Math.round((app.montant / capital.apportsTotal) * 100)} % des apports`,
-          }
+        ? `${Math.round((app.montant / capital.apportsTotal) * 100)} % des apports`
         : undefined,
     primary: app.source,
     // La date est le titre du groupe : pas sur chaque ligne.
@@ -273,7 +275,7 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
   });
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="lecture-capital space-y-6 pb-12">
       <PageHeader
         icon={<Wallet className="h-5 w-5 text-muted-foreground" />}
         module="capital"
@@ -298,118 +300,97 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
         }
       />
 
-      {/* Trésorerie disponible.
-          Le bloc de fond coloré a disparu : c'est un filet à gauche et un
-          badge de statut qui portent l'alerte, le reste de la carte reste
-          blanc comme partout ailleurs. */}
-      <div
-        className={`app-grand-chiffre app-grand-chiffre--bloc app-feuille ${
-          isNegative ? "app-grand-chiffre--danger" : isLow ? "app-grand-chiffre--warning" : ""
-        }`}
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              Trésorerie disponible
-            </div>
-            <div
-              className={`font-mono text-2xl font-semibold tabular-nums ${
-                isNegative ? "t-danger" : "text-foreground"
-              }`}
-            >
-              {formatCurrency(capital.tresorerieGlobaleActuelle)}
-            </div>
-          </div>
-
-          <span
-            className={`app-badge ${
+      <section className="lecture-capital-reperes" aria-label="Repères de trésorerie">
+        <article
+          className="lecture-capital-repere"
+          data-ton={isNegative ? "danger" : isLow ? "alerte" : "solde"}
+          data-principal="true"
+        >
+          <div className="lecture-capital-repere-texte">
+            <h3>Trésorerie disponible</h3>
+            <p className="lecture-capital-valeur">{formatCurrency(capital.tresorerieGlobaleActuelle)}</p>
+            <span className={`app-badge ${
               isNegative ? "app-badge-danger" : isLow ? "app-badge-warning" : "app-badge-success"
-            }`}
-          >
-            {isNegative ? "Négative" : isLow ? "Sous le seuil" : "Saine"}
-          </span>
-        </div>
-
-        <p className="mt-2 text-xs text-muted-foreground">
-          {isNegative
-            ? "Les dépenses et les achats dépassent les encaissements."
-            : isLow
-              ? `En dessous de votre seuil d'alerte, fixé à ${formatCurrency(capital.seuilAlerteTresorerie)}.`
-              : "Au-dessus de votre seuil d'alerte."}
-        </p>
-      </div>
-
-      {/* ── D'où vient la trésorerie ──
-          Une cascade plutôt qu'un tableau : chaque poste fait avancer ou
-          reculer le solde, et sa piste le montre — un pas vert vers la
-          droite pour ce qui entre, un pas rouge vers la gauche pour ce
-          qui sort, jusqu'à la trésorerie disponible, en plein. Les sept
-          postes restent tous là, même à zéro : c'est un état financier,
-          et l'addition doit pouvoir se refaire de tête. */}
-      <section className="space-y-3" aria-labelledby="capital-composition">
-        <div className="flex items-end justify-between gap-3 px-1">
-          <div>
-            <h3 id="capital-composition" className="text-base font-bold text-foreground">
-              D&apos;où vient votre trésorerie
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Chaque poste, et ce qu&apos;il fait au solde.
+            }`}>
+              {isNegative ? "Négative" : isLow ? "Sous le seuil" : "Saine"}
+            </span>
+            <p className="lecture-capital-repere-note">
+              {isNegative
+                ? "La trésorerie est en dessous de zéro."
+                : isLow
+                  ? `Seuil d’alerte : ${formatCurrency(capital.seuilAlerteTresorerie)}.`
+                  : "Au-dessus de votre seuil d’alerte."}
             </p>
           </div>
-        </div>
-        <Cascade
-          format={formatCurrency}
-          etapes={[
-            ...composition.map((l) => ({
-              cle: l.key,
-              libelle: l.label,
-              detail: l.hint,
-              montant: l.sign === "+" ? l.value : -l.value,
-              icone: ICONE_POSTE[l.key],
-            })),
-            {
-              cle: "total",
-              libelle: "Trésorerie disponible",
-              detail: isNegative ? "Le solde est négatif" : "Ce qui est réellement en caisse",
-              total: true,
-              icone: <Wallet />,
-            },
-          ]}
-        />
+          <img src={photoTresorerie} alt="" width="480" height="360" decoding="async" />
+        </article>
+        <article className="lecture-capital-repere" data-ton="fonds">
+          <div className="lecture-capital-repere-texte">
+            <h3>Fonds propres</h3>
+            <p className="lecture-capital-valeur">{formatCurrency(capital.capitalInitial + capital.apportsTotal)}</p>
+            <p className="lecture-capital-repere-note">Capital initial + apports</p>
+          </div>
+          <img src={photoFonds} alt="" width="480" height="360" decoding="async" />
+        </article>
+        <article className="lecture-capital-repere" data-ton={isLow ? "alerte" : "seuil"}>
+          <div className="lecture-capital-repere-texte">
+            <h3>Couverture du seuil</h3>
+            <p className="lecture-capital-valeur">{couverture}</p>
+            <p className="lecture-capital-repere-note">Seuil fixé à {formatCurrency(capital.seuilAlerteTresorerie)}</p>
+          </div>
+          <img src={photoSeuil} alt="" width="480" height="360" decoding="async" />
+        </article>
       </section>
 
-      {/* Deux lectures de solidité, sorties de la carte « Couverture &
-          santé » qui mélangeait indicateurs et rappel de formule. */}
-      <div className="app-statbar grid-cols-1 sm:grid-cols-2">
-        <StatCol
-          label="Fonds propres"
-          value={formatCurrency(capital.capitalInitial + capital.apportsTotal)}
-          hint="Capital initial + apports"
-          icon={<Building2 className="h-3.5 w-3.5" />}
-        />
-        <StatCol
-          label="Couverture du seuil"
-          value={couverture}
-          hint={`Seuil fixé à ${formatCurrency(capital.seuilAlerteTresorerie)}`}
-          alert={isLow}
-          icon={<ShieldCheck className="h-3.5 w-3.5" />}
-        />
-      </div>
+      <section className="lecture-capital-composition" aria-labelledby="capital-composition">
+        <header>
+          <h3 id="capital-composition" className="lecture-capital-titre">D’où vient votre trésorerie</h3>
+          <p>Les fonds et encaissements d’un côté, les sorties d’argent de l’autre.</p>
+        </header>
+        <div className="lecture-capital-familles">
+          {familles.map((famille) => (
+            <section key={famille.ton} className="lecture-capital-famille" data-ton={famille.ton} aria-labelledby={`capital-${famille.ton}`}>
+              <h4 id={`capital-${famille.ton}`}>{famille.titre}</h4>
+              <ul role="list">
+                {composition.filter((ligne) => ligne.sign === famille.signe).map((ligne) => {
+                  const montantSigne = ligne.sign === "+" ? ligne.value : -ligne.value;
+                  const retire = montantSigne < 0 || Object.is(montantSigne, -0);
+                  return (
+                    <li key={ligne.key} className="lecture-capital-ligne">
+                      <span className="lecture-capital-picto" aria-hidden="true">{ICONE_POSTE[ligne.key]}</span>
+                      <div>
+                        <span>{ligne.label}</span>
+                        {ligne.hint && <small>{ligne.hint}</small>}
+                      </div>
+                      <strong>{retire ? "−" : "+"} {formatCurrency(Math.abs(montantSigne))}</strong>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <p className="lecture-capital-total">
+          <span>Solde des mouvements ci-dessus</span>
+          <strong>{soldeComposition < 0 ? "− " : ""}{formatCurrency(Math.abs(soldeComposition))}</strong>
+        </p>
+      </section>
 
       {/* Réglages.
           Le fond initial et le seuil d'alerte étaient dispersés, l'un au
           fond d'une carte d'indicateur, l'autre dans le bandeau. Ce sont
           deux paramètres et non deux chiffres : ils sont réunis. */}
-      <div className="app-card p-4 sm:p-5">
-        <h3 className="app-section-title mb-3">Réglages</h3>
+      <section className="lecture-capital-reglages" aria-labelledby="capital-reglages">
+        <h3 id="capital-reglages" className="lecture-capital-titre mb-3">Réglages de trésorerie</h3>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">
+            <label htmlFor="capital-initial" className="mb-1.5 block text-sm font-medium text-foreground">
               Capital initial ({symboleDeSaisie()})
             </label>
             <input
               type="number"
+              id="capital-initial"
               value={capitalInitialInput}
               onChange={(e) => setCapitalInitialInput(e.target.value)}
               onBlur={commitCapitalInitial}
@@ -424,11 +405,12 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">
+            <label htmlFor="capital-seuil" className="mb-1.5 block text-sm font-medium text-foreground">
               Seuil d'alerte ({symboleDeSaisie()})
             </label>
             <input
               type="number"
+              id="capital-seuil"
               value={seuilInput}
               onChange={(e) => setSeuilInput(e.target.value)}
               onBlur={commitSeuil}
@@ -442,33 +424,32 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
             </p>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Historique des apports — un registre : qui a remis de l'argent,
-          quand, et pourquoi. Le motif complet s'ouvre au clic. */}
-      <div className="app-card overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="app-section-title">
-            <Building2 className="h-4 w-4" />
-            Apports en capital
-          </h3>
+      <section className="lecture-capital-registre" aria-labelledby="capital-registre">
+        <header className="lecture-capital-registre-entete">
+          <img src={photoRegistre} alt="" width="480" height="320" decoding="async" loading="lazy" />
+          <div>
+            <h3 id="capital-registre" className="lecture-capital-titre">Apports en capital</h3>
+            <p>Retrouvez qui a ajouté des fonds, quand et pour quel motif.</p>
+          </div>
           <button
             onClick={() => setIsApportModalOpen(true)}
-            className="app-btn-secondary w-full sm:w-auto"
+            className="app-btn-secondary"
           >
             <Plus className="h-4 w-4" />
             Nouvel apport
           </button>
-        </div>
+        </header>
 
         <DataList
           emptyLabel="Aucun apport enregistré pour le moment."
-          /* Des jalons : chaque apport, et sa part dans le capital apporté. */
+          className="lecture-capital-registre-liste"
           allure="jalon"
           ouvrir={ficheAOuvrir}
           items={apports.map(versItemApport)}
         />
-      </div>
+      </section>
 
       {/* ── Nouvel apport ── */}
       <Modal
@@ -510,7 +491,7 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
             </p>
           )}
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">
+            <label htmlFor="capital-apport-montant" className="mb-1.5 block text-sm font-medium text-foreground">
               Montant de l'apport ({symboleDeSaisie()})
             </label>
             <input
@@ -518,6 +499,7 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
               required
               min="1"
               placeholder="Ex : 100000"
+              id="capital-apport-montant"
               value={montant}
               onChange={(e) => setMontant(e.target.value)}
               className="app-field font-mono"
@@ -525,11 +507,12 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">Source</label>
+            <label htmlFor="capital-apport-source" className="mb-1.5 block text-sm font-medium text-foreground">Source</label>
             <input
               type="text"
               required
               placeholder="Ex : injection associé, prêt, réserve"
+              id="capital-apport-source"
               value={source}
               onChange={(e) => setSource(e.target.value)}
               className="app-field"
@@ -537,10 +520,11 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">Date</label>
+            <label htmlFor="capital-apport-date" className="mb-1.5 block text-sm font-medium text-foreground">Date</label>
             <input
               type="date"
               required
+              id="capital-apport-date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
               className="app-field font-mono"
@@ -548,12 +532,13 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">
+            <label htmlFor="capital-apport-note" className="mb-1.5 block text-sm font-medium text-foreground">
               Note (optionnel)
             </label>
             <textarea
               rows={2}
               placeholder="Motif, détails supplémentaires..."
+              id="capital-apport-note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               className="app-field"
