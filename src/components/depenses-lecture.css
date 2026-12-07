@@ -1,0 +1,74 @@
+.lecture-depenses { container-type: inline-size; }
+.lecture-depenses .app-page-title, .lecture-depenses-entete h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700; letter-spacing: -.025em; line-height: 1.16;
+}
+.lecture-depenses .app-page-title { font-size: clamp(1.65rem, 1.2rem + 1.2cqi, 2.35rem); white-space: normal; }
+.lecture-depenses-entete {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: .25rem .8rem; margin-bottom: .55rem;
+}
+.lecture-depenses-entete h3 { font-size: 1.33rem; }
+.lecture-depenses-entete p { font-size: .85rem; color: var(--muted-foreground); }
+.lecture-depenses-reperes { display: grid; gap: .66rem; }
+.lecture-depenses-repere {
+  background: #ebf3ed; color: #24322b;
+  border: 1px solid rgb(35 57 48 / .11); border-radius: 15px;
+  display: grid; grid-template-columns: minmax(0,1fr) 30%; align-items: center; gap: .4rem;
+  padding: .62rem clamp(.72rem, 1.5cqi, 1.15rem); min-width: 0;
+}
+.lecture-depenses-repere[data-ton="retraits"] { background: #f0ebdd; }
+.lecture-depenses-repere[data-ton="stock"] { background: #eaf0f4; }
+.lecture-depenses-repere[data-ton="frais"] { background: #f7ece7; }
+.lecture-depenses-repere h4 { font-size: .86rem; font-weight: 700; }
+.lecture-depenses-repere p {
+  margin-top: .2rem; font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.22rem, .99rem + .95cqi, 1.77rem); line-height: 1.12;
+  font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.lecture-depenses-repere img { width: 100%; height: auto; max-height: 4.6rem; object-fit: contain; }
+.lecture-depenses-filtres {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: .62rem .8rem;
+  padding-bottom: .8rem; border-bottom: 1px solid var(--border);
+}
+.lecture-depenses-filtres label {
+  display: block; margin-bottom: .24rem; color: var(--muted-foreground);
+  font-size: .83rem; font-weight: 650;
+}
+.lecture-depenses-recherche { min-width: 0; flex: 1 1 13rem; max-width: 22rem; }
+.lecture-depenses-champ { position: relative; }
+.lecture-depenses-champ svg {
+  position: absolute; left: .65rem; top: 50%; transform: translateY(-50%);
+  width: 1rem; height: 1rem; color: var(--muted-foreground); pointer-events: none;
+}
+.lecture-depenses-select { flex: 0 1 12rem; min-width: min(100%,10rem); }
+.lecture-depenses-filtres input, .lecture-depenses-filtres select {
+  width: 100%; min-width: 0; min-height: 2.68rem; padding: .45rem .65rem;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--card); color: var(--foreground); font-size: .91rem;
+}
+.lecture-depenses-filtres input { padding-inline-start: 2rem; }
+.lecture-depenses-filtres select { font-weight: 600; }
+.lecture-depenses-reset {
+  min-height: 2.68rem; padding: .25rem .1rem; color: var(--primary); font-size: .85rem;
+  font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+.lecture-depenses-journal { min-width: 0; }
+.lecture-depenses-journal .lecture-depenses-entete { padding-bottom: .55rem; border-bottom: 1px solid var(--border); }
+.lecture-depenses-liste.app-grille-cadre { border: 0; border-radius: 0; box-shadow: none; }
+.lecture-depenses-liste.app-grille-cadre .app-grille { background: transparent; }
+.lecture-depenses-liste.app-allure-chronologie { gap: .6rem; }
+.lecture-depenses-liste.app-allure-chronologie .app-list-row { padding-block: .53rem; }
+.lecture-depenses-liste.app-allure-chronologie .app-ligne-prix .app-list-amount {
+  white-space: normal; overflow-wrap: anywhere;
+}
+@container (min-width: 480px) {
+  .lecture-depenses-reperes { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container (min-width: 920px) {
+  .lecture-depenses-reperes { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@container (max-width: 430px) {
+  .lecture-depenses-recherche, .lecture-depenses-select { flex-basis: 100%; max-width: 100%; }
+  .lecture-depenses-reset { min-height: 2.3rem; }
+}
