@@ -7,11 +7,9 @@ import {
   ShoppingBag,
   Check,
   Plus,
-  Filter,
   CreditCard,
   Package,
   Clock,
-  CheckCircle2,
   XCircle,
   Truck,
   AlertCircle,
@@ -19,14 +17,13 @@ import {
   X,
   User,
   Calendar,
-  DollarSign,
   History,
   Trash2,
 } from "lucide-react";
 import { formatCurrency, getProductLabel, getSaleLabel, quantiteEnMots } from "../utils/formulas";
 import { PageHeader } from "./shared/PageHeader";
 import { StatCol } from "./shared/StatBar";
-import { FilterBar, FilterField } from "./shared/FilterBar";
+import { ParcoursFiltres, ParcoursReperes, ParcoursSelect } from "./shared/ParcoursLecture";
 import { Modal } from "./shared/Modal";
 import type { StoreSettings } from "../types";
 import { Printer } from "lucide-react";
@@ -316,7 +313,7 @@ export const CommandesView: React.FC<CommandesViewProps> = ({
     }[]
   >([]);
 
-  /** Sur PC, la liste devient un tableau ; sur téléphone, elle reste en cartes. */
+  /** Les colonnes du PC deviennent des lignes compactes sur téléphone. */
   const ecranTableau = useEcranTableau();
 
   const filtered = useMemo(() => {
@@ -576,7 +573,7 @@ export const CommandesView: React.FC<CommandesViewProps> = ({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="parcours-page space-y-5">
       <PageHeader
         icon={<ShoppingBag className="w-5 h-5 t-info" />}
         module="commandes"
@@ -593,317 +590,317 @@ export const CommandesView: React.FC<CommandesViewProps> = ({
         }
       />
 
-      {/* Indicateurs — les mêmes colonnes que les autres écrans. Une
-          commande annulée ne compte ni dans le chiffre ni dans l'impayé. */}
-      <div className="app-statbar grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
-        <StatCol
-          label="Commandes"
-          value={`${stats.total}`}
-          icon={<ShoppingBag className="w-5 h-5" />}
-        />
-        <StatCol label="En cours" value={`${stats.enCours}`} icon={<Clock className="w-5 h-5" />} />
-        <StatCol
-          label="Livrées"
-          value={`${stats.livrees}`}
-          icon={<CheckCircle2 className="w-5 h-5" />}
-        />
-        <StatCol
-          label="Chiffre d'affaires"
-          value={formatCurrency(stats.totalCA)}
-          hint="commandes livrées"
-          icon={<DollarSign className="w-5 h-5" />}
-        />
-        <StatCol
-          label="Encaissé"
-          value={formatCurrency(stats.totalPaye)}
-          icon={<CreditCard className="w-5 h-5" />}
-        />
-        <StatCol
-          label="Impayés"
-          value={formatCurrency(stats.montantImpayes)}
-          alert={stats.montantImpayes > 0}
-          icon={<AlertCircle className="w-5 h-5" />}
-        />
-      </div>
-
-      {/* Recherche et filtres */}
-      <FilterBar
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Rechercher une commande, un client…"
-        activeFilterCount={(filterStatus !== "all" ? 1 : 0) + (filterPayment !== "all" ? 1 : 0)}
-        onReset={() => {
-          setSearch("");
-          setFilterStatus("all");
-          setFilterPayment("all");
-        }}
+      <ParcoursReperes
+        page="commandes"
+        items={[
+          {
+            label: "Commandes",
+            value: stats.total,
+            detail: `${stats.livrees} livrée${stats.livrees === 1 ? "" : "s"}`,
+          },
+          { label: "À traiter", value: stats.enCours, detail: "En attente ou en cours" },
+          {
+            label: "Reste à encaisser",
+            value: formatCurrency(stats.montantImpayes),
+            detail: "Hors commandes annulées",
+          },
+        ]}
+      />
+      <dl
+        aria-label="Montants des commandes"
+        className="flex flex-wrap items-baseline gap-x-7 gap-y-2 border-b border-border px-1 pb-3 text-sm"
       >
-        <FilterField label="Statut">
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value as any)}
-            className="app-field-sm lg:w-auto"
-          >
-            <option value="all">Tous statuts</option>
-            <option value="en_attente">En attente</option>
-            <option value="en_cours">En cours</option>
-            <option value="livre">Livré</option>
-            <option value="annule">Annulé</option>
-          </select>
-        </FilterField>
-        <FilterField label="Paiement">
-          <select
-            value={filterPayment}
-            onChange={(e) => setFilterPayment(e.target.value as any)}
-            className="app-field-sm lg:w-auto"
-          >
-            <option value="all">Tous paiements</option>
-            <option value="impaye">Impayé</option>
-            <option value="partiel">Partiel</option>
-            <option value="paye">Payé</option>
-          </select>
-        </FilterField>
-      </FilterBar>
-
-      {/* Orders list */}
-      {filtered.length === 0 ? (
-        <div className="bg-card border border-border rounded-2xl p-12 text-center">
-          <ShoppingBag className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-30" />
-          <p className="text-muted-foreground text-sm">Aucune commande trouvée.</p>
-          <button
-            onClick={() => setShowNewOrder(true)}
-            className="mt-3 t-success text-sm hover:underline"
-          >
-            + Créer une commande
-          </button>
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <dt className="text-muted-foreground">Chiffre d’affaires livré</dt>
+          <dd className="font-semibold tabular-nums">{formatCurrency(stats.totalCA)}</dd>
         </div>
-      ) : ecranTableau ? (
-        /* ── Sur PC : un tableau ──
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <dt className="text-muted-foreground">Encaissé</dt>
+          <dd className="font-semibold tabular-nums">{formatCurrency(stats.totalPaye)}</dd>
+        </div>
+      </dl>
+
+      <ParcoursFiltres
+        search={search}
+        onSearch={setSearch}
+        placeholder="Rechercher une commande, un client…"
+        onReset={
+          search || filterStatus !== "all" || filterPayment !== "all"
+            ? () => {
+                setSearch("");
+                setFilterStatus("all");
+                setFilterPayment("all");
+              }
+            : undefined
+        }
+      >
+        <ParcoursSelect label="Statut" value={filterStatus} onChange={setFilterStatus}>
+          <option value="all">Tous statuts</option>
+          <option value="en_attente">En attente</option>
+          <option value="en_cours">En cours</option>
+          <option value="livre">Livré</option>
+          <option value="annule">Annulé</option>
+        </ParcoursSelect>
+        <ParcoursSelect label="Paiement" value={filterPayment} onChange={setFilterPayment}>
+          <option value="all">Tous paiements</option>
+          <option value="impaye">Impayé</option>
+          <option value="partiel">Partiel</option>
+          <option value="paye">Payé</option>
+        </ParcoursSelect>
+      </ParcoursFiltres>
+
+      <section className="parcours-liste" aria-labelledby="liste-commandes-titre">
+        <header className="mb-2 flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-1 pb-2">
+          <h2 id="liste-commandes-titre" className="text-base font-semibold">
+            Liste des commandes
+          </h2>
+          <p aria-live="polite" className="text-xs text-muted-foreground">
+            {filtered.length} commande{filtered.length === 1 ? "" : "s"}
+          </p>
+        </header>
+        {filtered.length === 0 ? (
+          <div className="px-4 py-8 text-center">
+            <ShoppingBag className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-30" />
+            <p className="text-muted-foreground text-sm">Aucune commande trouvée.</p>
+            <button
+              onClick={() => setShowNewOrder(true)}
+              className="mt-3 t-success text-sm hover:underline"
+            >
+              + Créer une commande
+            </button>
+          </div>
+        ) : ecranTableau ? (
+          /* ── Sur PC : un tableau ──
            Une ligne par commande, ses statuts en colonnes ; le clic la
-           déplie sur place, comme la carte sur téléphone. */
-        <div className="app-card overflow-hidden">
-          <div className="app-grille-cadre">
-            <table className="app-grille">
-              <thead>
-                <tr>
-                  <th scope="col">Commande</th>
-                  <th scope="col">Client</th>
-                  <th scope="col" style={{ width: "8.5rem" }}>
-                    Date
-                  </th>
-                  <th scope="col" className="a-droite app-grille-large">
-                    Articles
-                  </th>
-                  <th scope="col" className="a-centre">
-                    Livraison
-                  </th>
-                  <th scope="col" className="a-centre">
-                    Paiement
-                  </th>
-                  <th scope="col" className="a-droite">
-                    Total
-                  </th>
-                  <th scope="col" className="a-droite">
-                    Reste
-                  </th>
-                  <th scope="col" aria-label="Actions" style={{ width: "5.5rem" }} />
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((order) => {
-                  const sc = statusConfig[order.statut_commande] ?? statusConfig.en_attente;
-                  const pc = paymentConfig[order.statut_paiement] ?? paymentConfig.impaye;
-                  const isSelected = selectedOrder?.id === order.id;
-                  const reste = order.reste_a_payer ?? 0;
-                  return (
-                    <React.Fragment key={order.id}>
-                      <tr
-                        id={`commande-${order.id}`}
-                        className="est-cliquable"
-                        aria-expanded={isSelected}
-                        onClick={() => basculerCommande(order, isSelected)}
-                      >
-                        <td className="app-grille-principal app-grille-court">
-                          <button
-                            type="button"
-                            className="app-grille-titre font-mono"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              basculerCommande(order, isSelected);
-                            }}
-                          >
-                            {order.numero}
-                          </button>
-                        </td>
-                        <td>
-                          <Texte valeur={order.client?.nom ?? null} />
-                        </td>
-                        <td>
-                          <DateJour iso={order.created_at.slice(0, 10)} locale="FR" />
-                        </td>
-                        <td className="a-droite app-grille-large tabular-nums text-muted-foreground">
-                          {order.items?.length ?? 0}
-                        </td>
-                        <td className="a-centre">
+           déplie sur place, comme la ligne sur téléphone. */
+          <div className="overflow-hidden">
+            <div className="app-grille-cadre">
+              <table className="app-grille">
+                <thead>
+                  <tr>
+                    <th scope="col">Commande</th>
+                    <th scope="col">Client</th>
+                    <th scope="col" style={{ width: "8.5rem" }}>
+                      Date
+                    </th>
+                    <th scope="col" className="a-droite app-grille-large">
+                      Articles
+                    </th>
+                    <th scope="col" className="a-centre">
+                      Livraison
+                    </th>
+                    <th scope="col" className="a-centre">
+                      Paiement
+                    </th>
+                    <th scope="col" className="a-droite">
+                      Total
+                    </th>
+                    <th scope="col" className="a-droite">
+                      Reste
+                    </th>
+                    <th scope="col" aria-label="Actions" style={{ width: "5.5rem" }} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((order) => {
+                    const sc = statusConfig[order.statut_commande] ?? statusConfig.en_attente;
+                    const pc = paymentConfig[order.statut_paiement] ?? paymentConfig.impaye;
+                    const isSelected = selectedOrder?.id === order.id;
+                    const reste = order.reste_a_payer ?? 0;
+                    return (
+                      <React.Fragment key={order.id}>
+                        <tr
+                          id={`commande-${order.id}`}
+                          className="est-cliquable"
+                          aria-expanded={isSelected}
+                          onClick={() => basculerCommande(order, isSelected)}
+                        >
+                          <td className="app-grille-principal app-grille-court">
+                            <button
+                              type="button"
+                              className="app-grille-titre font-mono"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                basculerCommande(order, isSelected);
+                              }}
+                            >
+                              {order.numero}
+                            </button>
+                          </td>
+                          <td>
+                            <Texte valeur={order.client?.nom ?? null} />
+                          </td>
+                          <td>
+                            <DateJour iso={order.created_at.slice(0, 10)} locale="FR" />
+                          </td>
+                          <td className="a-droite app-grille-large tabular-nums text-muted-foreground">
+                            {order.items?.length ?? 0}
+                          </td>
+                          <td className="a-centre">
+                            <span className={`app-badge ${sc.badge}`}>
+                              {sc.icon}
+                              {sc.label}
+                            </span>
+                          </td>
+                          <td className="a-centre">
+                            <span className={`app-badge ${pc.badge}`}>{pc.label}</span>
+                          </td>
+                          <td className="a-droite">
+                            <Deux haut={formatCurrency(order.montant_total)} />
+                          </td>
+                          <td className="a-droite">
+                            {reste > 0 ? (
+                              <Deux haut={formatCurrency(reste)} tonHaut="danger" />
+                            ) : (
+                              <span className="app-grille-vide">—</span>
+                            )}
+                          </td>
+                          <td className="a-droite" onClick={(e) => e.stopPropagation()}>
+                            <span className="inline-flex items-center gap-1">
+                              {bonImprimable && (
+                                <button
+                                  type="button"
+                                  onClick={() => setBonAImprimer(order)}
+                                  className="app-btn-icon h-8 w-8"
+                                  title="Imprimer le bon de commande"
+                                  aria-label={`Imprimer le bon de la commande ${order.numero}`}
+                                >
+                                  <Printer className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                              {onDeleteOrder && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (
+                                      await confirmer(
+                                        `Supprimer définitivement la commande ${order.numero} ?\n\nCeci ne modifie pas le stock (le produit reste sorti si la commande avait déjà été livrée).`,
+                                        { danger: true, libelle: "Supprimer" },
+                                      )
+                                    ) {
+                                      onDeleteOrder(order.id);
+                                    }
+                                  }}
+                                  className="app-btn-icon h-8 w-8"
+                                  title="Supprimer la commande"
+                                  aria-label={`Supprimer la commande ${order.numero}`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </span>
+                          </td>
+                        </tr>
+                        {isSelected && (
+                          <tr id={`commande-${order.id}-suite`} className="app-grille-deplie">
+                            <td colSpan={9}>{detailCommande(order)}</td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
+            {filtered.map((order) => {
+              const sc = statusConfig[order.statut_commande] ?? statusConfig.en_attente;
+              const pc = paymentConfig[order.statut_paiement] ?? paymentConfig.impaye;
+              const isSelected = selectedOrder?.id === order.id;
+              return (
+                <div
+                  key={order.id}
+                  id={`commande-${order.id}`}
+                  className={`min-w-0 transition-colors ${isSelected ? "bg-muted/30" : ""}`}
+                >
+                  <div className="flex min-w-0 items-center gap-2 px-2 py-3">
+                    <button
+                      type="button"
+                      className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md text-left outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                      aria-expanded={isSelected}
+                      onClick={() => basculerCommande(order, isSelected)}
+                    >
+                      <span className="flex min-w-0 flex-1 basis-44 flex-col gap-1.5">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-sm font-bold">{order.numero}</span>
                           <span className={`app-badge ${sc.badge}`}>
                             {sc.icon}
                             {sc.label}
                           </span>
-                        </td>
-                        <td className="a-centre">
                           <span className={`app-badge ${pc.badge}`}>{pc.label}</span>
-                        </td>
-                        <td className="a-droite">
-                          <Deux haut={formatCurrency(order.montant_total)} />
-                        </td>
-                        <td className="a-droite">
-                          {reste > 0 ? (
-                            <Deux haut={formatCurrency(reste)} tonHaut="danger" />
-                          ) : (
-                            <span className="app-grille-vide">—</span>
-                          )}
-                        </td>
-                        <td className="a-droite" onClick={(e) => e.stopPropagation()}>
-                          <span className="inline-flex items-center gap-1">
-                            {bonImprimable && (
-                              <button
-                                type="button"
-                                onClick={() => setBonAImprimer(order)}
-                                className="app-btn-icon h-8 w-8"
-                                title="Imprimer le bon de commande"
-                                aria-label={`Imprimer le bon de la commande ${order.numero}`}
-                              >
-                                <Printer className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                            {onDeleteOrder && (
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  if (
-                                    await confirmer(
-                                      `Supprimer définitivement la commande ${order.numero} ?\n\nCeci ne modifie pas le stock (le produit reste sorti si la commande avait déjà été livrée).`,
-                                      { danger: true, libelle: "Supprimer" },
-                                    )
-                                  ) {
-                                    onDeleteOrder(order.id);
-                                  }
-                                }}
-                                className="app-btn-icon h-8 w-8"
-                                title="Supprimer la commande"
-                                aria-label={`Supprimer la commande ${order.numero}`}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
+                        </span>
+                        <span className="break-words text-xs text-muted-foreground">
+                          {order.client?.nom ?? "Client non spécifié"} ·{" "}
+                          {new Date(order.created_at).toLocaleDateString("fr-FR")}
+                          {order.items &&
+                            order.items.length > 0 &&
+                            ` · ${order.items.length} article(s)`}
+                        </span>
+                      </span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="min-w-0">
+                          <span className="block break-words text-sm font-bold tabular-nums">
+                            {formatCurrency(order.montant_total)}
                           </span>
-                        </td>
-                      </tr>
-                      {isSelected && (
-                        <tr id={`commande-${order.id}-suite`} className="app-grille-deplie">
-                          <td colSpan={9}>{detailCommande(order)}</td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map((order) => {
-            const sc = statusConfig[order.statut_commande] ?? statusConfig.en_attente;
-            const pc = paymentConfig[order.statut_paiement] ?? paymentConfig.impaye;
-            const isSelected = selectedOrder?.id === order.id;
-            return (
-              <div
-                key={order.id}
-                id={`commande-${order.id}`}
-                className={`app-card overflow-hidden transition-colors ${isSelected ? "bg-muted/40" : ""}`}
-              >
-                <div
-                  className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 cursor-pointer"
-                  onClick={() => basculerCommande(order, isSelected)}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="flex flex-col gap-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono font-bold text-sm text-foreground">
-                          {order.numero}
+                          {(order.reste_a_payer ?? 0) > 0 && (
+                            <span className="block break-words text-xs t-danger">
+                              Reste : {formatCurrency(order.reste_a_payer ?? 0)}
+                            </span>
+                          )}
                         </span>
-                        <span className={`app-badge ${sc.badge}`}>
-                          {sc.icon}
-                          {sc.label}
-                        </span>
-                        <span className={`app-badge ${pc.badge}`}>{pc.label}</span>
+                        <ChevronDown
+                          aria-hidden="true"
+                          className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${isSelected ? "rotate-180" : ""}`}
+                        />
+                      </span>
+                    </button>
+                    {(bonImprimable || onDeleteOrder) && (
+                      <div className="flex shrink-0 flex-wrap justify-end gap-1.5 self-start">
+                        {bonImprimable && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setBonAImprimer(order);
+                            }}
+                            className="p-1.5 text-muted-foreground hover:text-foreground bg-muted rounded-lg transition-colors"
+                            title="Imprimer le bon de commande"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {onDeleteOrder && (
+                          <button
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              if (
+                                await confirmer(
+                                  `Supprimer définitivement la commande ${order.numero} ?\n\nCeci ne modifie pas le stock (le produit reste sorti si la commande avait déjà été livrée).`,
+                                  { danger: true, libelle: "Supprimer" },
+                                )
+                              ) {
+                                onDeleteOrder(order.id);
+                              }
+                            }}
+                            className="p-1.5 text-muted-foreground hover:t-danger bg-muted hover:bg-red-500/10 rounded-lg transition-colors"
+                            title="Supprimer la commande"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        {order.client?.nom ?? "Client non spécifié"}
-                        {" · "}
-                        {new Date(order.created_at).toLocaleDateString("fr-FR")}
-                        {order.items &&
-                          order.items.length > 0 &&
-                          ` · ${order.items.length} article(s)`}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4 shrink-0">
-                    <div className="text-right">
-                      <div className="font-mono font-bold text-sm text-foreground">
-                        {formatCurrency(order.montant_total)}
-                      </div>
-                      {(order.reste_a_payer ?? 0) > 0 && (
-                        <div className="text-[11px] t-danger">
-                          Reste: {formatCurrency(order.reste_a_payer ?? 0)}
-                        </div>
-                      )}
-                    </div>
-                    <ChevronDown
-                      className={`w-4 h-4 text-muted-foreground transition-transform ${isSelected ? "rotate-180" : ""}`}
-                    />
-                    {bonImprimable && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setBonAImprimer(order);
-                        }}
-                        className="p-1.5 text-muted-foreground hover:text-foreground bg-muted rounded-lg transition-colors"
-                        title="Imprimer le bon de commande"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    {onDeleteOrder && (
-                      <button
-                        onClick={async (e) => {
-                          e.stopPropagation();
-                          if (
-                            await confirmer(
-                              `Supprimer définitivement la commande ${order.numero} ?\n\nCeci ne modifie pas le stock (le produit reste sorti si la commande avait déjà été livrée).`,
-                              { danger: true, libelle: "Supprimer" },
-                            )
-                          ) {
-                            onDeleteOrder(order.id);
-                          }
-                        }}
-                        className="p-1.5 text-muted-foreground hover:t-danger bg-muted hover:bg-red-500/10 rounded-lg transition-colors"
-                        title="Supprimer la commande"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
                     )}
                   </div>
-                </div>
 
-                {/* Expanded detail */}
-                {isSelected && detailCommande(order)}
-              </div>
-            );
-          })}
-        </div>
-      )}
+                  {/* Expanded detail */}
+                  {isSelected && detailCommande(order)}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* ── Annulation avec remboursement ── */}
       {cancelTarget && (

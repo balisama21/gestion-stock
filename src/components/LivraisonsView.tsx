@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Banknote, Edit3, MapPin, Phone, Plus, Save, Trash2, Truck, Wallet } from "lucide-react";
 import { formatCurrency, formatDateLocale, quantiteEnMots } from "../utils/formulas";
-import { PageHeader, HeaderMetric } from "./shared/PageHeader";
-import { FilterBar, FilterField } from "./shared/FilterBar";
+import { PageHeader } from "./shared/PageHeader";
+import { ParcoursFiltres, ParcoursReperes, ParcoursSelect } from "./shared/ParcoursLecture";
 import { DataList, type DataListItem } from "./shared/DataList";
 import { DateJour, Deux, Texte } from "./shared/Cellules";
 import { ChampAvecSuggestions } from "./shared/ChampAvecSuggestions";
@@ -497,19 +497,12 @@ export const LivraisonsView: React.FC<LivraisonsViewProps> = ({
   });
 
   return (
-    <div className="space-y-4">
+    <div className="parcours-page space-y-5">
       <PageHeader
         icon={<Truck className="h-5 w-5 t-success" />}
         title="Livraisons"
         module="livraisons"
         subtitle="Ce qui doit partir, à qui c'est confié, et ce qu'il faut rapporter."
-        metric={
-          <HeaderMetric
-            label="À rapporter"
-            value={formatCurrency(aEncaisser)}
-            hint={`${aFaire.length} course${aFaire.length > 1 ? "s" : ""} en cours`}
-          />
-        }
         actions={
           peutCreer ? (
             <button onClick={ouvrirCreation} className="app-btn-primary w-full sm:w-auto">
@@ -518,6 +511,23 @@ export const LivraisonsView: React.FC<LivraisonsViewProps> = ({
             </button>
           ) : undefined
         }
+      />
+
+      <ParcoursReperes
+        page="livraisons"
+        items={[
+          { label: "Courses ouvertes", value: aFaire.length, detail: "À faire ou en cours" },
+          {
+            label: "À encaisser",
+            value: formatCurrency(aEncaisser),
+            detail: "Pour les courses ouvertes",
+          },
+          {
+            label: "Chez les livreurs",
+            value: formatCurrency(aRendre.reduce((total, groupe) => total + groupe.montant, 0)),
+            detail: "Encaissé mais pas encore rendu",
+          },
+        ]}
       />
 
       {succes && (
@@ -538,34 +548,37 @@ export const LivraisonsView: React.FC<LivraisonsViewProps> = ({
         </p>
       )}
 
-      <FilterBar
-        searchValue={recherche}
-        onSearchChange={setRecherche}
-        searchPlaceholder="Rechercher un destinataire, une adresse, un numéro"
-        activeFilterCount={filtreStatut === "en_cours_seulement" ? 0 : 1}
-        onReset={() => setFiltreStatut("en_cours_seulement")}
+      <ParcoursFiltres
+        search={recherche}
+        onSearch={setRecherche}
+        placeholder="Rechercher un destinataire, une adresse, un numéro"
+        onReset={
+          recherche || filtreStatut !== "en_cours_seulement"
+            ? () => {
+                setRecherche("");
+                setFiltreStatut("en_cours_seulement");
+              }
+            : undefined
+        }
       >
-        <FilterField label="Statut">
-          <select
-            value={filtreStatut}
-            onChange={(e) => setFiltreStatut(e.target.value)}
-            className="app-field"
-          >
-            <option value="en_cours_seulement">Restant à faire</option>
-            <option value="toutes">Toutes</option>
-            {STATUTS_LIVRAISON.map((s) => (
-              <option key={s.valeur} value={s.valeur}>
-                {s.libelle}
-              </option>
-            ))}
-          </select>
-        </FilterField>
-      </FilterBar>
+        <ParcoursSelect label="Statut" value={filtreStatut} onChange={setFiltreStatut}>
+          <option value="en_cours_seulement">Restant à faire</option>
+          <option value="toutes">Toutes</option>
+          {STATUTS_LIVRAISON.map((s) => (
+            <option key={s.valeur} value={s.valeur}>
+              {s.libelle}
+            </option>
+          ))}
+        </ParcoursSelect>
+      </ParcoursFiltres>
 
       {aRendre.length > 0 && (
-        <section className="app-card overflow-hidden">
-          <div className="border-b border-border px-4 py-3">
-            <h2 className="app-section-title">
+        <section
+          className="parcours-liste border-y border-border"
+          aria-labelledby="livraisons-remises-titre"
+        >
+          <div className="border-b border-border px-3 py-3">
+            <h2 id="livraisons-remises-titre" className="app-section-title">
               <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
               Argent chez les livreurs
             </h2>
@@ -577,7 +590,7 @@ export const LivraisonsView: React.FC<LivraisonsViewProps> = ({
           <div className="app-list">
             {aRendre.map(({ cle, qui, montant, ids }) => {
               return (
-                <div key={cle} className="app-list-row justify-between gap-3">
+                <div key={cle} className="app-list-row flex-wrap justify-between gap-x-3 gap-y-2">
                   <span className="min-w-0 flex-1">
                     <span className="app-list-primary block">{qui}</span>
                     <span className="app-list-secondary block">
@@ -603,10 +616,18 @@ export const LivraisonsView: React.FC<LivraisonsViewProps> = ({
         </section>
       )}
 
-      <div className="app-card overflow-hidden">
+      <section className="parcours-liste min-w-0" aria-labelledby="liste-livraisons-titre">
+        <header className="mb-2 flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-1 pb-2">
+          <h2 id="liste-livraisons-titre" className="text-base font-semibold">
+            Liste des livraisons
+          </h2>
+          <p aria-live="polite" className="text-xs text-muted-foreground">
+            {filtrees.length} course{filtrees.length === 1 ? "" : "s"}
+          </p>
+        </header>
         <DataList
           emptyLabel="Aucune course ne correspond à ces filtres."
-          allure="operation"
+          allure="compact"
           ouvrir={ficheAOuvrir}
           titrePrincipal="Destinataire"
           colonnes={[
@@ -618,7 +639,7 @@ export const LivraisonsView: React.FC<LivraisonsViewProps> = ({
           ]}
           items={filtrees.map(item)}
         />
-      </div>
+      </section>
 
       <Modal
         open={formulaireOuvert}
