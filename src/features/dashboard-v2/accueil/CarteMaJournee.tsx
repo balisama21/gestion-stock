@@ -17,6 +17,8 @@ import { useClicExterieur } from "../../../hooks/useClicExterieur";
 import { formatCurrency } from "../../../utils/formulas";
 import { dateLocale } from "../lib/format";
 import { decalerJours } from "../hooks/useDashboardPeriod";
+import photoEntrees from "./accueil-journee-entrees.webp";
+import photoSorties from "./accueil-journee-sorties.webp";
 
 /**
  * MA JOURNÉE
@@ -203,42 +205,48 @@ export const CarteMaJournee: React.FC<CarteMaJourneeProps> = ({
       </header>
 
       <div className={`acc-journee-chiffres${sorties ? "" : " seul"}`}>
-        <div>
-          <p className="acc-colonne acc-colonne--entree">
-            <ArrowDownLeft aria-hidden="true" />
-            Entrées
-          </p>
-          <p className="acc-grand acc-vert">{somme(vendu)}</p>
-          <p className="acc-libelle">
-            {nbVentes} vente{nbVentes > 1 ? "s" : ""}
-            {resteDu > 0 && <> · encaissé {somme(encaisse)}</>}
-          </p>
-          {/* Un reste à payer : le montant en petit, et le geste pour l'encaisser. */}
-          {resteDu > 0 &&
-            (onEncaisser ? (
-              <button type="button" className="acc-reste" onClick={onEncaisser}>
-                <ArrowDown aria-hidden="true" />
-                reste {somme(resteDu)}
-                <span className="acc-reste-lien">
-                  Encaisser
-                  <ChevronRight aria-hidden="true" />
-                </span>
-              </button>
-            ) : (
-              <p className="acc-reste">
-                <ArrowDown aria-hidden="true" />
-                reste {somme(resteDu)}
-              </p>
-            ))}
+        <div className="acc-montant-repere acc-montant-repere--entree">
+          <div className="acc-repere-texte">
+            <p className="acc-colonne acc-colonne--entree">
+              <ArrowDownLeft aria-hidden="true" />
+              Entrées
+            </p>
+            <p className="acc-grand acc-vert">{somme(vendu)}</p>
+            <p className="acc-libelle">
+              {nbVentes} vente{nbVentes > 1 ? "s" : ""}
+              {resteDu > 0 && <> · encaissé {somme(encaisse)}</>}
+            </p>
+            {/* Un reste à payer : le montant en petit, et le geste pour l'encaisser. */}
+            {resteDu > 0 &&
+              (onEncaisser ? (
+                <button type="button" className="acc-reste" onClick={onEncaisser}>
+                  <ArrowDown aria-hidden="true" />
+                  reste {somme(resteDu)}
+                  <span className="acc-reste-lien">
+                    Encaisser
+                    <ChevronRight aria-hidden="true" />
+                  </span>
+                </button>
+              ) : (
+                <p className="acc-reste">
+                  <ArrowDown aria-hidden="true" />
+                  reste {somme(resteDu)}
+                </p>
+              ))}
+          </div>
+          <img src={photoEntrees} alt="" width="480" height="340" decoding="async" />
         </div>
         {sorties && (
-          <div>
-            <p className="acc-colonne acc-colonne--sortie">
-              <ArrowUpRight aria-hidden="true" />
-              Sorties
-            </p>
-            <p className="acc-grand">{somme(totalSorties)}</p>
-            {detailSorties && <p className="acc-libelle">{detailSorties}</p>}
+          <div className="acc-montant-repere acc-montant-repere--sortie">
+            <div className="acc-repere-texte">
+              <p className="acc-colonne acc-colonne--sortie">
+                <ArrowUpRight aria-hidden="true" />
+                Sorties
+              </p>
+              <p className="acc-grand">{somme(totalSorties)}</p>
+              {detailSorties && <p className="acc-libelle">{detailSorties}</p>}
+            </div>
+            <img src={photoSorties} alt="" width="480" height="340" decoding="async" />
           </div>
         )}
       </div>

@@ -753,3 +753,68 @@
   outline: 2px solid var(--acc-vert);
   outline-offset: 2px;
 }
+
+/* Le premier rang du tableau de bord : chiffres illustrés, actions visibles.
+   L’activité et les raccourcis du rang suivant gardent leur présentation. */
+.acc-haut > .acc-journee,
+.acc-haut > .acc-a-faire {
+  min-width: 0; background: none; border: 0; border-radius: 0;
+  padding: .65rem clamp(.25rem, 1.05cqw, 1rem);
+}
+.acc-haut > .acc-journee .acc-titre,
+.acc-haut > .acc-a-faire .acc-titre {
+  font: 700 clamp(1.22rem, 1rem + .6cqw, 1.6rem)/1.18 Georgia,"Times New Roman",serif;
+  letter-spacing: -.022em;
+}
+.acc-haut > .acc-journee .acc-tete { flex-wrap: wrap; margin-bottom: .62rem; }
+.acc-haut > .acc-journee .acc-jour-choix { background: var(--card); }
+.acc-haut > .acc-journee .acc-jour-date { min-height: 2rem; }
+.acc-haut > .acc-journee .acc-jour-fleche { width: 2rem; height: 2rem; }
+.acc-haut .acc-journee-chiffres { gap: .55rem; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.acc-haut .acc-journee-chiffres.seul { grid-template-columns: minmax(0,1fr); }
+.acc-haut .acc-journee-chiffres > .acc-montant-repere {
+  min-width: 0; display: grid; align-items: center; gap: .32rem;
+  grid-template-columns: minmax(0,1fr) 29%;
+  padding: .58rem .65rem; border: 1px solid rgb(35 57 48 / .10); border-radius: 13px;
+  background: #eaf3eb; color: #223129;
+}
+.acc-haut .acc-journee-chiffres > .acc-montant-repere--sortie { background: #f6ece6; }
+.acc-repere-texte { min-width: 0; }
+.acc-montant-repere .acc-colonne, .acc-montant-repere .acc-libelle { color: #42524a; }
+.acc-haut .acc-montant-repere .acc-grand {
+  color: #203129; white-space: normal; overflow-wrap: anywhere;
+  font: 700 clamp(1.18rem, 1rem + .8cqw, 1.66rem)/1.12 Georgia,"Times New Roman",serif;
+  font-variant-numeric: tabular-nums;
+}
+.acc-haut .acc-montant-repere .acc-grand.acc-vert { color: #17683f; }
+.acc-haut .acc-montant-repere .acc-reste { color: #884a11; }
+.acc-haut .acc-montant-repere .acc-reste-lien { color: #17683f; }
+.acc-montant-repere img { width: 100%; height: auto; max-height: 4.3rem; object-fit: contain; }
+.acc-haut > .acc-journee .acc-gestes { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.acc-haut > .acc-journee .acc-gestes.seul { grid-template-columns: minmax(0,1fr); }
+.acc-haut > .acc-journee .acc-geste { white-space: normal; min-height: 2.65rem; }
+.acc-haut > .acc-journee .acc-geste > svg { flex: none; }
+.acc-haut > .acc-journee .acc-gestes > .acc-geste { color: var(--primary); border-color: var(--success-border); }
+.acc-haut > .acc-journee .acc-sortie-menu { max-width: min(20rem, 100vw - 2rem); }
+.acc-haut > .acc-journee .acc-sortie-menu button { white-space: normal; }
+.acc-haut > .acc-journee .acc-lien-ligne { margin-top: .6rem; }
+.acc-haut > .acc-a-faire .acc-tete {
+  min-height: 3.25rem; gap: .45rem; margin-bottom: .28rem; padding: .24rem .48rem;
+  background: #f2eddf; color: #26342c; border-radius: 12px;
+}
+.acc-haut > .acc-a-faire .acc-titre { color: #26342c; }
+.acc-priorites-photo { width: clamp(2.1rem, 6cqw, 4rem); height: 2.5rem; object-fit: contain; flex: none; }
+.acc-haut > .acc-a-faire .acc-compteur { margin-left: auto; }
+.acc-haut > .acc-a-faire .acc-alerte { min-height: 2.85rem; padding: .42rem .28rem; gap: .55rem; }
+.acc-haut > .acc-a-faire .acc-alerte:first-child { border-top: 0; }
+.acc-haut > .acc-a-faire .acc-alerte-titre { font-weight: 650; overflow-wrap: anywhere; }
+.acc-haut > .acc-a-faire .acc-alerte-action {
+  display: inline-flex; align-items: center; justify-content: flex-end; gap: .1rem;
+  min-height: 2.35rem; padding: .28rem .45rem; border-radius: 8px; max-width: 46%;
+  white-space: normal; overflow-wrap: anywhere; text-align: right;
+}
+.acc-haut > .acc-a-faire .acc-alerte-action svg { width: .9rem; height: .9rem; flex: none; }
+@container accueil (max-width: 380px) {
+  .acc-haut > .acc-journee .acc-gestes { grid-template-columns: minmax(0,1fr); }
+  .acc-haut .acc-journee-chiffres > .acc-montant-repere { grid-template-columns: minmax(0,1fr) 25%; padding-inline: .5rem; }
+}
