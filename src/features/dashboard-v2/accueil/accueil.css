@@ -513,15 +513,96 @@
 
 /* ── Activité de la boutique ── */
 
+/* Vert de l'enseigne, uniquement dans le journal de l'accueil. */
+.acc-carte.acc-activite {
+  --acc-vert: #125f42;
+  --acc-vert-pale: #e8f4ec;
+  --acc-activite-accent: var(--primary, #16865b);
+  --acc-activite-entete: #eff8f2;
+  --acc-activite-ligne: #d7e9dd;
+  --acc-activite-montant: var(--foreground, #263a32);
+  --acc-activite-gouttiere: clamp(11px, 3.2vw, 18px);
+  min-width: 0;
+  padding: 0 var(--acc-activite-gouttiere) 10px;
+  border-color: var(--acc-activite-ligne);
+  border-radius: 17px;
+  border-top: 3px solid var(--acc-activite-accent);
+}
+
+.acc-activite .acc-tete {
+  gap: 9px;
+  margin: 0 calc(-1 * var(--acc-activite-gouttiere)) 8px;
+  padding: 10px var(--acc-activite-gouttiere);
+  border-radius: 14px 14px 0 0;
+  background: var(--acc-activite-entete);
+}
+.acc-activite .acc-pastille {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--acc-vert-pale);
+}
+.acc-activite .acc-titre {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 720;
+}
+.acc-activite .acc-jour-nom {
+  color: var(--acc-vert);
+  font-weight: 650;
+}
+.acc-activite .acc-evenement-droite {
+  min-width: 0;
+  max-width: 58%;
+}
+.acc-activite .acc-evenement-montant,
+.acc-activite .acc-paquet-montant {
+  color: var(--acc-activite-montant);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.acc-activite .acc-evenement-montant {
+  font-size: clamp(14px, 4vw, 17px);
+  font-weight: 750;
+  line-height: 1.15;
+}
+.acc-activite .acc-evenement-montant.ton-vert,
+.acc-activite .acc-paquet-montant.ton-vert { color: var(--acc-vert); }
+.acc-activite .acc-evenement-montant.ton-rouge,
+.acc-activite .acc-paquet-montant.ton-rouge { color: var(--acc-rouge); }
+.acc-activite .acc-paquet-montant {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 52%;
+}
+
+.dark .acc-carte.acc-activite {
+  --acc-vert: #a4e7bc;
+  --acc-vert-pale: #203d31;
+  --acc-activite-entete: #1a2e26;
+  --acc-activite-ligne: #294239;
+}
+
+
 .acc-filtres {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 4px;
+  flex-wrap: nowrap;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+  margin-bottom: 2px;
+  scrollbar-width: thin;
 }
 .acc-page .acc-filtre {
-  min-height: 0;
-  padding: 4px 12px;
+  flex: none;
+  min-height: 34px;
+  padding: 4px clamp(7px, 2vw, 12px);
+  white-space: nowrap;
   border: 1px solid var(--acc-trait);
   border-radius: 999px;
   background: none;
@@ -529,6 +610,10 @@
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
+}
+@media (max-width: 375px) {
+  .acc-filtres { gap: 4px; }
+  .acc-page .acc-filtre { padding-inline: 5px; }
 }
 .acc-page .acc-filtre.est-choisi {
   border-color: transparent;
