@@ -31,8 +31,8 @@ import { regrouperActivites, resumePaquet, type PaquetActivite } from "./journal
  *   orange une modification ;
  *   rouge  une suppression.
  *
- * Les lignes sont groupées par jour. Un filtre n'apparaît que s'il a des
- * lignes à montrer.
+ * Les lignes sont groupées par jour. Les filtres par famille n'apparaissent
+ * que s'ils ont des lignes à montrer. Les suppressions ont leur propre filtre.
  *
  * Les gestes identiques qui se suivent — six produits supprimés coup sur
  * coup par la même personne — ne font qu'une ligne : « 6 produits
@@ -70,7 +70,9 @@ interface FilActiviteProps {
   onToutVoir?: () => void;
 }
 
-type Filtre = "tout" | "ventes" | "achats" | "stock" | "equipe";
+type Filtre = "tout" | "ventes" | "achats" | "stock" | "equipe" | "suppressions";
+
+const estSuppression = (a: ActiviteAffichee) => a.action === "suppression";
 
 const FILTRES: { cle: Filtre; nom: string; garde: (a: ActiviteAffichee) => boolean }[] = [
   { cle: "tout", nom: "Tout", garde: () => true },
@@ -86,6 +88,7 @@ const FILTRES: { cle: Filtre; nom: string; garde: (a: ActiviteAffichee) => boole
     garde: (a) => a.famille === "stock" || a.famille === "livraison",
   },
   { cle: "equipe", nom: "Équipe", garde: (a) => !!a.acteur && a.acteur !== "Vous" },
+  { cle: "suppressions", nom: "Suppressions", garde: estSuppression },
 ];
 
 const ICONE: Record<FamilleActivite, React.ReactNode> = {
@@ -216,12 +219,18 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
   const aujourdhui = dateDuJour();
   const hier = dateDuJour(new Date(Date.now() - 86_400_000));
 
-  // Un filtre sans ligne n'a pas de bouton.
-  const filtres = FILTRES.filter((f) => f.cle === "tout" || activites.some(f.garde));
+  const courantes = useMemo(() => activites.filter((a) => !estSuppression(a)), [activites]);
+  const filtres = FILTRES.filter(
+    (f) => f.cle === "tout" || f.cle === "suppressions" || courantes.some(f.garde),
+  );
+  const filtreActif = filtres.find((f) => f.cle === filtre) ?? FILTRES[0];
   const groupes = useMemo(() => {
-    const garde = FILTRES.find((f) => f.cle === filtre)?.garde ?? (() => true);
-    // La limite compte les lignes affichées : un paquet n'en prend qu'une.
-    const paquets = regrouperActivites(activites.filter(garde)).slice(0, limite);
+    // Pour les suppressions, conserver les limites des séries du journal :
+    // deux séries séparées par une autre activité ne sont pas fusionnées.
+    const paquets = (filtreActif.cle === "suppressions"
+      ? regrouperActivites(activites).filter((p) => estSuppression(p.lignes[0]))
+      : regrouperActivites(courantes.filter(filtreActif.garde))
+    ).slice(0, limite);
     const parJour: { jour: string; paquets: PaquetActivite[] }[] = [];
     for (const p of paquets) {
       const jour = p.lignes[0].jour;
@@ -230,7 +239,7 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
       else parJour.push({ jour, paquets: [p] });
     }
     return parJour;
-  }, [activites, filtre, limite]);
+  }, [activites, courantes, filtreActif, limite]);
 
   return (
     <section className="acc-carte acc-activite" aria-labelledby="acc-activite-titre">
@@ -249,8 +258,8 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
             <button
               key={f.cle}
               type="button"
-              className={`acc-filtre${filtre === f.cle ? " est-choisi" : ""}`}
-              aria-pressed={filtre === f.cle}
+              className={`acc-filtre${filtreActif.cle === f.cle ? " est-choisi" : ""}`}
+              aria-pressed={filtreActif.cle === f.cle}
               onClick={() => setFiltre(f.cle)}
             >
               {f.nom}
@@ -260,7 +269,11 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
       )}
 
       {groupes.length === 0 ? (
-        <p className="acc-vide">Aucune activité pour l&apos;instant.</p>
+        <p className="acc-vide" role="status">
+          {filtreActif.cle === "suppressions"
+            ? "Aucune suppression récente."
+            : "Aucune activité à afficher ici."}
+        </p>
       ) : (
         groupes.map((g) => (
           <div key={g.jour} className="acc-jour">

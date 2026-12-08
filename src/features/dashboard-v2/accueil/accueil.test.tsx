@@ -280,28 +280,51 @@ describe("le fil d'activité", () => {
     expect(screen.queryByRole("button", { name: "Équipe" })).toBeNull();
   });
 
-  it("chaque ligne dit son état, et le filtre Équipe ne garde que les autres", () => {
+  it("isole toutes les suppressions de Tout et des filtres par famille ou équipe", () => {
     render(
       <FilActivite
         activites={[
           ligne({ id: 1 }),
-          ligne({
-            id: 2,
-            texte: "Produit · P035",
-            famille: "stock",
-            action: "suppression",
-            montant: null,
-          }),
+          ligne({ id: 2, texte: "Produit · P035", famille: "stock", action: "suppression", montant: null }),
           ligne({ id: 3, texte: "Achat · huile", famille: "achat", acteur: "Lanto" }),
+          ligne({ id: 4, texte: "Client · Exemple", famille: "client", action: "suppression", acteur: "Lanto" }),
+          ligne({ id: 5, texte: "Produit · P042", famille: "stock", action: "modification" }),
+          ligne({ id: 6, texte: "Vente · V003", action: "suppression" }),
         ]}
-        montantsVisibles
+        montantsVisibles={false}
       />,
     );
-    expect(screen.getByText("Supprimé")).toBeTruthy();
+    expect(screen.queryByText("Supprimé")).toBeNull();
     expect(screen.getByText("Achat")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Ventes$/ }));
+    expect(screen.getByText("Vente · savon")).toBeTruthy();
+    expect(screen.queryByText("Vente · V003")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Stock$/ }));
+    expect(screen.getByText("Produit · P042")).toBeTruthy();
+    expect(screen.queryByText("Produit · P035")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Équipe" }));
     expect(screen.queryByText("Vente · savon")).toBeNull();
     expect(screen.getByText("Achat · huile")).toBeTruthy();
+    expect(screen.queryByText("Client · Exemple")).toBeNull();
+
+    const filtre = screen.getByRole("button", { name: "Suppressions" });
+    fireEvent.click(filtre);
+    expect(filtre.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Produit · P035")).toBeTruthy();
+    expect(screen.getByText("Client · Exemple")).toBeTruthy();
+    expect(screen.getByText("Vente · V003")).toBeTruthy();
+    expect(screen.queryByText("Achat · huile")).toBeNull();
+    expect(screen.queryByText("Produit · P042")).toBeNull();
+    expect(screen.queryByText(/6[\s\u00a0]000/)).toBeNull();
+  });
+
+  it("affiche un message propre quand la boutique n’a pas de suppression", () => {
+    const voir = vi.fn();
+    render(<FilActivite activites={[ligne({})]} montantsVisibles onToutVoir={voir} />);
+    fireEvent.click(screen.getByRole("button", { name: "Suppressions" }));
+    expect(screen.getByRole("status").textContent).toBe("Aucune suppression récente.");
+    fireEvent.click(screen.getByRole("button", { name: /Voir toute l/ }));
+    expect(voir).toHaveBeenCalledOnce();
   });
 });
 
@@ -393,9 +416,12 @@ describe("l'activité : les gestes identiques qui se suivent ne font qu'une lign
 
   it("montre une ligne pour le paquet, et la flèche déplie le détail", () => {
     render(<FilActivite activites={fil} montantsVisibles />);
+    expect(screen.queryByText("6 produits supprimés")).toBeNull();
+    expect(screen.getByText("Vente · V020")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Suppressions" }));
     expect(screen.getByText("6 produits supprimés")).toBeTruthy();
     expect(screen.queryByText("Produit · P051")).toBeNull();
-    expect(screen.getByText("Vente · V020")).toBeTruthy();
+    expect(screen.queryByText("Vente · V020")).toBeNull();
     expect(screen.getByText("Vous · 19:07 – 19:10")).toBeTruthy();
 
     const fleche = screen.getByRole("button", { name: /6 produits supprimés/ });
@@ -408,8 +434,10 @@ describe("l'activité : les gestes identiques qui se suivent ne font qu'une lign
   });
 
   it("compte la limite en lignes affichées : un paquet n'en prend qu'une", () => {
-    render(<FilActivite activites={fil} montantsVisibles limite={2} />);
+    const autreSuppression = suppression(90, "18:01");
+    render(<FilActivite activites={[...fil, autreSuppression]} montantsVisibles limite={2} />);
+    fireEvent.click(screen.getByRole("button", { name: "Suppressions" }));
     expect(screen.getByText("6 produits supprimés")).toBeTruthy();
-    expect(screen.getByText("Vente · V020")).toBeTruthy();
+    expect(screen.getByText(autreSuppression.texte)).toBeTruthy();
   });
 });
