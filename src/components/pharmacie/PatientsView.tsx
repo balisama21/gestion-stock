@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useEffect, useMemo, useState } from "react";
 import { Raccourcis } from "./ui";
 import { ajouterALaNote, formaterTelephone } from "../../lib/saisie";
@@ -330,7 +331,7 @@ const EditionPatient: React.FC<{
           onChange={(e) => setPrenom(e.target.value)}
           placeholder="Prénom"
           className="app-field"
-          autoFocus
+          autoFocus={canAutoFocusInput()}
         />
         <input
           value={nom}

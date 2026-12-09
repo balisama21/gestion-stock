@@ -1,3 +1,4 @@
+import { focusInputIfAppropriate } from "../lib/inputFocus";
 import React, { useState, useMemo, useRef } from "react";
 import { Expense, Seller, LocaleSetting, StoreSettings } from "../types";
 import { aUneEquipe, estResponsable } from "../lib/vendeurs";
@@ -571,7 +572,7 @@ export const DepensesView: React.FC<DepensesViewProps> = ({
             setSearchTerm("");
             setSellerFilter("Tous");
             setTypeFilter("Tous");
-            rechercheRef.current?.focus();
+            focusInputIfAppropriate(rechercheRef.current);
           }}>Réinitialiser les filtres</button>
         )}
       </section>

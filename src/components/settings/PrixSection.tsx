@@ -58,6 +58,7 @@ export const PrixSection: React.FC<PrixSectionProps> = ({ personnalisation, onSa
 
   return (
     <SettingsSection
+      layout="content"
       title="Prix de vente calculé"
       description="Le prix de vente se déduit du prix d'achat, avec le taux que vous choisissez."
       icon={<Calculator className="w-4 h-4" />}

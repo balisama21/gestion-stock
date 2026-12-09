@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useState } from "react";
 import { Raccourcis } from "./ui";
 import { dateDuJour } from "../../lib/dates";
@@ -103,7 +104,7 @@ export const DaterStockModal: React.FC<{
           value={numero}
           onChange={(e) => setNumero(e.target.value.toUpperCase())}
           className="app-field"
-          autoFocus
+          autoFocus={canAutoFocusInput()}
         />
       </Champ>
       <div className="grid grid-cols-2 gap-3">
@@ -180,7 +181,7 @@ export const CorrigerLotModal: React.FC<{
           value={numero}
           onChange={(e) => setNumero(e.target.value.toUpperCase())}
           className="app-field"
-          autoFocus
+          autoFocus={canAutoFocusInput()}
         />
       </Champ>
       <Champ libelle="Périme fin">

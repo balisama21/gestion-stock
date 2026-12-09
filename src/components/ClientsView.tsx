@@ -1,3 +1,4 @@
+import { focusInputIfAppropriate } from "../lib/inputFocus";
 import { PiedActions } from "./shared/PiedActions";
 import "./shared/fiches-integrees.css";
 import React, { useMemo, useState } from "react";
@@ -732,7 +733,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           <button type="button" className="lecture-clients-reset" onClick={() => {
             setSearch("");
             setFiltre("tous");
-            rechercheRef.current?.focus();
+            focusInputIfAppropriate(rechercheRef.current);
           }}>Réinitialiser les filtres</button>
         )}
       </section>

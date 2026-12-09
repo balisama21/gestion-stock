@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useMemo, useState } from "react";
 import { Raccourcis } from "./ui";
 import { decalerJour, formaterTelephone } from "../../lib/saisie";
@@ -377,7 +378,7 @@ const AjoutOrdonnance: React.FC<{
           onChange={champ("nom")}
           placeholder="Nom du patient"
           className="app-field col-span-2"
-          autoFocus
+          autoFocus={canAutoFocusInput()}
         />
         <input value={v.age} onChange={champ("age")} placeholder="Âge" className="app-field" />
         <input

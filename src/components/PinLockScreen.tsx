@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../lib/inputFocus";
 import React, { useState, useEffect, useCallback } from "react";
 import { useMarqueDHabillage } from "../hooks/useMarque";
 import { Delete, KeyRound, Lock, ShieldCheck, ArrowLeft, Eye, EyeOff } from "lucide-react";
@@ -241,7 +242,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({ onUnlock }) => {
                     onChange={(e) => setResetPassword(e.target.value)}
                     placeholder="Mot de passe du compte"
                     autoComplete="current-password"
-                    autoFocus
+                    autoFocus={canAutoFocusInput()}
                     className="app-field pr-11"
                   />
                   <button

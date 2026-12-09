@@ -148,3 +148,36 @@ describe("catalogue commun et anciens raccourcis", () => {
     expect(screen.getByText(label)).toBeTruthy();
   });
 });
+
+it("le retour mobile annonce Paramètres sans ouvrir la recherche", async () => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({ matches: true })),
+  );
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+    cb(0);
+    return 0;
+  });
+  const scroll = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+  Object.defineProperty(Element.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  try {
+    render(
+      <SettingsLayout activeTab="categories" onTabChange={vi.fn()} isOwner>
+        {null}
+      </SettingsLayout>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Tous les réglages" }));
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "Paramètres" }),
+    );
+    expect(document.activeElement).not.toBe(screen.getByRole("searchbox"));
+  } finally {
+    cleanup();
+    if (scroll) Object.defineProperty(Element.prototype, "scrollIntoView", scroll);
+    else delete (Element.prototype as Partial<Element>).scrollIntoView;
+    vi.unstubAllGlobals();
+  }
+});

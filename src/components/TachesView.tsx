@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../lib/inputFocus";
 import React, { useMemo, useState } from "react";
 import { Check, ListChecks, Play, Plus, RotateCcw, Save, Trash2, User } from "lucide-react";
 import { PageHeader, HeaderMetric } from "./shared/PageHeader";
@@ -359,7 +360,7 @@ export const TachesView: React.FC<TachesViewProps> = ({
               value={titre}
               onChange={(e) => setTitre(e.target.value)}
               placeholder="Relancer le fournisseur Rakoto"
-              autoFocus
+              autoFocus={canAutoFocusInput()}
             />
           </label>
 

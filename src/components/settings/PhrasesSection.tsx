@@ -142,6 +142,7 @@ export const PhrasesSection: React.FC = () => {
 
   return (
     <SettingsSection
+      layout="content"
       title="Phrases du tableau de bord"
       icon={<Quote className="h-4 w-4" />}
       description="Le sous-titre et la devise du haut de page, pour toutes les boutiques. Visible par vous seul."

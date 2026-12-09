@@ -20,6 +20,8 @@ interface SectionProps {
   aside?: React.ReactNode;
   /** Teinte de la bordure, pour les sections sensibles. */
   tone?: "default" | "danger";
+  /** Les formulaires libres ont leurs propres marges, sans séparateur entre chaque champ. */
+  layout?: "rows" | "content";
   children: React.ReactNode;
 }
 
@@ -29,6 +31,7 @@ export const SettingsSection: React.FC<SectionProps> = ({
   icon,
   aside,
   tone = "default",
+  layout = "rows",
   children,
 }) => {
   const pageTitle = useContext(SettingsPageTitle);
@@ -67,7 +70,15 @@ export const SettingsSection: React.FC<SectionProps> = ({
         {aside && <div className="shrink-0">{aside}</div>}
       </header>
 
-      <div className="divide-y divide-border">{children}</div>
+      <div
+        className={
+          layout === "content"
+            ? "settings-content space-y-5 px-4 py-5 sm:px-6"
+            : "divide-y divide-border"
+        }
+      >
+        {children}
+      </div>
     </section>
   );
 };

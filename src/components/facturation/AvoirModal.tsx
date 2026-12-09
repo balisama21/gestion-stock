@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useMemo, useState } from "react";
 import { FileMinus } from "lucide-react";
 import { Modal } from "../shared/Modal";
@@ -103,7 +104,7 @@ export const AvoirModal: React.FC<{
             value={montant}
             onChange={(e) => setMontant(e.target.value)}
             className="app-field font-mono"
-            autoFocus
+            autoFocus={canAutoFocusInput()}
           />
           {trop && (
             <p className="mt-1 text-xs t-danger">

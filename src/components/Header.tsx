@@ -1,3 +1,4 @@
+import { canAutoFocusInput, focusInputIfAppropriate } from "../lib/inputFocus";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActiveTab, StoreSettings } from "../types";
 import {
@@ -742,7 +743,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={() => {
                 setRechercheOuverte(true);
-                requestAnimationFrame(() => champRecherche.current?.focus());
+                requestAnimationFrame(() => focusInputIfAppropriate(champRecherche.current));
               }}
               className="coq-tool coq-tool-recherche"
               title="Rechercher"
@@ -1063,7 +1064,7 @@ export const Header: React.FC<HeaderProps> = ({
           <input
             type="text"
             required
-            autoFocus
+            autoFocus={canAutoFocusInput()}
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
             placeholder="INV-XXXX-XXXX"

@@ -1,3 +1,4 @@
+import { focusInputIfAppropriate } from "../lib/inputFocus";
 import React, { useMemo, useRef, useState } from "react";
 import {
   Check,
@@ -247,7 +248,7 @@ export const NotesDeFraisView: React.FC<Props> = (p) => {
             onClick={() => {
               setRecherche("");
               setFiltre("toutes");
-              rechercheRef.current?.focus();
+              focusInputIfAppropriate(rechercheRef.current);
             }}
           >
             Réinitialiser les filtres

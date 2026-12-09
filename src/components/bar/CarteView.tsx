@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -361,7 +362,7 @@ const FicheArticle: React.FC<{
             onChange={(e) => setNom(e.target.value)}
             placeholder="THB grand modèle"
             className="app-field"
-            autoFocus
+            autoFocus={canAutoFocusInput()}
           />
         </label>
         <label className="block sm:col-span-2">
@@ -578,7 +579,7 @@ const ArticleModal: React.FC<{
                 value={quantite}
                 onChange={(e) => setQuantite(e.target.value)}
                 className="app-field"
-                autoFocus
+                autoFocus={canAutoFocusInput()}
               />
             </label>
             <label className="block">
@@ -652,7 +653,7 @@ const ArticleModal: React.FC<{
                 value={quantite}
                 onChange={(e) => setQuantite(e.target.value)}
                 className="app-field"
-                autoFocus
+                autoFocus={canAutoFocusInput()}
               />
             </label>
             <label className="block">

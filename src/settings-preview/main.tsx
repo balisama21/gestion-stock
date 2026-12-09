@@ -132,7 +132,25 @@ function Preview() {
           personnesExternes={[]}
           onAddPersonneExterne={async () => ({ personne: null, error: null })}
           onUpdatePersonneExterne={ok}
-          categories={[]}
+          categories={
+            query.has("listes")
+              ? ["Alimentation", "Hygiène et entretien de la maison", "Emballages"].map(
+                  (nom, ordre) => ({
+                    id: "demo-categorie-" + ordre,
+                    nom,
+                    ordre,
+                    actif: true,
+                    usage: "produit",
+                    parent_id: null,
+                    store_id: storeId,
+                    taux_marge: null,
+                    created_by: null,
+                    created_at: "2026-01-01T00:00:00Z",
+                    updated_at: "2026-01-01T00:00:00Z",
+                  }),
+                )
+              : []
+          }
           compteParValeur={{}}
           onAddCategorie={async () => ({ categorie: null, error: null })}
           onUpdateCategorie={ok}

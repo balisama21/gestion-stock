@@ -138,6 +138,7 @@ export const InspirationSection: React.FC = () => {
 
   return (
     <SettingsSection
+      layout="content"
       title="Inspiration du moment"
       icon={<Leaf className="h-4 w-4" />}
       description="Les photos du tableau de bord, pour toutes les boutiques. Visible par vous seul."

@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useState } from "react";
 import { Wallet } from "lucide-react";
 import { Modal } from "../shared/Modal";
@@ -59,7 +60,7 @@ export const PaiementModal: React.FC<{
             value={montant}
             onChange={(e) => setMontant(e.target.value)}
             className="app-field font-mono"
-            autoFocus
+            autoFocus={canAutoFocusInput()}
           />
           {trop && (
             <p className="mt-1 text-xs t-danger">

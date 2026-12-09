@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useState } from "react";
 import { Pill, Sparkles } from "lucide-react";
 import type { Product } from "../../types";
@@ -181,7 +182,7 @@ export const FormulaireMedicament: React.FC<{
               onChange={changer("nom")}
               className="app-field"
               placeholder="Doliprane, Amoxil… ou la molécule"
-              autoFocus
+              autoFocus={canAutoFocusInput()}
             />
           </Champ>
           <Champ libelle="Dosage">

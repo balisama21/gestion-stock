@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../lib/inputFocus";
 import React, { useMemo, useState } from "react";
 import { BellRing, Plus, Save, Trash2, User } from "lucide-react";
 import { PageHeader } from "./shared/PageHeader";
@@ -284,7 +285,7 @@ export const RappelsView: React.FC<RappelsViewProps> = ({
               value={titre}
               onChange={(e) => setTitre(e.target.value)}
               placeholder="Faire la caisse"
-              autoFocus
+              autoFocus={canAutoFocusInput()}
             />
           </label>
 

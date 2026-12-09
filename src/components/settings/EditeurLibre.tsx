@@ -1,3 +1,4 @@
+import { canAutoFocusInput, focusInputIfAppropriate } from "../../lib/inputFocus";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -577,7 +578,9 @@ export const EditeurLibre: React.FC<Props> = ({
         ) ?? el;
       if (ouvrirEcriture(cle, null, false, { c: premier, el: porteur, valeur })) return;
     }
-    requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-champ-texte]")?.focus());
+    requestAnimationFrame(() =>
+      focusInputIfAppropriate(document.querySelector<HTMLElement>("[data-champ-texte]")),
+    );
   };
 
   /** Un mot s'écrit ; une coordonnée se choisit ; ailleurs, rien. */
@@ -676,7 +679,7 @@ export const EditeurLibre: React.FC<Props> = ({
     setChoisi(cle);
     if (genre === "texte") {
       requestAnimationFrame(() =>
-        document.querySelector<HTMLElement>("[data-champ-texte]")?.focus(),
+        focusInputIfAppropriate(document.querySelector<HTMLElement>("[data-champ-texte]")),
       );
     }
   };
@@ -1256,7 +1259,7 @@ export const EditeurLibre: React.FC<Props> = ({
                         )}
                         {ecrit?.cle === cle && (
                           <textarea
-                            autoFocus
+                            autoFocus={canAutoFocusInput()}
                             data-ecriture
                             aria-label={`Écrire : ${nomDe(cle)}`}
                             value={ecrit.valeur}
