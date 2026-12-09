@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Tache } from "../../lib/taches";
@@ -78,6 +79,7 @@ function monter({
   evenements = [] as Evenement[],
   quotes = [] as import("./hooks/useEcheances").DevisEcheance[],
   permissions = null as PermissionsMap | null,
+  navigationReelle = false,
 } = {}) {
   const sourceTaches = {
     taches,
@@ -108,28 +110,35 @@ function monter({
   };
   const changerOnglet = vi.fn();
   const naviguer = vi.fn();
-  const utils = render(
-    <OrganisationV2Page
-      onglet={onglet}
-      onglets={["apercu", "taches", "agenda", "rappels"]}
-      onChangerOnglet={changerOnglet}
-      storeId="s1"
-      moiId={MOI}
-      membres={[
-        { user_id: MOI, full_name: "Moi", email: "moi@x" },
-        { user_id: LANTO, full_name: "Lanto", email: "lanto@x" },
-      ]}
-      permissions={permissions}
-      taches={sourceTaches}
-      evenements={sourceEvenements}
-      rappels={sourceRappels}
-      purchases={[]}
-      quotes={quotes}
-      deliveries={[]}
-      delaisRappel={{ veilleHeure: 18, memeJourMinutes: 60 }}
-      onNaviguer={naviguer}
-    />,
-  );
+  function Banc() {
+    const [actif, changerActif] = useState(onglet);
+    return (
+      <OrganisationV2Page
+        onglet={actif}
+        onglets={["apercu", "taches", "agenda", "rappels"]}
+        onChangerOnglet={(o) => {
+          changerOnglet(o);
+          if (navigationReelle) changerActif(o);
+        }}
+        storeId="s1"
+        moiId={MOI}
+        membres={[
+          { user_id: MOI, full_name: "Moi", email: "moi@x" },
+          { user_id: LANTO, full_name: "Lanto", email: "lanto@x" },
+        ]}
+        permissions={permissions}
+        taches={sourceTaches}
+        evenements={sourceEvenements}
+        rappels={sourceRappels}
+        purchases={[]}
+        quotes={quotes}
+        deliveries={[]}
+        delaisRappel={{ veilleHeure: 18, memeJourMinutes: 60 }}
+        onNaviguer={naviguer}
+      />
+    );
+  }
+  const utils = render(<Banc />);
   const ecritures = () =>
     [
       sourceTaches.creer,
@@ -256,6 +265,66 @@ describe("Organisation v2 — onglet Tâches", () => {
 });
 
 describe("Organisation v2 — onglet Agenda", () => {
+  it("affiche seulement les semaines qui touchent le mois", () => {
+    vi.setSystemTime(new Date(2027, 1, 12, 10));
+    try {
+      const m = monter({ onglet: "agenda" });
+      const grille = within(screen.getByRole("group", { name: "Jours du mois" }));
+      expect(grille.getAllByRole("button")).toHaveLength(28);
+      expect(grille.getByRole("button", { name: /^lundi 1 février 2027/ })).toBeTruthy();
+      expect(grille.getByRole("button", { name: /^dimanche 28 février 2027/ })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Période suivante" }));
+      expect(grille.getAllByRole("button")).toHaveLength(35);
+      expect(m.ecritures()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("allège le repère quotidien sans retirer le rappel du détail ni des horaires", () => {
+    const m = monter({ onglet: "agenda", taches: [] });
+    const grille = within(screen.getByRole("group", { name: "Jours du mois" }));
+    const jour = grille.getByRole("button", { current: "date" });
+    const detail = within(screen.getAllByRole("article")[1]);
+    expect(jour.getAttribute("aria-label")).toMatch(/1 élément$/);
+    expect(jour.querySelector('[data-type="rappel"]')).toBeNull();
+    expect(detail.getByRole("button", { name: /Faire la caisse.*16:45/ })).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Afficher les repères des rappels quotidiens" }),
+    );
+    expect(jour.querySelector('[data-type="rappel"]')).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Masquer les repères des rappels quotidiens" }),
+    );
+    expect(jour.querySelector('[data-type="rappel"]')).toBeNull();
+    expect(m.ecritures()).toBe(0);
+  });
+
+  it("conserve le repère des rappels ponctuels", () => {
+    const m = monter({
+      onglet: "agenda",
+      taches: [],
+      rappels: [
+        rappel({
+          id: "ponctuel",
+          titre: "Préparer le rendez-vous",
+          recurrence: "aucune",
+          heure: null,
+          declenche_le: AUJ + "T13:30:00",
+        }),
+      ],
+    });
+    const grille = within(screen.getByRole("group", { name: "Jours du mois" }));
+    expect(
+      grille.getByRole("button", { current: "date" }).querySelector('[data-type="rappel"]'),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Afficher les repères des rappels quotidiens" }),
+    ).toBeNull();
+    expect(m.ecritures()).toBe(0);
+  });
+
   it("change de vue et de période sans rien écrire", () => {
     const m = monter({ onglet: "agenda" });
     for (const nom of ["Jour", "Semaine", "Mois"]) {
@@ -359,5 +428,101 @@ describe("Organisation v2 — Vue d'ensemble", () => {
     expect(screen.getByText("Aucun retard")).toBeTruthy();
     expect(screen.getByText("Aucune échéance à suivre sur cette période.")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/exemple/i);
+  });
+});
+
+describe("Organisation v2 — raccourcis et filtres de la nouvelle présentation", () => {
+  it("présente les quatre onglets comme des boutons et garde Toute l'équipe sans actualisation manuelle", () => {
+    const m = monter({ onglet: "taches", navigationReelle: true });
+    const tabs = within(screen.getByRole("tablist", { name: "Sections de l'organisation" }));
+    const boutons = tabs.getAllByRole("tab");
+    expect(boutons).toHaveLength(4);
+    expect(boutons.every((tab) => tab.tagName === "BUTTON")).toBe(true);
+    expect(screen.queryByRole("button", { name: "Actualiser" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Toute l'équipe" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Ce qui m'est assigné" }));
+    expect(screen.queryByText("Inventaire")).toBeNull();
+    expect(m.sourceTaches.recharger).not.toHaveBeenCalled();
+    expect(m.ecritures()).toBe(0);
+  });
+
+  it("affiche les tâches d’aujourd'hui et recherche par personne sans écrire", () => {
+    const m = monter();
+    fireEvent.click(screen.getByRole("button", { name: /^Aujourd['’]hui/ }));
+    expect(screen.getByText("Inventaire")).toBeTruthy();
+    expect(screen.queryByText("Relancer le fournisseur")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tout" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Chercher une tâche" }), {
+      target: { value: "lanto" },
+    });
+    expect(screen.getByText("Inventaire")).toBeTruthy();
+    expect(screen.queryByText("Relancer le fournisseur")).toBeNull();
+    expect(m.ecritures()).toBe(0);
+  });
+
+  it("réinitialise les filtres Calendrier et rend les rappels visibles au même jour", () => {
+    const m = monter({ onglet: "agenda" });
+    const detail = within(screen.getAllByRole("article")[1]);
+    const filtres = within(screen.getByRole("group", { name: "Types affichés" }));
+    expect(detail.getByText("Faire la caisse")).toBeTruthy();
+    fireEvent.click(filtres.getByRole("button", { name: /Rappels$/ }));
+    expect(detail.queryByText("Faire la caisse")).toBeNull();
+    fireEvent.click(filtres.getByRole("button", { name: "Afficher tous les types" }));
+    expect(detail.getByText("Faire la caisse")).toBeTruthy();
+    expect(m.ecritures()).toBe(0);
+  });
+
+  it("ouvre uniquement les tâches de la personne choisie puis revient à la liste", () => {
+    const m = monter({ onglet: "apercu", navigationReelle: true });
+    fireEvent.click(screen.getByRole("button", { name: "Voir les tâches de Lanto" }));
+    expect(screen.getByRole("heading", { name: "Tâches", level: 1 })).toBeTruthy();
+    expect(screen.getByText("Inventaire")).toBeTruthy();
+    expect(screen.queryByText("Relancer le fournisseur")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Retirer le filtre/ }));
+    expect(screen.getByText("Relancer le fournisseur")).toBeTruthy();
+    expect(m.ecritures()).toBe(0);
+  });
+
+  it("ouvre uniquement les retards sans changer la portée", () => {
+    const m = monter({ onglet: "apercu", navigationReelle: true });
+    fireEvent.click(screen.getByRole("button", { name: "Voir les retards" }));
+    expect(screen.getByRole("button", { name: "En retard" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByText("Relancer le fournisseur")).toBeTruthy();
+    expect(screen.queryByText("Inventaire")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tout" }));
+    expect(screen.getByText("Inventaire")).toBeTruthy();
+    expect(m.ecritures()).toBe(0);
+  });
+
+  it("déplace la sélection et le focus des onglets au clavier", () => {
+    const m = monter({ onglet: "apercu", navigationReelle: true });
+    const vue = screen.getByRole("tab", { name: /Vue d'ensemble/ });
+    const taches = screen.getByRole("tab", { name: /Tâches/ });
+    vue.focus();
+    fireEvent.keyDown(vue, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(taches);
+    expect(taches.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(taches, { key: "End" });
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: /Rappels/ }));
+    expect(m.ecritures()).toBe(0);
+  });
+
+  it("filtre les rappels sans modifier les prochains déclenchements", () => {
+    const m = monter({
+      onglet: "rappels",
+      rappels: [rappel({}), rappel({ id: "r2", titre: "Compter les sacs", actif: false })],
+    });
+    const liste = within(screen.getByRole("article", { name: "Rappels enregistrés" }));
+    const prochains = within(screen.getByRole("article", { name: "Prochains déclenchements" }));
+    fireEvent.click(liste.getByRole("button", { name: /Désactivés/ }));
+    expect(liste.getByText("Compter les sacs")).toBeTruthy();
+    expect(liste.queryByText("Faire la caisse")).toBeNull();
+    expect(prochains.getByText("Faire la caisse")).toBeTruthy();
+    const filtres = within(liste.getByRole("group", { name: "Filtrer les rappels" }));
+    fireEvent.click(filtres.getByRole("button", { name: /^Tous/ }));
+    expect(liste.getByText("Faire la caisse")).toBeTruthy();
+    expect(m.ecritures()).toBe(0);
   });
 });
