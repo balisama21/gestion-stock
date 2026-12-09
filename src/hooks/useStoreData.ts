@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { lireToutesLesPages } from "../lib/lirePages";
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
+import { lireToutesLesPages, type ResultatLecture } from "../lib/lirePages";
 import { facturesRemisesEnStockDepuis } from "../lib/ventes";
 import { supabase } from "../lib/supabase";
 import type { Database } from "../lib/database.types";
@@ -190,6 +190,45 @@ const traduireErreurReglement = (
   return error.message;
 };
 
+export type CleLectureSecondaire = "providerServices" | "supplierInvoiceItems" | "salaires";
+
+export type EtatLectureSecondaire =
+  { statut: "chargement" | "prete"; erreur: null } | { statut: "erreur"; erreur: string };
+
+type LecturesSecondaires = Record<CleLectureSecondaire, EtatLectureSecondaire>;
+
+const EN_CHARGEMENT = { statut: "chargement", erreur: null } as const;
+const LECTURE_PRETE = { statut: "prete", erreur: null } as const;
+const LECTURES_INITIALES: LecturesSecondaires = {
+  providerServices: EN_CHARGEMENT,
+  supplierInvoiceItems: EN_CHARGEMENT,
+  salaires: EN_CHARGEMENT,
+};
+
+type PorteeLecture = { storeId: string | null; userId: string | null };
+type EtatLectures = {
+  portee: PorteeLecture | null;
+  principalesPretes: boolean;
+  erreurPrincipale: string | null;
+  secondaires: LecturesSecondaires;
+};
+
+const LISTE_VIDE: never[] = [];
+const LIVRAISONS_VIDES = new Map<string, string>();
+const FACTURES_VIDES = new Set<string>();
+
+function messageLecture(erreur: unknown): string {
+  if (
+    typeof erreur === "object" &&
+    erreur !== null &&
+    "message" in erreur &&
+    typeof erreur.message === "string" &&
+    erreur.message.trim()
+  )
+    return erreur.message;
+  return "La lecture des données a échoué.";
+}
+
 export interface StoreData {
   products: Product[];
   sales: Sale[];
@@ -318,6 +357,10 @@ export interface StoreData {
   /** Les factures reçues des fournisseurs, et leur détail. */
   supplierInvoices: FactureAchat[];
   supplierInvoiceItems: LigneFactureAchat[];
+  /** Les pages de détail attendent leur propre lecture, pas l'accueil. */
+  lecturesSecondaires: LecturesSecondaires;
+  /** Vrai seulement après une lecture complète pour cette boutique ET cet utilisateur. */
+  donneesPrincipalesPretes: boolean;
   loading: boolean;
   error: string | null;
 
@@ -756,28 +799,35 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
   const [supplierInvoices, setSupplierInvoices] = useState<FactureAchat[]>([]);
   const [supplierInvoiceItems, setSupplierInvoiceItems] = useState<LigneFactureAchat[]>([]);
   const [deliveries, setDeliveries] = useState<LivraisonRow[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  /*
-   * LE CHARGEMENT N'EST ANNONCÉ QU'UNE FOIS PAR BOUTIQUE.
-   *
-   * `loading` remplace toute l'application par l'écran d'attente (voir
-   * BalsamaApp). Chaque ajout, chaque modification relance `fetchAll` :
-   * s'il relevait le drapeau à chaque fois, l'écran ouvert était démonté
-   * puis remonté — la fiche en cours de saisie se refermait, ses champs
-   * repartaient à vide, et il fallait la rouvrir pour voir la valeur
-   * qu'on venait d'ajouter depuis un de ses champs. Un rafraîchissement
-   * se fait donc en silence, sous les données déjà affichées.
-   */
-  const boutiqueChargee = useRef<string | null>(null);
-  /** Seule la dernière lecture lancée écrit : une réponse en retard ne remet pas l'ancien état. */
+  const portee = useMemo(() => ({ storeId, userId }), [storeId, userId]);
+  const [lectures, setLectures] = useState<EtatLectures>({
+    portee: null,
+    principalesPretes: false,
+    erreurPrincipale: null,
+    secondaires: LECTURES_INITIALES,
+  });
+  const porteeActive = useRef<PorteeLecture | null>(null);
+  const porteeInitialisee = useRef<PorteeLecture | null>(null);
+  const porteePrincipalesPretes = useRef<PorteeLecture | null>(null);
   const derniereLecture = useRef(0);
 
+  // La portée est changée au commit, avant la résolution d'une ancienne lecture
+  // ou d'une mutation commencée dans la boutique précédente.
+  useLayoutEffect(() => {
+    porteeActive.current = portee;
+    return () => {
+      porteeActive.current = null;
+    };
+  }, [portee]);
+
   const fetchAll = useCallback(async () => {
+    if (porteeActive.current !== portee) return;
     const lecture = ++derniereLecture.current;
-    if (!storeId) {
-      boutiqueChargee.current = null;
+    const lectureCourante = () =>
+      porteeActive.current === portee && derniereLecture.current === lecture;
+
+    if (porteeInitialisee.current !== portee) {
+      porteeInitialisee.current = portee;
       setProducts([]);
       setSales([]);
       setPurchases([]);
@@ -803,362 +853,470 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
       setSupplierInvoices([]);
       setSupplierInvoiceItems([]);
       setDeliveries([]);
-      return;
+      setLectures({
+        portee,
+        principalesPretes: false,
+        erreurPrincipale: null,
+        secondaires: LECTURES_INITIALES,
+      });
+    } else {
+      // Même boutique : gardons les résultats déjà confirmés et les formulaires montés.
+      setLectures((ancien) => {
+        if (ancien.portee !== portee) return ancien;
+        if (
+          !ancien.erreurPrincipale &&
+          !Object.values(ancien.secondaires).some((e) => e.statut === "erreur")
+        )
+          return ancien;
+        const secondaires = { ...ancien.secondaires };
+        for (const cle of Object.keys(secondaires) as CleLectureSecondaire[]) {
+          if (secondaires[cle].statut === "erreur") secondaires[cle] = EN_CHARGEMENT;
+        }
+        return { ...ancien, erreurPrincipale: null, secondaires };
+      });
     }
 
-    if (boutiqueChargee.current !== storeId) setLoading(true);
-    setError(null);
+    if (!storeId || !userId) return;
 
-    try {
-      const [
-        productsRes,
-        salesRes,
-        purchasesRes,
-        expensesRes,
-        ordersRes,
-        clientsRes,
-        apportsRes,
-        paymentsRes,
-        suppliersRes,
-        providersRes,
-        providerServicesRes,
-        customFieldsRes,
-        categoriesRes,
-        personnesExternesRes,
-        productImagesRes,
-        supplierPaymentsRes,
-        quotesRes,
-        quoteItemsRes,
-        facturesAchatRes,
-        lignesFactureAchatRes,
-        deliveriesRes,
-        remisesRes,
-        salairesRes,
-        paiementsSalaireRes,
-        livraisonsRes,
-        retoursAvoirsRes,
-      ] = await Promise.all([
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("products")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
+    const lirePrincipales = async () => {
+      try {
+        const [
+          productsRes,
+          salesRes,
+          purchasesRes,
+          expensesRes,
+          ordersRes,
+          clientsRes,
+          apportsRes,
+          paymentsRes,
+          suppliersRes,
+          providersRes,
+          customFieldsRes,
+          categoriesRes,
+          personnesExternesRes,
+          productImagesRes,
+          supplierPaymentsRes,
+          quotesRes,
+          quoteItemsRes,
+          facturesAchatRes,
+          deliveriesRes,
+          remisesRes,
+          paiementsSalaireRes,
+          livraisonsRes,
+          retoursAvoirsRes,
+        ] = await Promise.all([
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("products")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("sales")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("date", { ascending: false })
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("sales")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("date", { ascending: false })
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("purchases")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("date", { ascending: false })
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("purchases")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("date", { ascending: false })
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("expenses")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("date", { ascending: false })
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("expenses")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("date", { ascending: false })
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("orders")
-            .select("*, client:clients(*), items:order_items(*)")
-            .eq("store_id", storeId)
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("orders")
+              .select("*, client:clients(*), items:order_items(*)")
+              .eq("store_id", storeId)
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("clients")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("nom")
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("clients")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("nom")
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("capital_apports")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("date", { ascending: false })
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("capital_apports")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("date", { ascending: false })
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("payments")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("payments")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("suppliers")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("nom")
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("suppliers")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("nom")
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("providers")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("nom")
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("providers")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("nom")
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("provider_services")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("libelle")
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("custom_field_definitions")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("ordre")
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("custom_field_definitions")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("ordre")
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("categories")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("ordre")
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("categories")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("ordre")
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("personnes_externes")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("nom")
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("personnes_externes")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("nom")
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("product_images")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("ordre")
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("product_images")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("ordre")
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("supplier_payments")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("date", { ascending: false })
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("quotes")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("date", { ascending: false })
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("quote_items")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("ordre", { ascending: true })
+              .order("id")
+              .range(a, b),
+          ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("supplier_invoices")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("date", { ascending: false })
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("deliveries")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("date_prevue", { ascending: false, nullsFirst: false })
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("supplier_payments")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("date", { ascending: false })
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("quotes")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("date", { ascending: false })
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("quote_items")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("ordre", { ascending: true })
-            .order("id")
-            .range(a, b),
-        ),
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("supplier_invoices")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("date", { ascending: false })
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("supplier_invoice_items")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("created_at", { ascending: true })
-            .order("id")
-            .range(a, b),
-        ),
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("deliveries")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("date_prevue", { ascending: false, nullsFirst: false })
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("remises_vendeur")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("date", { ascending: false })
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("remises_vendeur")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("date", { ascending: false })
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("paiements_salaire")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("periode", { ascending: false })
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
 
-        // Les regles de lecture filtrent deja : un employe ne recoit que
-        // ses propres lignes, un responsable les recoit toutes.
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("salaires")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("debut_le", { ascending: false })
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("stock_movements")
+              .select("id, reference_id, created_at")
+              .eq("store_id", storeId)
+              .eq("type_mouvement", "commande_livraison")
+              .order("created_at", { ascending: true })
+              .order("id")
+              .range(a, b),
+          ),
 
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("paiements_salaire")
-            .select("*")
-            .eq("store_id", storeId)
-            .order("periode", { ascending: false })
-            .order("created_at", { ascending: false })
-            .order("id")
-            .range(a, b),
-        ),
-
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("stock_movements")
-            .select("id, reference_id, created_at")
-            .eq("store_id", storeId)
-            .eq("type_mouvement", "commande_livraison")
-            .order("created_at", { ascending: true })
-            .order("id")
-            .range(a, b),
-        ),
-
-        lireToutesLesPages((a, b) =>
-          supabase
-            .from("stock_movements")
-            .select("id, note")
-            .eq("store_id", storeId)
-            .eq("type_mouvement", "ajustement")
-            .like("note", "Avoir sur %")
-            .order("id")
-            .range(a, b),
-        ),
-      ]);
-
-      if (lecture !== derniereLecture.current) return;
-      boutiqueChargee.current = storeId;
-
-      if (productsRes.data) setProducts(productsRes.data);
-      if (salesRes.data) setSales(salesRes.data);
-      if (purchasesRes.data) setPurchases(purchasesRes.data);
-      if (expensesRes.data) setExpenses(expensesRes.data);
-      if (ordersRes.data) setOrders(ordersRes.data as Order[]);
-      if (clientsRes.data) setClients(clientsRes.data);
-      if (apportsRes.data) setApports(apportsRes.data);
-      if (paymentsRes.data) setPayments(paymentsRes.data);
-      if (suppliersRes.data) setSuppliers(suppliersRes.data);
-      if (providersRes.data) setProviders(providersRes.data);
-      if (providerServicesRes.data) setProviderServices(providerServicesRes.data);
-      if (customFieldsRes.data) setCustomFields(customFieldsRes.data);
-      if (categoriesRes.data) setCategories(categoriesRes.data);
-      if (personnesExternesRes.data) setPersonnesExternes(personnesExternesRes.data);
-      if (productImagesRes.data) setProductImages(productImagesRes.data);
-      if (supplierPaymentsRes.data) setSupplierPayments(supplierPaymentsRes.data);
-      if (quotesRes.data) setQuotes(quotesRes.data);
-      if (quoteItemsRes.data) setQuoteItems(quoteItemsRes.data);
-      if (facturesAchatRes.data) setSupplierInvoices(facturesAchatRes.data);
-      if (lignesFactureAchatRes.data) setSupplierInvoiceItems(lignesFactureAchatRes.data);
-      if (deliveriesRes.data) setDeliveries(deliveriesRes.data);
-      if (remisesRes.data) setRemises(remisesRes.data);
-      if (salairesRes.data) setSalaires(salairesRes.data);
-      if (paiementsSalaireRes.data) setPaiementsSalaire(paiementsSalaireRes.data);
-      if (livraisonsRes.data) {
-        // Une commande à plusieurs produits a un mouvement par produit, tous
-        // écrits dans la même transaction : on garde le premier.
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("stock_movements")
+              .select("id, note")
+              .eq("store_id", storeId)
+              .eq("type_mouvement", "ajustement")
+              .like("note", "Avoir sur %")
+              .order("id")
+              .range(a, b),
+          ),
+        ]);
+        const premiereErreur = [
+          productsRes,
+          salesRes,
+          purchasesRes,
+          expensesRes,
+          ordersRes,
+          clientsRes,
+          apportsRes,
+          paymentsRes,
+          suppliersRes,
+          providersRes,
+          customFieldsRes,
+          categoriesRes,
+          personnesExternesRes,
+          productImagesRes,
+          supplierPaymentsRes,
+          quotesRes,
+          quoteItemsRes,
+          facturesAchatRes,
+          deliveriesRes,
+          remisesRes,
+          paiementsSalaireRes,
+          livraisonsRes,
+          retoursAvoirsRes,
+        ].find((r) => r.error)?.error;
+        // Sur erreur, pas de bilan partiel ni de zéro inventé. Une liste vide
+        // renvoyée sans erreur par la base reste en revanche un résultat valide.
+        if (premiereErreur) throw premiereErreur;
         const parCommande = new Map<string, string>();
-        for (const m of livraisonsRes.data)
+        // Plusieurs lignes d'une commande sont livrées dans la même transaction.
+        for (const m of livraisonsRes.data ?? [])
           if (m.reference_id && !parCommande.has(m.reference_id))
             parCommande.set(m.reference_id, m.created_at);
-        setLivraisonsCommandes(parCommande);
-      }
-      if (retoursAvoirsRes.data)
-        setFacturesRemisesEnStock(
-          facturesRemisesEnStockDepuis(retoursAvoirsRes.data.map((m) => m.note)),
+        const facturesRemises = facturesRemisesEnStockDepuis(
+          (retoursAvoirsRes.data ?? []).map((m) => m.note),
         );
-    } catch (e: any) {
-      if (lecture === derniereLecture.current) setError(e.message);
-    } finally {
-      if (lecture === derniereLecture.current) setLoading(false);
+        return () => {
+          porteePrincipalesPretes.current = portee;
+          setProducts(productsRes.data ?? []);
+          setSales(salesRes.data ?? []);
+          setPurchases(purchasesRes.data ?? []);
+          setExpenses(expensesRes.data ?? []);
+          setOrders((ordersRes.data ?? []) as Order[]);
+          setClients(clientsRes.data ?? []);
+          setApports(apportsRes.data ?? []);
+          setPayments(paymentsRes.data ?? []);
+          setSuppliers(suppliersRes.data ?? []);
+          setProviders(providersRes.data ?? []);
+          setCustomFields(customFieldsRes.data ?? []);
+          setCategories(categoriesRes.data ?? []);
+          setPersonnesExternes(personnesExternesRes.data ?? []);
+          setProductImages(productImagesRes.data ?? []);
+          setSupplierPayments(supplierPaymentsRes.data ?? []);
+          setQuotes(quotesRes.data ?? []);
+          setQuoteItems(quoteItemsRes.data ?? []);
+          setSupplierInvoices(facturesAchatRes.data ?? []);
+          setDeliveries(deliveriesRes.data ?? []);
+          setRemises(remisesRes.data ?? []);
+          setPaiementsSalaire(paiementsSalaireRes.data ?? []);
+          setLivraisonsCommandes(parCommande);
+          setFacturesRemisesEnStock(facturesRemises);
+          setLectures((ancien) =>
+            ancien.portee === portee
+              ? { ...ancien, principalesPretes: true, erreurPrincipale: null }
+              : ancien,
+          );
+        };
+      } catch (erreur) {
+        return () =>
+          setLectures((ancien) =>
+            ancien.portee === portee
+              ? { ...ancien, erreurPrincipale: messageLecture(erreur) }
+              : ancien,
+          );
+      }
+    };
+
+    const lireSecondaire = async <T>(
+      cle: CleLectureSecondaire,
+      lire: () => Promise<ResultatLecture<T>>,
+      appliquer: (data: T[]) => void,
+    ) => {
+      const statut = (etat: EtatLectureSecondaire) =>
+        setLectures((ancien) => {
+          if (
+            ancien.portee !== portee ||
+            ancien.secondaires[cle] === etat ||
+            (etat.statut === "erreur" && ancien.secondaires[cle].statut === "prete")
+          )
+            return ancien;
+          return { ...ancien, secondaires: { ...ancien.secondaires, [cle]: etat } };
+        });
+      try {
+        const { data, error } = await lire();
+        if (error) throw error;
+        return () => {
+          appliquer(data ?? []);
+          statut(LECTURE_PRETE);
+        };
+      } catch (erreur) {
+        return () => statut({ statut: "erreur", erreur: messageLecture(erreur) });
+      }
+    };
+
+    // Toutes les lectures démarrent ensemble. Seules les principales
+    // retiennent l'accueil et ses chiffres. refresh() attend toujours tout,
+    // y compris pour les opérations qui attendent sa résolution.
+    const premiereLecture = porteePrincipalesPretes.current !== portee;
+    const lecturesLancees = [
+      lirePrincipales(),
+      lireSecondaire(
+        "providerServices",
+        () =>
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("provider_services")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("libelle")
+              .order("id")
+              .range(a, b),
+          ),
+        setProviderServices,
+      ),
+      lireSecondaire(
+        "supplierInvoiceItems",
+        () =>
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("supplier_invoice_items")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("created_at", { ascending: true })
+              .order("id")
+              .range(a, b),
+          ),
+        setSupplierInvoiceItems,
+      ),
+      // Les regles de lecture filtrent deja : un employe ne recoit que
+      // ses propres lignes, un responsable les recoit toutes.
+      lireSecondaire(
+        "salaires",
+        () =>
+          lireToutesLesPages((a, b) =>
+            supabase
+              .from("salaires")
+              .select("*")
+              .eq("store_id", storeId)
+              .order("debut_le", { ascending: false })
+              .order("created_at", { ascending: false })
+              .order("id")
+              .range(a, b),
+          ),
+        setSalaires,
+      ),
+    ];
+    if (premiereLecture) {
+      await Promise.all(
+        lecturesLancees.map(async (lecture) => {
+          const appliquer = await lecture;
+          if (lectureCourante()) appliquer();
+        }),
+      );
+    } else {
+      // Une facture et ses lignes déjà affichées restent ensemble au
+      // rafraîchissement ; pas de nouvel état intermédiaire dans l'éditeur.
+      const appliquer = await Promise.all(lecturesLancees);
+      if (lectureCourante()) appliquer.forEach((f) => f());
     }
-  }, [storeId]);
+  }, [portee, storeId, userId]);
 
   useEffect(() => {
-    fetchAll();
-  }, [storeId, fetchAll]);
+    void fetchAll();
+  }, [fetchAll]);
 
   // PRODUCTS
   const addProduct = useCallback(
@@ -1877,7 +2035,9 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
         .select("*")
         .single();
 
-      if (!error && client) setClients((prev) => ajouterSiAbsente(prev, client));
+      if (!error && client && porteeActive.current === portee) {
+        setClients((prev) => ajouterSiAbsente(prev, client));
+      }
       if (!error) fetchAll();
 
       return {
@@ -1885,7 +2045,7 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
         error: error?.message ?? null,
       };
     },
-    [storeId, userId, fetchAll],
+    [storeId, userId, fetchAll, portee],
   );
 
   const updateClient = useCallback(
@@ -1923,12 +2083,14 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
         .select("*")
         .single();
 
-      if (!error && supplier) setSuppliers((prev) => ajouterSiAbsente(prev, supplier));
+      if (!error && supplier && porteeActive.current === portee) {
+        setSuppliers((prev) => ajouterSiAbsente(prev, supplier));
+      }
       if (!error) fetchAll();
 
       return { supplier: supplier ?? null, error: traduireErreurTiers(error, "fournisseur") };
     },
-    [storeId, userId, fetchAll],
+    [storeId, userId, fetchAll, portee],
   );
 
   const updateSupplier = useCallback(
@@ -1958,11 +2120,13 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
         .insert({ ...data, store_id: storeId, created_by: userId })
         .select("*")
         .single();
-      if (!error && provider) setProviders((prev) => ajouterSiAbsente(prev, provider));
+      if (!error && provider && porteeActive.current === portee) {
+        setProviders((prev) => ajouterSiAbsente(prev, provider));
+      }
       if (!error) fetchAll();
       return { provider: provider ?? null, error: traduireErreurTiers(error, "prestataire") };
     },
-    [storeId, userId, fetchAll],
+    [storeId, userId, fetchAll, portee],
   );
 
   const updateProvider = useCallback(
@@ -2064,11 +2228,13 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
         })
         .select("*")
         .single();
-      if (!error && creee) setCategories((prev) => ajouterSiAbsente(prev, creee));
+      if (!error && creee && porteeActive.current === portee) {
+        setCategories((prev) => ajouterSiAbsente(prev, creee));
+      }
       if (!error) fetchAll();
       return { categorie: creee ?? null, error: traduireErreurCategorie(error) };
     },
-    [storeId, userId, fetchAll],
+    [storeId, userId, fetchAll, portee],
   );
 
   const updateCategorie = useCallback(
@@ -2103,7 +2269,9 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
         .insert({ ...data, store_id: storeId, created_by: userId })
         .select("*")
         .single();
-      if (!error && creee) setPersonnesExternes((prev) => ajouterSiAbsente(prev, creee));
+      if (!error && creee && porteeActive.current === portee) {
+        setPersonnesExternes((prev) => ajouterSiAbsente(prev, creee));
+      }
       if (!error) fetchAll();
       return {
         personne: creee ?? null,
@@ -2114,7 +2282,7 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
           : null,
       };
     },
-    [storeId, userId, fetchAll],
+    [storeId, userId, fetchAll, portee],
   );
 
   const updatePersonneExterne = useCallback(
@@ -2438,19 +2606,23 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
     [fetchAll],
   );
 
+  const scopeValide = lectures.portee === portee && !!storeId && !!userId;
+  const donneesPrincipalesPretes = scopeValide && lectures.principalesPretes;
+  const erreurPrincipale = scopeValide ? lectures.erreurPrincipale : null;
+
   return {
-    products,
-    sales,
-    purchases,
-    expenses,
-    remises,
+    products: scopeValide ? products : LISTE_VIDE,
+    sales: scopeValide ? sales : LISTE_VIDE,
+    purchases: scopeValide ? purchases : LISTE_VIDE,
+    expenses: scopeValide ? expenses : LISTE_VIDE,
+    remises: scopeValide ? remises : LISTE_VIDE,
     addRemise,
     deleteRemise,
     ajusterStock,
-    salaires,
-    paiementsSalaire,
-    livraisonsCommandes,
-    facturesRemisesEnStock,
+    salaires: scopeValide ? salaires : LISTE_VIDE,
+    paiementsSalaire: scopeValide ? paiementsSalaire : LISTE_VIDE,
+    livraisonsCommandes: scopeValide ? livraisonsCommandes : LIVRAISONS_VIDES,
+    facturesRemisesEnStock: scopeValide ? facturesRemisesEnStock : FACTURES_VIDES,
     corrigerPrixVente,
     addSalaire,
     updateSalaire,
@@ -2458,23 +2630,23 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
     addPaiementSalaire,
     updatePaiementSalaire,
     deletePaiementSalaire,
-    orders,
-    clients,
-    apports,
-    payments,
-    suppliers,
-    personnesExternes,
+    orders: scopeValide ? orders : LISTE_VIDE,
+    clients: scopeValide ? clients : LISTE_VIDE,
+    apports: scopeValide ? apports : LISTE_VIDE,
+    payments: scopeValide ? payments : LISTE_VIDE,
+    suppliers: scopeValide ? suppliers : LISTE_VIDE,
+    personnesExternes: scopeValide ? personnesExternes : LISTE_VIDE,
     addPersonneExterne,
     updatePersonneExterne,
-    providers,
-    providerServices,
-    customFields,
-    categories,
-    productImages,
-    supplierPayments,
-    quotes,
-    quoteItems,
-    deliveries,
+    providers: scopeValide ? providers : LISTE_VIDE,
+    providerServices: scopeValide ? providerServices : LISTE_VIDE,
+    customFields: scopeValide ? customFields : LISTE_VIDE,
+    categories: scopeValide ? categories : LISTE_VIDE,
+    productImages: scopeValide ? productImages : LISTE_VIDE,
+    supplierPayments: scopeValide ? supplierPayments : LISTE_VIDE,
+    quotes: scopeValide ? quotes : LISTE_VIDE,
+    quoteItems: scopeValide ? quoteItems : LISTE_VIDE,
+    deliveries: scopeValide ? deliveries : LISTE_VIDE,
     addDelivery,
     updateDelivery,
     deleteDelivery,
@@ -2483,14 +2655,16 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
     updateQuote,
     setQuoteStatus,
     deleteQuote,
-    supplierInvoices,
-    supplierInvoiceItems,
+    supplierInvoices: scopeValide ? supplierInvoices : LISTE_VIDE,
+    supplierInvoiceItems: scopeValide ? supplierInvoiceItems : LISTE_VIDE,
     addSupplierInvoice,
     updateSupplierInvoice,
     deleteSupplierInvoice,
     fixerCommission,
-    loading: loading || Boolean(storeId && boutiqueChargee.current !== storeId && !error),
-    error,
+    lecturesSecondaires: scopeValide ? lectures.secondaires : LECTURES_INITIALES,
+    donneesPrincipalesPretes,
+    loading: Boolean(storeId && userId && !donneesPrincipalesPretes && !erreurPrincipale),
+    error: erreurPrincipale,
     addProduct,
     updateProduct,
     deleteProducts,
