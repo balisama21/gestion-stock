@@ -1,3 +1,4 @@
+import { signalerErreur } from "../../lib/messages";
 import React, { useState } from "react";
 import { BellRing, RotateCcw, Save } from "lucide-react";
 import { SettingsSection } from "./primitives";
@@ -61,8 +62,15 @@ export const RappelsSection: React.FC<RappelsSectionProps> = ({ personnalisation
     else
       suite.rappels = { veilleHeure: apercu.veilleHeure, memeJourMinutes: apercu.memeJourMinutes };
 
-    await onSave(suite);
-    setEnregistrement(false);
+    setEnregistre(false);
+    try {
+      await onSave(suite);
+    } catch (e) {
+      signalerErreur(e instanceof Error ? e.message : "Enregistrement impossible.");
+      return;
+    } finally {
+      setEnregistrement(false);
+    }
     setEnregistre(true);
     window.setTimeout(() => setEnregistre(false), 3000);
   };

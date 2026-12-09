@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { SettingsLayout } from "./SettingsLayout";
+import { SettingsLayout, resolveSettingsTab } from "./SettingsLayout";
 
 // La barre lit le profil connecté pour son sous-titre et pour savoir
 // s'il administre la plateforme.
@@ -8,30 +8,6 @@ const profil = vi.hoisted(() => ({ email: "essai@exemple.mg", is_platform_admin:
 vi.mock("../../hooks/useAuth", () => ({
   useAuth: () => ({ signOut: vi.fn(), profile: profil }),
 }));
-
-/**
- * LA BARRE DES RÉGLAGES NE DOIT PAS BÉGAYER.
- *
- * Un onglet déclaré deux fois s'affiche deux fois, et React se plaint
- * de deux clés identiques. C'est arrivé : l'onglet « Documents » est
- * parti en production en double, parce qu'un script de branchement a
- * été relancé après un échec partiel. Le défaut est invisible à la
- * relecture — deux blocs identiques et consécutifs se lisent comme un
- * seul — mais il saute aux yeux à l'écran.
- *
- * ── POURQUOI ON COMPTE JUSQU'À DEUX ────────────────────────────────
- *
- * Chaque onglet est rendu DEUX fois par construction : une fois dans
- * la bande défilante du téléphone, une fois dans la barre latérale du
- * bureau, et le CSS n'en montre qu'une selon la largeur. Deux
- * occurrences sont donc la normale ; quatre trahissent un doublon.
- *
- * On compte les LIBELLÉS et non le texte des boutons : celui de la
- * barre latérale porte aussi son sous-titre, si bien que les deux
- * rendus d'un même onglet n'ont pas la même chaîne. Une première
- * version de ce test comptait les boutons et ne voyait rien —
- * vérifié en réintroduisant le doublon exprès.
- */
 
 const afficher = (isOwner = true) =>
   render(
@@ -47,10 +23,8 @@ const PERSONNELS = ["Mon compte", "Sécurité", "Notifications", "Préférences"
 const BOUTIQUE = [
   "Ma boutique",
   "Factures et documents",
-  "Champs personnalisés",
   "Listes",
   "Prix de vente",
-  "Vocabulaire et modules",
   "Rappels",
   "Alertes de stock",
   "Équipe",
@@ -64,7 +38,7 @@ describe("aucun onglet n'apparaît deux fois", () => {
 
   it.each([...PERSONNELS, ...BOUTIQUE])("« %s » est rendu une seule fois", (libelle) => {
     afficher(true);
-    expect(screen.getAllByText(libelle)).toHaveLength(2);
+    expect(screen.getAllByText(libelle)).toHaveLength(1);
   });
 
   it("et la liste du collaborateur ne bégaie pas non plus", () => {
@@ -73,9 +47,9 @@ describe("aucun onglet n'apparaît deux fois", () => {
     // premier onglet, « Mon compte », dont le libellé sert alors aussi
     // de titre de page. On compte donc les trois autres.
     for (const libelle of PERSONNELS.filter((l) => l !== "Mon compte")) {
-      expect(screen.getAllByText(libelle), libelle).toHaveLength(2);
+      expect(screen.getAllByText(libelle), libelle).toHaveLength(1);
     }
-    expect(screen.getAllByText("Mon compte")).toHaveLength(3);
+    expect(screen.getAllByText("Mon compte")).toHaveLength(1);
   });
 });
 
@@ -104,7 +78,7 @@ describe("ce que chacun a le droit de voir", () => {
     profil.is_platform_admin = true;
     try {
       afficher(true);
-      expect(screen.getAllByText("Inspiration du moment")).toHaveLength(2);
+      expect(screen.getAllByText("Inspiration du moment")).toHaveLength(1);
     } finally {
       profil.is_platform_admin = false;
     }
@@ -129,5 +103,48 @@ describe("la sortie des Paramètres", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Retour" }));
     expect(onRetour).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("catalogue commun et anciens raccourcis", () => {
+  afterEach(cleanup);
+  it("retire les pages autonomes et redirige selon les droits", () => {
+    afficher();
+    expect(screen.queryByText("Champs personnalisés")).toBeNull();
+    expect(screen.queryByText("Vocabulaire et modules")).toBeNull();
+    for (const tab of ["champs", "vocabulaire"] as const) {
+      expect(resolveSettingsTab(tab, true, false)).toBe("boutique");
+      expect(resolveSettingsTab(tab, false, false)).toBe("compte");
+    }
+    expect(resolveSettingsTab("ia", true, false)).toBe("compte");
+    expect(resolveSettingsTab("ia", false, true)).toBe("ia");
+    expect(resolveSettingsTab("paiement", true, false, true)).toBe("compte");
+  });
+  it("ne monte pas le contenu d'une destination interdite", () => {
+    render(
+      <SettingsLayout activeTab="boutique" isOwner={false} onTabChange={vi.fn()}>
+        <button>Action boutique</button>
+      </SettingsLayout>,
+    );
+    expect(screen.queryByText("Action boutique")).toBeNull();
+  });
+  it("retire Abonnement pour une boutique de marque", () => {
+    render(
+      <SettingsLayout activeTab="compte" isOwner sansAbonnement onTabChange={vi.fn()}>
+        <div />
+      </SettingsLayout>,
+    );
+    expect(screen.queryByText("Abonnement")).toBeNull();
+  });
+  it.each([
+    ["logo", "Ma boutique"],
+    ["facture", "Factures et documents"],
+    ["stock", "Alertes de stock"],
+    ["equipe", "Équipe"],
+    ["mot de passe", "Sécurité"],
+  ])("recherche %s", (query, label) => {
+    afficher();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: query } });
+    expect(screen.getByText(label)).toBeTruthy();
   });
 });

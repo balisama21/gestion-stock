@@ -1,3 +1,4 @@
+import { signalerErreur } from "../../lib/messages";
 import React, { useMemo, useState } from "react";
 import {
   Building2,
@@ -246,8 +247,15 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
     if (auDefaut) delete suite.documents;
     else suite.documents = aEcrire as unknown as Personnalisation[string];
 
-    await onSave(suite);
-    setEnCours(false);
+    setFait(false);
+    try {
+      await onSave(suite);
+    } catch (e) {
+      signalerErreur(e instanceof Error ? e.message : "Enregistrement impossible.");
+      return;
+    } finally {
+      setEnCours(false);
+    }
     setFait(true);
     window.setTimeout(() => setFait(false), 3000);
   };
@@ -738,12 +746,8 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
         />
       </section>
 
-      <div
-        role="tablist"
-        aria-label="Réglages des documents"
-        className="app-scroll-x -mx-4 px-4 sm:mx-0 sm:px-0"
-      >
-        <div className="flex w-max min-w-full gap-1 rounded-2xl border border-border bg-muted p-1">
+      <div role="tablist" aria-label="Réglages des documents" className="min-w-0">
+        <div className="flex flex-wrap gap-1 border-b border-border pb-2">
           {ONGLETS.map((o) => {
             const ouvert = onglet === o.cle;
             return (
@@ -753,7 +757,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
                 role="tab"
                 aria-selected={ouvert}
                 onClick={() => setOnglet(o.cle)}
-                className={`flex min-h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 text-sm transition-colors ${
+                className={`flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg px-3.5 text-sm transition-colors ${
                   ouvert
                     ? "bg-card font-semibold text-primary shadow-sm"
                     : "font-medium text-muted-foreground hover:text-foreground"

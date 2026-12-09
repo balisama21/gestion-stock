@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ChevronDown, Coins, Eye, Loader2, Percent, Plus, RefreshCw, X } from "lucide-react";
-import { SettingsBlock, SettingsFeedback, SettingsRow, SettingsSection } from "./primitives";
+import {
+  SettingsBlock,
+  SettingsFeedback,
+  SettingsRow,
+  SettingsSection,
+  SettingsAdvanced,
+} from "./primitives";
 import type { DevisesBoutique } from "../../hooks/useDevises";
 import { lireParametre, PARAMETRES, type ValeursParametres } from "../../lib/parametres";
 import type { Json } from "../../lib/database.types";
@@ -33,7 +39,9 @@ export const ReglagesMetierSection: React.FC<Props> = ({
     <>
       <CommissionBloc parametres={parametres} onSave={onSaveParametre} />
       <DevisesBloc d={devises} parametres={parametres} onSave={onSaveParametre} />
-      <AffichageBloc d={devises} parametres={parametres} onSave={onSaveParametre} />
+      <SettingsAdvanced description="Affichage complémentaire des montants dans les autres devises.">
+        <AffichageBloc d={devises} parametres={parametres} onSave={onSaveParametre} />
+      </SettingsAdvanced>
     </>
   );
 };
@@ -73,7 +81,7 @@ const CommissionBloc: React.FC<{
       icon={<Percent className="w-4 h-4" />}
     >
       <SettingsRow label={def.libelle} hint={def.aide} htmlFor="param-commission">
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <input
               id="param-commission"

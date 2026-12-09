@@ -1,4 +1,6 @@
-import React from "react";
+import { SettingsPageTitle } from "./primitives";
+import "./settings.css";
+import React, { useState, useRef, useEffect } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import {
   BellRing,
@@ -10,8 +12,6 @@ import {
   Bell,
   FileText,
   Settings as SettingsIcon,
-  ListPlus,
-  Languages,
   Calculator,
   ListChecks,
   PackageSearch,
@@ -51,6 +51,7 @@ interface TabDef {
   label: string;
   /** Résumé d'une ligne, affiché sous le libellé dans la barre latérale. */
   hint: string;
+  keywords?: string;
   icon: React.ReactNode;
   ownerOnly: boolean;
   /** Réservé à l'administrateur de la plateforme, quelle que soit la boutique. */
@@ -93,7 +94,7 @@ const GROUPS: GroupDef[] = [
       {
         id: "notifications",
         label: "Notifications",
-        hint: "Alertes affichées",
+        hint: "Sur cet appareil et par e-mail",
         icon: <Bell className="w-4 h-4" />,
         ownerOnly: false,
       },
@@ -119,7 +120,8 @@ const GROUPS: GroupDef[] = [
       {
         id: "boutique",
         label: "Ma boutique",
-        hint: "Identité, devise, TVA",
+        hint: "Logo, coordonnées, taxes",
+        keywords: "champs personnalisés vocabulaire modules masqués nom devise TVA",
         icon: <Store className="w-4 h-4" />,
         ownerOnly: true,
       },
@@ -128,13 +130,6 @@ const GROUPS: GroupDef[] = [
         label: "Factures et documents",
         hint: "Modèle, contenu, ticket",
         icon: <FileText className="w-4 h-4" />,
-        ownerOnly: true,
-      },
-      {
-        id: "champs",
-        label: "Champs personnalisés",
-        hint: "Vos propres informations",
-        icon: <ListPlus className="w-4 h-4" />,
         ownerOnly: true,
       },
       {
@@ -152,16 +147,9 @@ const GROUPS: GroupDef[] = [
         ownerOnly: true,
       },
       {
-        id: "vocabulaire",
-        label: "Vocabulaire et modules",
-        hint: "Vos mots, vos écrans",
-        icon: <Languages className="w-4 h-4" />,
-        ownerOnly: true,
-      },
-      {
         id: "rappels",
         label: "Rappels",
-        hint: "Quand on vous prévient",
+        hint: "Délais des rendez-vous de la boutique",
         icon: <BellRing className="w-4 h-4" />,
         ownerOnly: true,
       },
@@ -235,20 +223,40 @@ const GROUPS: GroupDef[] = [
   },
 ];
 
+export function settingsGroups(isOwner: boolean, admin: boolean, sansAbonnement = false) {
+  return GROUPS.map((g) => ({
+    ...g,
+    tabs: g.tabs.filter(
+      (t) =>
+        (isOwner || !t.ownerOnly) &&
+        (admin || !t.adminOnly) &&
+        !(sansAbonnement && t.id === "paiement"),
+    ),
+  })).filter((g) => g.tabs.length);
+}
+
+export function resolveSettingsTab(
+  tab: SettingsTab,
+  isOwner: boolean,
+  admin: boolean,
+  sansAbonnement = false,
+): SettingsTab {
+  const destination = tab === "champs" || tab === "vocabulaire" ? "boutique" : tab;
+  return settingsGroups(isOwner, admin, sansAbonnement).some((g) =>
+    g.tabs.some((t) => t.id === destination),
+  )
+    ? destination
+    : "compte";
+}
+
 interface SettingsLayoutProps {
   activeTab: SettingsTab;
   onTabChange: (tab: SettingsTab) => void;
   children: React.ReactNode;
   isOwner: boolean;
-  /** Boutique d'une marque cliente : aucun onglet d'abonnement. */
   sansAbonnement?: boolean;
-  /**
-   * Revenir à l'écran d'où l'on vient. Sur ordinateur, la navigation
-   * latérale de l'application est masquée pendant les Paramètres : ce
-   * bouton est la sortie. La déconnexion, elle, vit dans le menu du
-   * profil, en haut à droite, et nulle part ici.
-   */
   onRetour?: () => void;
+  initialDirectory?: boolean;
 }
 
 export const SettingsLayout: React.FC<SettingsLayoutProps> = ({
@@ -258,26 +266,39 @@ export const SettingsLayout: React.FC<SettingsLayoutProps> = ({
   isOwner,
   sansAbonnement = false,
   onRetour,
+  initialDirectory = false,
 }) => {
   const { profile } = useAuth();
-  const adminPlateforme = profile?.is_platform_admin === true;
-
-  const groups = GROUPS.map((g) => ({
-    ...g,
-    tabs: g.tabs.filter(
-      (t) =>
-        (isOwner || !t.ownerOnly) &&
-        (adminPlateforme || !t.adminOnly) &&
-        !(sansAbonnement && t.id === "paiement"),
-    ),
-  })).filter((g) => g.tabs.length > 0);
-
-  const flatTabs = groups.flatMap((g) => g.tabs);
-  const current = flatTabs.find((t) => t.id === activeTab) ?? flatTabs[0];
-
+  const groups = settingsGroups(isOwner, profile?.is_platform_admin === true, sansAbonnement);
+  const current = groups.flatMap((g) => g.tabs).find((t) => t.id === activeTab);
+  const [directory, setDirectory] = useState(initialDirectory);
+  useEffect(() => setDirectory(initialDirectory), [initialDirectory]);
+  const [query, setQuery] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const normalise = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  const filtered = groups
+    .map((g) => ({
+      ...g,
+      tabs: g.tabs.filter((t) =>
+        normalise(`${t.label} ${t.hint} ${t.keywords ?? ""}`).includes(normalise(query)),
+      ),
+    }))
+    .filter((g) => g.tabs.length);
+  useEffect(() => {
+    if (!current) onTabChange("compte");
+  }, [!!current, onTabChange]);
+  const select = (tab: SettingsTab) => {
+    onTabChange(tab);
+    setDirectory(false);
+    requestAnimationFrame(() => heading.current?.focus());
+  };
   return (
-    <div className="space-y-5 pb-16">
-      {/* En-tête de page */}
+    <div className="settings-shell min-w-0 space-y-5 pb-16">
       <div className="app-page-head">
         <div className="app-page-head-text">
           <span className="app-page-icon" aria-hidden="true">
@@ -285,104 +306,101 @@ export const SettingsLayout: React.FC<SettingsLayoutProps> = ({
           </span>
           <div className="min-w-0">
             <h1 className="app-page-title">Paramètres</h1>
-            <p className="app-page-subtitle truncate">
-              {profile?.email || "Gérez votre compte et votre boutique"}
-            </p>
+            <p className="app-page-subtitle">Votre compte, votre boutique.</p>
           </div>
         </div>
         {onRetour && (
-          <button
-            type="button"
-            onClick={onRetour}
-            className="app-btn-secondary hidden shrink-0 self-center lg:inline-flex"
-          >
-            <ArrowLeft className="w-4 h-4" />
+          <button type="button" onClick={onRetour} className="app-btn-secondary shrink-0">
+            <ArrowLeft className="h-4 w-4" />
             Retour
           </button>
         )}
       </div>
-
-      {/* Onglets défilants — sous 1024px */}
-      <div className="app-scroll-x -mx-4 px-4 lg:hidden">
-        <div className="flex w-max gap-2 pb-1">
-          {flatTabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => onTabChange(tab.id)}
-              className={`flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 text-sm font-semibold transition-colors ${
-                activeTab === tab.id
-                  ? "border-success-border bg-success-soft t-success"
-                  : "border-border bg-card text-muted-foreground"
-              }`}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
       <div className="flex flex-col gap-6 lg:flex-row">
-        {/* Barre latérale — à partir de 1024px */}
-        <nav className="hidden w-64 shrink-0 lg:block">
-          <div className="sticky top-24 space-y-5">
-            {groups.map((group) => (
+        <nav
+          aria-label="Tous les réglages"
+          className={`${directory ? "block" : "hidden"} min-w-0 lg:block lg:w-64 lg:shrink-0`}
+        >
+          <div className="space-y-5">
+            <label className="block text-sm font-semibold">
+              Tous les réglages
+              <input
+                ref={search}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Rechercher un réglage"
+                className="app-field mt-2"
+              />
+            </label>
+            {filtered.length === 0 && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Aucun réglage trouvé. Essayez « logo », « stock » ou « équipe ».
+              </p>
+            )}
+            {filtered.map((group) => (
               <div key={group.title}>
-                <div className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {group.title}
-                </div>
-                <div className="space-y-0.5">
-                  {group.tabs.map((tab) => {
-                    const isActive = activeTab === tab.id;
-                    return (
+                </h2>
+                <ul className="divide-y divide-border">
+                  {group.tabs.map((tab) => (
+                    <li key={tab.id}>
                       <button
-                        key={tab.id}
-                        onClick={() => onTabChange(tab.id)}
-                        aria-current={isActive ? "page" : undefined}
-                        className={`relative flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
-                          isActive ? "bg-success-soft" : "hover:bg-muted"
-                        }`}
+                        type="button"
+                        onClick={() => select(tab.id)}
+                        aria-current={activeTab === tab.id ? "page" : undefined}
+                        className={`flex min-h-14 w-full items-center gap-3 rounded-lg px-3 py-3 text-left ${activeTab === tab.id ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"}`}
                       >
-                        {isActive && (
-                          <span className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-primary" />
-                        )}
-                        <span
-                          className={`mt-0.5 shrink-0 ${isActive ? "t-success" : "text-muted-foreground"}`}
-                        >
+                        <span className="shrink-0" aria-hidden="true">
                           {tab.icon}
                         </span>
                         <span className="min-w-0">
-                          <span
-                            className={`block truncate text-sm font-semibold ${
-                              isActive ? "t-success" : "text-foreground"
-                            }`}
-                          >
-                            {tab.label}
-                          </span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {tab.hint}
-                          </span>
+                          <span className="block text-sm font-semibold">{tab.label}</span>
+                          <span className="block text-xs text-muted-foreground">{tab.hint}</span>
                         </span>
                       </button>
-                    );
-                  })}
-                </div>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ))}
           </div>
         </nav>
-
-        {/* Contenu */}
-        <div className="min-w-0 flex-1 space-y-5">
-          {/* Rappel du contexte sur mobile, où la barre latérale est masquée */}
+        <div className={`${directory ? "hidden" : "block"} min-w-0 flex-1 space-y-5 lg:block`}>
+          <button
+            type="button"
+            className="app-btn-ghost lg:hidden"
+            onClick={() => {
+              setDirectory(true);
+              requestAnimationFrame(() => search.current?.focus());
+            }}
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Tous les réglages
+          </button>
           {current && (
-            <div className="lg:hidden">
-              <h2 className="text-lg font-bold text-foreground">{current.label}</h2>
-              <p className="text-sm text-muted-foreground">{current.hint}</p>
+            <div className="border-b border-border pb-4">
+              <p className="mb-1 text-xs font-medium text-muted-foreground">
+                {groups.find((g) => g.tabs.includes(current))?.title}
+              </p>
+              <h2
+                ref={heading}
+                tabIndex={-1}
+                className="text-xl font-bold text-foreground outline-none"
+              >
+                {current.label}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">{current.hint}</p>
             </div>
           )}
-
-          {children}
+          {current ? (
+            <SettingsPageTitle.Provider value={current.label}>
+              {children}
+            </SettingsPageTitle.Provider>
+          ) : (
+            <p role="status">Ce réglage n’est pas accessible. Retour à votre compte…</p>
+          )}
         </div>
       </div>
     </div>

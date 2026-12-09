@@ -859,13 +859,14 @@ function AppInner() {
   );
 
   const handleSavePersonnalisation = async (p: Personnalisation) => {
-    if (!workspace.activeStore) return;
+    if (!workspace.activeStore) throw new Error("Aucune boutique active.");
     // Le type genere attend `Json` ; `Personnalisation` en est un
     // sous-ensemble, mais TypeScript ne le deduit pas seul faute de
     // signature d index sur l interface.
-    await workspace.updateStore(workspace.activeStore.id, {
+    const result = await workspace.updateStore(workspace.activeStore.id, {
       personnalisation: p as unknown as Json,
     });
+    if (result.error) throw new Error(result.error);
   };
 
   // Combien de produits chaque catégorie range. Calculé ici plutôt que
@@ -1190,8 +1191,7 @@ function AppInner() {
   // était une fonction vide : aucun champ ne se sauvegardait jamais.
   const handleUpdateSettings = async (newSettings: Partial<StoreSettings>) => {
     if (!workspace.activeStore) {
-      signalerErreur("Impossible de mettre à jour la boutique : aucune boutique active.");
-      return;
+      throw new Error("Impossible de mettre à jour la boutique : aucune boutique active.");
     }
 
     const updates: Record<string, any> = {};
@@ -1217,7 +1217,7 @@ function AppInner() {
 
     const res = await workspace.updateStore(workspace.activeStore.id, updates);
     if (res.error) {
-      signalerErreur("Erreur lors de la mise à jour de la boutique : " + res.error);
+      throw new Error("Erreur lors de la mise à jour de la boutique : " + res.error);
     }
   };
 
@@ -3755,6 +3755,7 @@ function AppInner() {
                         )}
                         {vue === "settings" && (
                           <ParametresView
+                            key={workspace.activeStore?.id}
                             sales={sales}
                             products={products}
                             sectionInitiale={sectionParametres}

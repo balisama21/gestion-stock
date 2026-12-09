@@ -1,6 +1,6 @@
 import React from "react";
 import { Sun, Moon, CalendarDays, FileSpreadsheet, ShieldAlert, Trash2 } from "lucide-react";
-import { SettingsSection, SettingsRow, SettingsBlock } from "./primitives";
+import { SettingsSection, SettingsRow, SettingsBlock, SettingsAdvanced } from "./primitives";
 import type { LocaleSetting } from "../../types";
 
 interface PreferencesSectionProps {
@@ -88,29 +88,31 @@ export const PreferencesSection: React.FC<PreferencesSectionProps> = ({
       </SettingsSection>
     )}
 
-    <SettingsSection
-      title="Zone dangereuse"
-      description="Ces actions sont définitives et ne peuvent pas être annulées."
-      icon={<ShieldAlert className="w-4 h-4" />}
-      tone="danger"
-    >
-      <SettingsBlock className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">Supprimer mon compte</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-            Supprime définitivement votre compte. Il doit d'abord ne plus posséder aucune boutique :
-            supprimez-les une par une depuis « Ma boutique ».
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onRequestDeleteAccount}
-          className="app-btn-danger w-full shrink-0 sm:w-auto"
-        >
-          <Trash2 className="h-4 w-4" />
-          Supprimer
-        </button>
-      </SettingsBlock>
-    </SettingsSection>
+    <SettingsAdvanced description="Suppression définitive de votre compte.">
+      <SettingsSection
+        title="Zone dangereuse"
+        description="Ces actions sont définitives et ne peuvent pas être annulées."
+        icon={<ShieldAlert className="w-4 h-4" />}
+        tone="danger"
+      >
+        <SettingsBlock className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">Supprimer mon compte</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              Supprime définitivement votre compte. Il doit d'abord ne plus posséder aucune boutique
+              : supprimez-les une par une depuis « Ma boutique ».
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onRequestDeleteAccount}
+            className="app-btn-danger w-full shrink-0 sm:w-auto"
+          >
+            <Trash2 className="h-4 w-4" />
+            Supprimer
+          </button>
+        </SettingsBlock>
+      </SettingsSection>
+    </SettingsAdvanced>
   </>
 );

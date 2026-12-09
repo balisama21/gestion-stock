@@ -1,3 +1,4 @@
+import { signalerErreur } from "../../lib/messages";
 import React, { useState } from "react";
 import { Calculator, Plus, Save, X } from "lucide-react";
 import { SettingsSection } from "./primitives";
@@ -38,10 +39,16 @@ export const PrixSection: React.FC<PrixSectionProps> = ({ personnalisation, onSa
   const ecrire = async (patch: Record<string, unknown>) => {
     // Colonne partagée : les réglages voisins sont recopiés.
     const base = (personnalisation as { prixAuto?: Record<string, unknown> }).prixAuto ?? {};
-    await onSave({
-      ...personnalisation,
-      prixAuto: { ...reglages, ...base, ...patch },
-    });
+    setEnregistre(false);
+    try {
+      await onSave({
+        ...personnalisation,
+        prixAuto: { ...reglages, ...base, ...patch },
+      });
+    } catch (e) {
+      signalerErreur(e instanceof Error ? e.message : "Enregistrement impossible.");
+      return;
+    }
     setEnregistre(true);
     window.setTimeout(() => setEnregistre(false), 3000);
   };

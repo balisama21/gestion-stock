@@ -164,155 +164,6 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
   return (
     <>
       <SettingsSection
-        title="Inviter un collaborateur"
-        description="Choisissez un rôle pour appliquer un profil de permissions recommandé, puis ajustez chaque module avant l'envoi."
-        icon={<UserPlus className="w-4 h-4" />}
-      >
-        <SettingsBlock className="space-y-4">
-          <InviteWizard
-            stores={ownedStores}
-            defaultStoreId={defaultStoreId}
-            submitting={inviting}
-            onSubmit={onSendInvitation}
-          />
-
-          {inviteStatus && (
-            <SettingsFeedback type={inviteStatus.includes("Erreur") ? "error" : "success"}>
-              {inviteStatus}
-            </SettingsFeedback>
-          )}
-
-          {(lastInviteLink || lastInviteCode) && (
-            <div className="space-y-3 rounded-xl border border-success-border bg-success-soft p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide t-success">
-                À partager vous-même
-              </p>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                L'envoi automatique par e-mail reste peu fiable tant qu'un domaine professionnel
-                n'est pas configuré. Transmettez le lien ou le code à la personne invitée. Ils ne
-                fonctionnent que pour l'adresse e-mail saisie ci-dessus.
-              </p>
-              {lastInviteLink && <CopyField label="Lien d'invitation" value={lastInviteLink} />}
-              {lastInviteCode && (
-                <CopyField label="Code d'invitation" value={lastInviteCode} mono />
-              )}
-            </div>
-          )}
-        </SettingsBlock>
-
-        {pendingInvitations.length > 0 && (
-          <SettingsBlock>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Invitations en attente ({pendingInvitations.length})
-            </p>
-            <ul className="space-y-1.5">
-              {pendingInvitations.map((inv) => (
-                <li
-                  key={inv.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 px-3 py-2.5"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <Mail className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate text-sm text-foreground">{inv.invited_email}</span>
-                  </span>
-                  <span className="app-badge app-badge-warning shrink-0">{inv.role}</span>
-                </li>
-              ))}
-            </ul>
-          </SettingsBlock>
-        )}
-      </SettingsSection>
-
-      {/* Les demandes déposées depuis « mot de passe oublié ».
-        Le demandeur n'apprend jamais si son adresse est connue ; ici,
-        au contraire, la distinction est dite, parce qu'elle décide de
-        ce qu'il y a à faire : délivrer un lien, ou rappeler à la
-        personne qu'elle s'est trompée d'adresse. */}
-      {recoveryRequests.length > 0 && (
-        <SettingsSection
-          title="Demandes de mot de passe"
-          description="Ces personnes ont demandé à réinitialiser leur mot de passe. Délivrez-leur un lien et transmettez-le par un canal sûr."
-          icon={<KeyRound className="w-4 h-4" />}
-          aside={
-            <span className="app-badge app-badge-warning">
-              {recoveryRequests.length} en attente
-            </span>
-          }
-        >
-          {recoveryRequests.map((demande) => (
-            <SettingsBlock key={demande.id}>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-foreground">{demande.email}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Demandé le{" "}
-                    {new Date(demande.requested_at).toLocaleString("fr-FR", {
-                      dateStyle: "short",
-                      timeStyle: "short",
-                    })}
-                  </p>
-                  {demande.user_id ? (
-                    <p className="mt-1 text-xs t-success">
-                      Compte reconnu. Vous pouvez lui délivrer un lien.
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-xs t-warning">
-                      Aucun compte à cette adresse. La personne s'est probablement trompée en la
-                      saisissant.
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex shrink-0 flex-wrap gap-2">
-                  {demande.user_id && (
-                    <button
-                      type="button"
-                      onClick={() => onGenerateForRequest(demande)}
-                      disabled={generatingRecoveryFor === demande.id}
-                      className="app-btn-secondary min-w-0 flex-1 text-xs disabled:opacity-60 sm:flex-none"
-                    >
-                      {generatingRecoveryFor === demande.id ? "Génération…" : "Générer le lien"}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onDismissRequest(demande)}
-                    className="app-btn-secondary min-w-0 flex-1 text-xs sm:flex-none"
-                  >
-                    Marquer traitée
-                  </button>
-                </div>
-              </div>
-
-              {recoveryTargetId === demande.id && (recoveryLink || recoveryError) && (
-                <div className="mt-3 rounded-xl border border-border bg-muted p-3">
-                  {recoveryError ? (
-                    <p className="text-xs t-danger">{recoveryError}</p>
-                  ) : (
-                    <>
-                      <CopyField label="Lien de réinitialisation" value={recoveryLink!} />
-                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                        Transmettez ce lien à {demande.email} par un canal sûr. Il ne sert qu'une
-                        fois, expire rapidement, et quiconque l'ouvre avant elle prend la main sur
-                        son compte.
-                      </p>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={onCloseRecoveryLink}
-                    className="mt-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
-                  >
-                    Masquer
-                  </button>
-                </div>
-              )}
-            </SettingsBlock>
-          ))}
-        </SettingsSection>
-      )}
-
-      <SettingsSection
         title="Collaborateurs"
         description="Les personnes qui ont accepté votre invitation. Modifiez à tout moment ce que chacune peut voir."
         icon={<Users className="w-4 h-4" />}
@@ -387,6 +238,16 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
                           {member.full_name || member.email}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">{member.email}</p>
+                        <span className="app-badge app-badge-neutral">
+                          {(
+                            {
+                              admin: "Administrateur",
+                              manager: "Responsable",
+                              seller: "Vendeur",
+                              viewer: "Lecture seule",
+                            } as Record<string, string>
+                          )[member.role] || member.role}
+                        </span>
                         <p className="mt-1 flex items-center gap-1.5 text-xs">
                           <ShieldCheck
                             className={`h-3 w-3 shrink-0 ${
@@ -481,6 +342,160 @@ export const TeamSection: React.FC<TeamSectionProps> = ({
           })
         )}
       </SettingsSection>
+      <details className="border-b border-border py-4">
+        <summary className="cursor-pointer text-sm font-semibold text-primary">
+          Inviter un collaborateur
+        </summary>
+        <SettingsSection
+          title="Inviter un collaborateur"
+          description="Choisissez un rôle pour appliquer un profil de permissions recommandé, puis ajustez chaque module avant l'envoi."
+          icon={<UserPlus className="w-4 h-4" />}
+        >
+          <SettingsBlock className="space-y-4">
+            <InviteWizard
+              stores={ownedStores}
+              defaultStoreId={defaultStoreId}
+              submitting={inviting}
+              onSubmit={onSendInvitation}
+            />
+
+            {inviteStatus && (
+              <SettingsFeedback type={inviteStatus.includes("Erreur") ? "error" : "success"}>
+                {inviteStatus}
+              </SettingsFeedback>
+            )}
+
+            {(lastInviteLink || lastInviteCode) && (
+              <div className="space-y-3 rounded-xl border border-success-border bg-success-soft p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide t-success">
+                  À partager vous-même
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  L'envoi automatique par e-mail reste peu fiable tant qu'un domaine professionnel
+                  n'est pas configuré. Transmettez le lien ou le code à la personne invitée. Ils ne
+                  fonctionnent que pour l'adresse e-mail saisie ci-dessus.
+                </p>
+                {lastInviteLink && <CopyField label="Lien d'invitation" value={lastInviteLink} />}
+                {lastInviteCode && (
+                  <CopyField label="Code d'invitation" value={lastInviteCode} mono />
+                )}
+              </div>
+            )}
+          </SettingsBlock>
+
+          {pendingInvitations.length > 0 && (
+            <SettingsBlock>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Invitations en attente ({pendingInvitations.length})
+              </p>
+              <ul className="space-y-1.5">
+                {pendingInvitations.map((inv) => (
+                  <li
+                    key={inv.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 px-3 py-2.5"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Mail className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                      <span className="truncate text-sm text-foreground">{inv.invited_email}</span>
+                    </span>
+                    <span className="app-badge app-badge-warning shrink-0">{inv.role}</span>
+                  </li>
+                ))}
+              </ul>
+            </SettingsBlock>
+          )}
+        </SettingsSection>
+      </details>
+
+      {/* Les demandes déposées depuis « mot de passe oublié ».
+        Le demandeur n'apprend jamais si son adresse est connue ; ici,
+        au contraire, la distinction est dite, parce qu'elle décide de
+        ce qu'il y a à faire : délivrer un lien, ou rappeler à la
+        personne qu'elle s'est trompée d'adresse. */}
+      {recoveryRequests.length > 0 && (
+        <SettingsSection
+          title="Demandes de mot de passe"
+          description="Ces personnes ont demandé à réinitialiser leur mot de passe. Délivrez-leur un lien et transmettez-le par un canal sûr."
+          icon={<KeyRound className="w-4 h-4" />}
+          aside={
+            <span className="app-badge app-badge-warning">
+              {recoveryRequests.length} en attente
+            </span>
+          }
+        >
+          {recoveryRequests.map((demande) => (
+            <SettingsBlock key={demande.id}>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-foreground">{demande.email}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Demandé le{" "}
+                    {new Date(demande.requested_at).toLocaleString("fr-FR", {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                  </p>
+                  {demande.user_id ? (
+                    <p className="mt-1 text-xs t-success">
+                      Compte reconnu. Vous pouvez lui délivrer un lien.
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-xs t-warning">
+                      Aucun compte à cette adresse. La personne s'est probablement trompée en la
+                      saisissant.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  {demande.user_id && (
+                    <button
+                      type="button"
+                      onClick={() => onGenerateForRequest(demande)}
+                      disabled={generatingRecoveryFor === demande.id}
+                      className="app-btn-secondary min-w-0 flex-1 text-xs disabled:opacity-60 sm:flex-none"
+                    >
+                      {generatingRecoveryFor === demande.id ? "Génération…" : "Générer le lien"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onDismissRequest(demande)}
+                    className="app-btn-secondary min-w-0 flex-1 text-xs sm:flex-none"
+                  >
+                    Marquer traitée
+                  </button>
+                </div>
+              </div>
+
+              {recoveryTargetId === demande.id && (recoveryLink || recoveryError) && (
+                <div className="mt-3 rounded-xl border border-border bg-muted p-3">
+                  {recoveryError ? (
+                    <p className="text-xs t-danger">{recoveryError}</p>
+                  ) : (
+                    <>
+                      <CopyField label="Lien de réinitialisation" value={recoveryLink!} />
+                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                        Transmettez ce lien à {demande.email} par un canal sûr. Il ne sert qu'une
+                        fois, expire rapidement, et quiconque l'ouvre avant elle prend la main sur
+                        son compte.
+                      </p>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onCloseRecoveryLink}
+                    className="mt-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                  >
+                    Masquer
+                  </button>
+                </div>
+              )}
+            </SettingsBlock>
+          ))}
+        </SettingsSection>
+      )}
+
       {modaleConfirmation}
     </>
   );
