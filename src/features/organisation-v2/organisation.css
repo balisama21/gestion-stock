@@ -223,12 +223,6 @@
   margin-top: 10px;
   max-width: 62ch;
 }
-.org2 .tools {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
 .org2 .pill,
 .org2-portal .pill {
   display: inline-flex;
@@ -1691,13 +1685,6 @@
   .org2 .hello h1 {
     font-size: 21px;
   }
-  .org2 .tools {
-    gap: 6px;
-  }
-  .org2 .tools .pill,
-  .org2 .tools .btn {
-    height: 36px;
-  }
   .org2 .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1847,59 +1834,7 @@
   width: 20px;
   height: 20px;
 }
-.org2 .tools .fresh-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-}
-.org2 .tools .fresh-btn svg {
-  width: 16px;
-  height: 16px;
-}
 
-/* ── Les boutons de l'en-tête : ceux des autres écrans ──
-   « Nouveau » prend la forme de l'action principale de l'application —
-   cadre vert fin, icône dans un rond vert plein — et le choix de portée
-   celle d'un bouton secondaire. Les boutons du panneau de détail et de
-   la légende de l'agenda gardent leur style d'origine. */
-.org2 .tools .pill {
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 12px;
-  border-color: var(--border);
-  background: var(--card);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--foreground);
-}
-.org2 .tools .pill:hover {
-  border-color: var(--border);
-  background: var(--surface-2);
-}
-.org2 .tools .btn {
-  height: 44px;
-  padding: 0 16px;
-  gap: 8px;
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--primary);
-  border: 1.5px solid var(--primary-trait);
-  font-size: 14px;
-}
-.org2 .tools .btn:hover {
-  filter: none;
-  background: var(--success-soft);
-  border-color: var(--primary);
-}
-.org2 .tools .btn > svg:first-child {
-  box-sizing: content-box;
-  width: 16px;
-  height: 16px;
-  padding: 5px;
-  border-radius: 9999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
 .org2 .menu {
   border-radius: 12px;
   padding: 4px;
@@ -1972,29 +1907,6 @@
     flex-wrap: wrap;
     align-items: center;
   }
-  .org2 .tools {
-    width: 100%;
-  }
-  .org2 .tools > .menu-wrap {
-    flex: 1 1 auto;
-  }
-  /* Comme les boutons blancs des autres écrans sur téléphone : sans fond
-     blanc, cerclé d'un filet vert. */
-  .org2 .tools .pill {
-    background: transparent;
-    border: 1.5px solid var(--primary-trait);
-  }
-  /* Comme sur les autres écrans : le bouton vert seul, sous les blancs. */
-  .org2 .tools > .menu-wrap:has(> .btn) {
-    order: 10;
-    flex-basis: 100%;
-  }
-  .org2 .tools > .menu-wrap > .pill,
-  .org2 .tools > .menu-wrap > .btn {
-    width: 100%;
-    justify-content: center;
-    height: 44px;
-  }
   /* Sur téléphone : deux chiffres par rangée, dans la même carte. */
   .org2 .stat {
     padding: 10px 12px;
@@ -2018,3 +1930,238 @@
 }
 .org2 .org-overview .when { white-space: normal; text-align: right; }
 .org2 .org-overview .wday { min-width: 0; }
+
+/* ── Refonte Organisation : un repère par vue et des sections moins massives ── */
+.org2 {
+  --org-wash: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --org-art-wash: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  --org-art-line: color-mix(in srgb, var(--accent) 52%, var(--ink));
+  --org-art-block: color-mix(in srgb, var(--accent) 25%, var(--surface));
+}
+.org2 .wrap { gap: 14px; }
+.org2 .top.org-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.org2 .org-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 10px 24px;
+  padding: clamp(12px, 2.2cqi, 25px) clamp(13px, 2.8cqi, 32px);
+  border-radius: 17px;
+  background: var(--org-wash);
+  border-inline-start: 4px solid var(--accent);
+}
+.org2 .org-head-copy { min-width: 0; }
+.org2 .org-head-kicker {
+  color: var(--accent-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+.org2 .org-intro h1 {
+  margin: 2px 0 3px;
+  color: var(--ink);
+  font-size: clamp(1.34rem, 3.3cqi, 2rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+}
+.org2 .org-head-lede { color: var(--ink-2); font-size: 0.875rem; max-width: 58ch; }
+.org2 .org-illustration { display: block; width: clamp(62px, 16cqi, 130px); height: auto; flex: none; }
+.org2 .org-art-paper { fill: var(--surface); stroke: var(--org-art-line); stroke-width: 2; }
+.org2 .org-art-block { fill: var(--org-art-block); }
+.org2 .org-art-detail { fill: var(--org-art-line); stroke: var(--org-art-line); }
+.org2 .org-art-detail[fill="none"] { fill: none; }
+.org2 .org-art-stamp { fill: var(--accent); }
+.org2 .org-art-check { stroke: var(--primary-foreground, #fff); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+/* Une seule action pleine. Le filtre se lit comme une ligne de texte. */
+.org2 .org-actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px 12px;
+}
+.org2 .org-scope-menu { min-width: 0; }
+.org2 .org-scope-menu .menu {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+}
+.org2 .org-actions .org-scope-trigger,
+.org2 .org-actions .org-create-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 7px;
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.org2 .org-actions .org-scope-trigger {
+  justify-content: flex-start;
+  padding-inline: 4px;
+  color: var(--ink-2);
+}
+.org2 .org-actions .org-scope-trigger:hover,
+.org2 .org-actions .org-scope-trigger[aria-expanded="true"] {
+  color: var(--accent-ink);
+}
+.org2 .org-scope-trigger:is(:hover, [aria-expanded="true"]) span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.org2 .org-actions .org-scope-trigger .chev {
+  width: 13px;
+  height: 13px;
+}
+.org2 .org-scope-trigger[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.org2 .org-actions .org-create-menu { margin-inline-start: auto; flex: none; }
+.org2 .org-actions .org-create-trigger {
+  padding-inline: 13px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--primary-foreground, #fff);
+}
+.org2 .org-actions .org-create-trigger:hover { filter: brightness(0.94); }
+.org2 .org-actions :is(.org-create-trigger, .org-scope-trigger) svg { width: 16px; height: 16px; flex: none; }
+.org2 .org-scope {
+  display: inline-flex; gap: 7px; align-items: center; padding-inline: 5px;
+  font-size: 0.8125rem; color: var(--muted);
+}
+.org2 .org-scope svg { width: 15px; height: 15px; flex: none; }
+.org2 .org-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 154px), 1fr));
+  overflow: visible;
+  gap: 8px;
+  border-bottom: 0;
+  padding: 0;
+}
+.org2 .org-tabs > button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+  min-height: 54px;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 1px rgb(38 58 50 / 6%);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.15;
+  white-space: normal;
+}
+.org2 .org-tabs > button:hover {
+  border-color: var(--accent);
+  background: var(--org-wash);
+}
+.org2 .org-tabs > button[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--org-wash);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 730;
+}
+.org2 .org-tabs > button[aria-selected="true"]::after { display: none; }
+.org2 .org-tab-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--accent-ink);
+}
+.org2 .org-tabs > button[aria-selected="true"] .org-tab-icon {
+  background: var(--accent);
+  color: var(--primary-foreground, #fff);
+}
+.org2 .org-tab-icon svg { width: 17px; height: 17px; }
+.org2 .org-tab-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.org2 .org-tab-meta { display: flex; align-items: center; gap: 3px; }
+.org2 .org-tab-arrow { display: inline-flex; color: var(--muted); }
+.org2 .org-tab-arrow svg { width: 12px; height: 12px; }
+.org2 .org-tabs > button[aria-selected="true"] .org-tab-arrow { color: var(--accent-ink); }
+.org2 .org-tabs .n {
+  min-width: 19px;
+  height: 19px;
+  padding-inline: 4px;
+}
+.org2 .org-tabs > button[aria-selected="true"] .n:not(.crit) { background: var(--surface); }
+
+.org2 .org-overview { gap: 14px; }
+.org2 .org-overview > .card { min-width: 0; box-shadow: none; padding: 14px 16px; }
+.org2 .org-overview .ch { gap: 7px 12px; flex-wrap: wrap; }
+.org2 .org-planning .week { gap: 3px; padding: 3px; border-radius: 12px; background: var(--surface-2); }
+.org2 .org-planning .wday { min-height: 55px; border-radius: 9px; }
+.org2 .org-planning .wday.sel { background: var(--surface); border-color: var(--accent); }
+.org2 .org-planning .wday.today:not(.sel) { border-color: transparent; }
+.org2 .org-day-summary {
+  display: flex; align-items: center; gap: 8px; justify-content: space-between;
+  flex-wrap: wrap; margin-block: 0 4px; font-size: 0.84rem; font-weight: 700; color: var(--ink);
+}
+.org2 .org-count {
+  padding: 3px 8px; border-radius: 999px;
+  background: var(--org-wash); color: var(--accent-ink); font-size: .73rem; font-weight: 650;
+}
+.org2 .org-overview .org-business {
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--accent);
+  background: var(--org-wash);
+}
+.org2 .org-overview .org-overdue .ch h2 > svg { color: var(--crit); }
+.org2 .org-overview .org-workload .who-row {
+  border-block-end: 1px solid var(--line-2); padding-block: 2px 9px;
+}
+.org2 .org-overview .org-workload .who-row:last-child { border-block-end: 0; }
+.org2 .org-overview .org-workload .who-row .btn { min-height: 38px; }
+.org2 .org-overview .legend { margin-top: 9px; }
+.org2 .org-overview .week .pts { justify-content: center; flex-wrap: wrap; }
+
+@container org2 (min-width: 641px) and (max-width: 876px) {
+  .org2 .org-overview > :is(.org-planning,.org-business) { grid-column: span 12; }
+}
+
+@container org2 (max-width: 670px) {
+  .org2 .org-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container org2 (max-width: 475px) {
+  .org2 .org-tabs > button { gap: 6px; padding-inline: 7px; font-size: 0.8125rem; }
+  .org2 .org-tab-icon { width: 25px; height: 25px; }
+  .org2 .org-tab-icon svg { width: 15px; height: 15px; }
+  .org2 .org-overview > .card { padding-inline: 11px; }
+  .org2 .org-overview .wday .pts { gap: 2px; }
+  .org2 .org-overview .wday .pts i { width: 4px; height: 4px; }
+}
+
+.org2 .org-priorites {
+  grid-column: span 5;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.org2 .org-overview .org-priorites > .card { min-width: 0; padding: 14px 16px; }
+.org2 .org-overview .org-workload .who-rows {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px 24px;
+}
+@container org2 (max-width: 876px) {
+  .org2 .org-priorites { grid-column: span 12; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+}
+@container org2 (max-width: 475px) {
+  .org2 .org-overview .org-priorites > .card { padding-inline: 11px; }
+}

@@ -7,6 +7,7 @@ import { estEnRetard } from "../../lib/taches";
 import {
   Contexte,
   type ContexteOrganisation,
+  type CibleTaches,
   type OngletOrg,
   type Panneau,
   type Portee,
@@ -18,26 +19,21 @@ import { useActionsRappels, type SourceRappels } from "./hooks/useRappels";
 import { useEcheances, type DevisEcheance, type LivraisonEcheance } from "./hooks/useEcheances";
 import { useActivite } from "./hooks/useActivite";
 import { nomDe, type Membre } from "./lib/personnes";
-import {
-  ajouterJours,
-  dateDuJour,
-  heureMinute,
-  JOURS_LONGS,
-  majuscule,
-  MOIS_LONGS,
-} from "./lib/dates";
+import { ajouterJours, dateDuJour } from "./lib/dates";
 import { elementsEntre } from "./lib/elements";
 import { Toast, type MessageToast } from "./components/elements";
 import {
-  IcActualiser,
   IcAgenda,
+  IcActivite,
   IcChevron,
   IcCloche,
   IcPersonne,
   IcPlus,
   IcTache,
+  IcSuivant,
 } from "./components/icones";
 import { Panneaux } from "./components/Panneaux";
+import { IllustrationOrganisation } from "./components/IllustrationOrganisation";
 import { ApercuTab } from "./tabs/ApercuTab";
 import { TachesTab } from "./tabs/TachesTab";
 import { AgendaTab } from "./tabs/AgendaTab";
@@ -69,10 +65,17 @@ const LIBELLES: Record<OngletOrg, string> = {
 };
 
 const ACCROCHES: Record<OngletOrg, string> = {
-  apercu: "Planning et échéances de votre boutique.",
-  taches: "Attribution et suivi des tâches.",
-  agenda: "Rendez-vous et échéances par date.",
-  rappels: "Horaires et fréquence des notifications.",
+  apercu: "Le planning et les échéances de la boutique au même endroit.",
+  taches: "Retrouvez les tâches à faire, à qui elles sont confiées et pour quand.",
+  agenda: "Repérez les rendez-vous et les échéances avant de planifier votre journée.",
+  rappels: "Voyez ce qui va vous être rappelé et quand.",
+};
+
+const ICONES: Record<OngletOrg, React.FC> = {
+  apercu: IcActivite,
+  taches: IcTache,
+  agenda: IcAgenda,
+  rappels: IcCloche,
 };
 
 export interface OrganisationV2Props {
@@ -114,6 +117,17 @@ export const OrganisationV2Page: React.FC<OrganisationV2Props> = (props) => {
   // voit, ses propres tâches pour les autres.
   const [choixPortee, setPortee] = useState<Portee>("equipe");
   const portee = droits.voitTouteLEquipe ? choixPortee : "moi";
+  const [cibleLocale, choisirCible] = useState<{
+    storeId: string | null;
+    moiId: string | null;
+    cible: CibleTaches;
+  } | null>(null);
+  const cibleTaches =
+    cibleLocale?.storeId === props.storeId && cibleLocale?.moiId === moiId
+      ? cibleLocale.cible
+      : null;
+  const setCibleTaches = (cible: CibleTaches | null) =>
+    choisirCible(cible ? { storeId: props.storeId, moiId, cible } : null);
 
   // Le jour choisi dans l agenda vit ici : « Ouvrir dans l agenda » et
   // « + Événement » en ont besoin hors de l onglet Agenda.
@@ -171,22 +185,6 @@ export const OrganisationV2Page: React.FC<OrganisationV2Props> = (props) => {
     [tachesPortee, evenements, rappelsPortee, echeances, aujourdhui, nom],
   );
 
-  // ── fraîcheur ──
-  const [majA, setMajA] = useState(() => heureMinute(new Date()));
-  const [tourne, setTourne] = useState(false);
-  const actualiser = useCallback(async () => {
-    setTourne(true);
-    await Promise.all([
-      props.taches.recharger(),
-      props.evenements.recharger(),
-      props.rappels.recharger(),
-      activite.recharger(),
-    ]);
-    setMajA(heureMinute(new Date()));
-    setMaintenant(new Date());
-    window.setTimeout(() => setTourne(false), 700);
-  }, [props.taches, props.evenements, props.rappels, activite]);
-
   const allerA = useCallback(
     (o: OngletOrg) => {
       if (onglets.includes(o)) onChangerOnglet(o);
@@ -203,6 +201,8 @@ export const OrganisationV2Page: React.FC<OrganisationV2Props> = (props) => {
     nom,
     portee,
     setPortee,
+    cibleTaches,
+    setCibleTaches,
     jourAgenda,
     setJourAgenda,
     taches,
@@ -274,129 +274,162 @@ export const OrganisationV2Page: React.FC<OrganisationV2Props> = (props) => {
     droits.creerRappel && { quoi: "rappel" as const, libelle: "Nouveau rappel", Ic: IcCloche },
   ].filter(Boolean) as { quoi: "tache" | "evenement" | "rappel"; libelle: string; Ic: React.FC }[];
 
-  const dateDuJourLongue = majuscule(
-    `${JOURS_LONGS[maintenant.getDay()]} ${maintenant.getDate()} ${MOIS_LONGS[maintenant.getMonth()]} ${maintenant.getFullYear()}`,
-  );
-
   return (
     <Contexte.Provider value={valeur}>
-      <div className="org2">
+      <div className="org2" data-onglet={onglet}>
         <div className="wrap">
-          <header className="top app-page-head">
-            <div className="app-page-head-text">
-              <span className="app-page-icon" aria-hidden="true">
-                <IcTache />
-              </span>
-              <div className="min-w-0">
-                <h1 className="app-page-title">Organisation</h1>
-                <p className="app-page-subtitle">{ACCROCHES[onglet]}</p>
+          <header className="top org-head">
+            <div className="org-intro">
+              <div className="org-head-copy">
+                <p className="org-head-kicker">Organisation</p>
+                <h1>{LIBELLES[onglet]}</h1>
+                <p className="org-head-lede">{ACCROCHES[onglet]}</p>
               </div>
+              <IllustrationOrganisation onglet={onglet} />
             </div>
-            <div className="tools" ref={outils}>
-              <button
-                className={`mini fresh-btn${tourne ? " spin" : ""}`}
-                type="button"
-                aria-label="Actualiser"
-                title={`${dateDuJourLongue} · mis à jour à ${majA}`}
-                onClick={actualiser}
-              >
-                <IcActualiser />
-              </button>
-              {droits.voitTaches && !droits.voitTouteLEquipe && <span>Ce qui m'est assigné</span>}
-              {droits.voitTaches && droits.voitTouteLEquipe && (
-                <div className="menu-wrap">
-                  <button
-                    className="pill"
-                    type="button"
-                    aria-haspopup="true"
-                    aria-expanded={menu === "portee"}
-                    onClick={() => setMenu(menu === "portee" ? null : "portee")}
-                  >
-                    <IcPersonne />
-                    <b>{portee === "moi" ? "Ce qui m'est assigné" : "Toute l'équipe"}</b>
-                    <IcChevron />
-                  </button>
-                  {menu === "portee" && (
-                    <div className="menu" role="menu">
-                      {(
-                        [
-                          ["equipe", "Toute l'équipe"],
-                          ["moi", "Ce qui m'est assigné"],
-                        ] as const
-                      ).map(([p, libelle]) => (
-                        <button
-                          key={p}
-                          className="opt"
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={portee === p}
-                          onClick={() => {
-                            setPortee(p);
-                            setMenu(null);
-                          }}
-                        >
-                          {libelle}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-              {nouveaux.length > 0 && (
-                <div className="menu-wrap">
-                  <button
-                    className="btn"
-                    type="button"
-                    aria-haspopup="true"
-                    aria-expanded={menu === "nouveau"}
-                    onClick={() => setMenu(menu === "nouveau" ? null : "nouveau")}
-                  >
-                    <IcPlus />
-                    Nouveau
-                  </button>
-                  {menu === "nouveau" && (
-                    <div className="menu" role="menu">
-                      {nouveaux.map(({ quoi, libelle, Ic }) => (
-                        <button
-                          key={quoi}
-                          className="opt"
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setMenu(null);
-                            ouvrir({ kind: "nouveau", quoi });
-                          }}
-                        >
-                          <Ic />
-                          {libelle}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            {(droits.voitTaches || nouveaux.length > 0) && (
+              <div className="org-actions" ref={outils}>
+                {droits.voitTaches && !droits.voitTouteLEquipe && (
+                  <span className="org-scope">
+                    <IcPersonne /> Ce qui m'est assigné
+                  </span>
+                )}
+                {droits.voitTaches && droits.voitTouteLEquipe && (
+                  <div className="menu-wrap org-scope-menu">
+                    <button
+                      className="org-scope-trigger"
+                      type="button"
+                      aria-haspopup="true"
+                      aria-expanded={menu === "portee"}
+                      onClick={() => setMenu(menu === "portee" ? null : "portee")}
+                    >
+                      <IcPersonne />
+                      <span>{portee === "moi" ? "Ce qui m'est assigné" : "Toute l'équipe"}</span>
+                      <IcChevron />
+                    </button>
+                    {menu === "portee" && (
+                      <div className="menu" role="menu">
+                        {(
+                          [
+                            ["equipe", "Toute l'équipe"],
+                            ["moi", "Ce qui m'est assigné"],
+                          ] as const
+                        ).map(([p, libelle]) => (
+                          <button
+                            key={p}
+                            className="opt"
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={portee === p}
+                            onClick={() => {
+                              if (p !== portee) setCibleTaches(null);
+                              setPortee(p);
+                              setMenu(null);
+                            }}
+                          >
+                            {libelle}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {nouveaux.length > 0 && (
+                  <div className="menu-wrap org-create-menu">
+                    <button
+                      className="org-create-trigger"
+                      type="button"
+                      aria-haspopup="true"
+                      aria-expanded={menu === "nouveau"}
+                      onClick={() => setMenu(menu === "nouveau" ? null : "nouveau")}
+                    >
+                      <IcPlus />
+                      Nouveau
+                    </button>
+                    {menu === "nouveau" && (
+                      <div className="menu" role="menu">
+                        {nouveaux.map(({ quoi, libelle, Ic }) => (
+                          <button
+                            key={quoi}
+                            className="opt"
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMenu(null);
+                              ouvrir({ kind: "nouveau", quoi });
+                            }}
+                          >
+                            <Ic />
+                            {libelle}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </header>
 
-          <nav className="tabs" role="tablist" aria-label="Sections de l'organisation">
-            {onglets.map((o) => (
-              <button
-                key={o}
-                role="tab"
-                type="button"
-                id={`org2-tab-${o}`}
-                aria-controls={`org2-pane-${o}`}
-                aria-selected={onglet === o}
-                onClick={() => onChangerOnglet(o)}
-              >
-                {LIBELLES[o]}
-                {(pastille[o]?.n ?? 0) > 0 && (
-                  <span className={`n${pastille[o]?.crit ? " crit" : ""}`}>{pastille[o]?.n}</span>
-                )}
-              </button>
-            ))}
+          <nav className="tabs org-tabs" role="tablist" aria-label="Sections de l'organisation">
+            {onglets.map((o, index) => {
+              const Ic = ICONES[o];
+              return (
+                <button
+                  key={o}
+                  role="tab"
+                  type="button"
+                  id={`org2-tab-${o}`}
+                  aria-controls={`org2-pane-${o}`}
+                  aria-selected={onglet === o}
+                  tabIndex={onglet === o ? 0 : -1}
+                  onClick={() => onChangerOnglet(o)}
+                  onKeyDown={(e) => {
+                    let suivant: number;
+                    if (e.key === "ArrowRight") suivant = (index + 1) % onglets.length;
+                    else if (e.key === "ArrowLeft")
+                      suivant = (index + onglets.length - 1) % onglets.length;
+                    else if (e.key === "Home") suivant = 0;
+                    else if (e.key === "End") suivant = onglets.length - 1;
+                    else return;
+                    e.preventDefault();
+                    const cible = onglets[suivant];
+                    e.currentTarget.parentElement
+                      ?.querySelector<HTMLButtonElement>(`#org2-tab-${cible}`)
+                      ?.focus();
+                    onChangerOnglet(cible);
+                  }}
+                >
+                  <span className="org-tab-icon" aria-hidden="true">
+                    <Ic />
+                  </span>
+                  <span className="org-tab-label">{LIBELLES[o]}</span>
+                  <span className="org-tab-meta">
+                    {(pastille[o]?.n ?? 0) > 0 && (
+                      <span className={`n${pastille[o]?.crit ? " crit" : ""}`}>
+                        {pastille[o]?.n}
+                      </span>
+                    )}
+                    <span className="org-tab-arrow" aria-hidden="true">
+                      <IcSuivant />
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </nav>
 
+          {onglets
+            .filter((o) => o !== onglet)
+            .map((o) => (
+              <section
+                key={o}
+                id={`org2-pane-${o}`}
+                role="tabpanel"
+                aria-labelledby={`org2-tab-${o}`}
+                hidden
+              />
+            ))}
           <section
             className="pane"
             id={`org2-pane-${onglet}`}

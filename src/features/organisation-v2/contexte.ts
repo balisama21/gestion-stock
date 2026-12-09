@@ -12,6 +12,7 @@ import type { Sources } from "./lib/elements";
 
 export type OngletOrg = "apercu" | "taches" | "agenda" | "rappels";
 export type Portee = "equipe" | "moi";
+export type CibleTaches = { type: "personne"; id: string | null } | { type: "retards" };
 
 /** Ce que le panneau latéral montre. */
 export type Panneau =
@@ -36,6 +37,9 @@ export interface ContexteOrganisation {
   jourAgenda: string;
   setJourAgenda: (j: string) => void;
   setPortee: (p: Portee) => void;
+  /** Raccourci local de la vue d'ensemble : ne change ni les droits ni les données. */
+  cibleTaches: CibleTaches | null;
+  setCibleTaches: (c: CibleTaches | null) => void;
 
   /** Toutes les lignes que la base a laissé lire. */
   taches: Tache[];
