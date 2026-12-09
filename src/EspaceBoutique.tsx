@@ -2485,7 +2485,7 @@ function AppInner() {
           haut comme au contenu. */}
           <div
             className={`min-h-screen flex flex-col font-sans bg-background text-foreground selection:bg-emerald-500 selection:text-slate-950 transition-[padding] duration-200 ${
-              vue === "settings" ? "" : sidebarCollapsed ? "lg:pl-18" : "lg:pl-[268px]"
+              vue === "settings" ? "app-settings-open" : sidebarCollapsed ? "lg:pl-18" : "lg:pl-[268px]"
             }`}
           >
             <Header
