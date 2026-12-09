@@ -1,7 +1,17 @@
-import React, { useMemo, useState } from "react";
-import { Check, Loader2, Plus, Receipt, Trash2, Undo2, Wallet, X } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import {
+  Check,
+  ChevronRight,
+  Loader2,
+  Plus,
+  Receipt,
+  Search,
+  Trash2,
+  Undo2,
+  Wallet,
+  X,
+} from "lucide-react";
 import { PageHeader } from "./shared/PageHeader";
-import { StatBar } from "./shared/StatBar";
 import { Modal } from "./shared/Modal";
 import { SelecteurPersonne } from "./shared/SelecteurPersonne";
 import { SelecteurListe } from "./shared/SelecteurListe";
@@ -17,19 +27,77 @@ import {
 } from "../lib/devises";
 import type { NoteDeFrais, SaisieNoteDeFrais } from "../hooks/useNotesDeFrais";
 import { useConfirmation } from "../hooks/useConfirmation";
+import { cleDeListe } from "../lib/listes";
+import "./notes-de-frais-ui.css";
 
 type Statut = NoteDeFrais["statut"];
 type Filtre = "toutes" | Statut;
 type Resultat = Promise<{ error: string | null }>;
 
-const STATUTS: Record<string, { libelle: string; badge: string }> = {
+const STATUTS: Record<Statut, { libelle: string; badge: string }> = {
   a_valider: { libelle: "À valider", badge: "app-badge-warning" },
   validee: { libelle: "Validée", badge: "app-badge-info" },
   remboursee: { libelle: "Remboursée", badge: "app-badge-success" },
   refusee: { libelle: "Refusée", badge: "app-badge-danger" },
 };
 
+const FILTRES: readonly Filtre[] = ["toutes", "a_valider", "validee", "remboursee", "refusee"];
+
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
+
+/** Petit visuel local, distinct de l'icône de navigation. */
+const IllustrationJustificatifs = () => (
+  <svg
+    className="ndf-illustration"
+    width="120"
+    height="76"
+    viewBox="0 0 120 76"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="65" cy="65" rx="43" ry="5" fill="var(--ndf-illustration-ombre)" />
+    <rect
+      x="19"
+      y="19"
+      width="44"
+      height="42"
+      rx="7"
+      transform="rotate(-12 41 40)"
+      fill="var(--ndf-illustration-papier)"
+      stroke="var(--ndf-illustration-trait)"
+      strokeWidth="1.5"
+    />
+    <path
+      d="M43 12h37a4 4 0 0 1 4 4v44l-7-4-6 4-6-4-6 4-6-4-7 4V16a4 4 0 0 0-4-4Z"
+      fill="var(--card)"
+      stroke="var(--success)"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M54 23h18M54 31h13M54 39h9"
+      stroke="var(--ndf-illustration-trait)"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    <circle cx="86" cy="51" r="13" fill="var(--success)" />
+    <path
+      d="m80 51 4 4 7-8"
+      fill="none"
+      stroke="var(--card)"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M99 21v8m-4-4h8"
+      fill="none"
+      stroke="var(--success)"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+  </svg>
+);
 
 interface Props {
   notes: NoteDeFrais[];
@@ -53,6 +121,8 @@ interface Props {
 
 export const NotesDeFraisView: React.FC<Props> = (p) => {
   const [filtre, setFiltre] = useState<Filtre>("toutes");
+  const [recherche, setRecherche] = useState("");
+  const rechercheRef = useRef<HTMLInputElement>(null);
   const [edition, setEdition] = useState<NoteDeFrais | "nouvelle" | null>(null);
   const [detail, setDetail] = useState<NoteDeFrais | null>(null);
 
@@ -68,11 +138,40 @@ export const NotesDeFraisView: React.FC<Props> = (p) => {
     .filter((n) => n.statut === "remboursee" && (n.rembourse_le ?? "").startsWith(mois))
     .reduce((t, n) => t + Number(n.montant_converti), 0);
 
-  const visibles = filtre === "toutes" ? p.notes : p.notes.filter((n) => n.statut === filtre);
+  const terme = cleDeListe(recherche);
+  const filtresActifs = filtre !== "toutes" || recherche !== "";
+  const visibles = p.notes.filter(
+    (n) =>
+      (filtre === "toutes" || n.statut === filtre) &&
+      (!terme ||
+        [n.motif, n.numero, n.beneficiaire, nomPoste(n.category_id)].some(
+          (champ) => champ && cleDeListe(champ).includes(terme),
+        )),
+  );
   const detailFrais = detail ? (p.notes.find((n) => n.id === detail.id) ?? null) : null;
+  const reperes = [
+    {
+      id: "attente",
+      libelle: "À valider",
+      montant: fmt(somme("a_valider")),
+      indication: `${nb("a_valider")} en attente`,
+    },
+    {
+      id: "validation",
+      libelle: "À rembourser",
+      montant: fmt(somme("validee")),
+      indication: `${nb("validee")} validée${nb("validee") > 1 ? "s" : ""}`,
+    },
+    {
+      id: "remboursement",
+      libelle: "Remboursé ce mois",
+      montant: fmt(rembourseMois),
+      indication: "Sorti de la caisse",
+    },
+  ];
 
   return (
-    <div className="space-y-5">
+    <div className="lecture-ndf space-y-5 pb-10">
       <PageHeader
         icon={<Receipt className="w-5 h-5 t-success" />}
         module="notes_frais"
@@ -84,109 +183,140 @@ export const NotesDeFraisView: React.FC<Props> = (p) => {
         }
         actions={
           <button type="button" onClick={() => setEdition("nouvelle")} className="app-btn-primary">
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Nouvelle note
           </button>
         }
       />
 
-      <StatBar
-        className="sm:grid-cols-3 xl:grid-cols-3"
-        items={[
-          {
-            key: "av",
-            label: "À valider",
-            value: fmt(somme("a_valider")),
-            hint: `${nb("a_valider")} note(s) en attente`,
-          },
-          {
-            key: "va",
-            label: "À rembourser",
-            value: fmt(somme("validee")),
-            hint: `${nb("validee")} note(s) validée(s)`,
-          },
-          {
-            key: "rm",
-            label: "Remboursé ce mois",
-            value: fmt(rembourseMois),
-            hint: "Sorti de la caisse",
-          },
-        ]}
-      />
+      <section className="ndf-suivi" aria-labelledby="ndf-suivi-titre">
+        <header className="ndf-suivi-entete">
+          <div>
+            <h3 id="ndf-suivi-titre">Suivi des remboursements</h3>
+            <p>{p.peutGerer ? "Toutes les notes accessibles" : "Vos notes"}, sans filtre.</p>
+          </div>
+          <IllustrationJustificatifs />
+        </header>
+        <dl className="ndf-reperes">
+          {reperes.map(({ id, libelle, montant, indication }) => (
+            <div key={id} className="ndf-repere">
+              <dt>{libelle}</dt>
+              <dd className="ndf-repere-valeur">{montant}</dd>
+              <dd className="ndf-repere-note">{indication}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-      <div className="app-seg" role="group" aria-label="Filtrer par statut">
-        {(["toutes", "a_valider", "validee", "remboursee", "refusee"] as Filtre[]).map((f) => {
-          const count = f === "toutes" ? p.notes.length : nb(f as Statut);
-          return (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setFiltre(f)}
-              aria-pressed={filtre === f}
-              className="app-seg-item"
-            >
-              {f === "toutes" ? "Toutes" : STATUTS[f].libelle}
-              <span className="app-seg-count">{count}</span>
-            </button>
-          );
-        })}
-      </div>
+      <section className="ndf-filtres" aria-label="Filtres des notes de frais">
+        <div className="ndf-recherche">
+          <label htmlFor="ndf-recherche">Rechercher</label>
+          <div className="ndf-recherche-champ">
+            <Search aria-hidden="true" />
+            <input
+              ref={rechercheRef}
+              id="ndf-recherche"
+              type="search"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Motif, référence, nom ou poste…"
+            />
+          </div>
+        </div>
+        <div className="ndf-select">
+          <label htmlFor="ndf-filtre-statut">Statut</label>
+          <select
+            id="ndf-filtre-statut"
+            value={filtre}
+            onChange={(e) => setFiltre(e.target.value as Filtre)}
+          >
+            {FILTRES.map((f) => (
+              <option key={f} value={f}>
+                {f === "toutes" ? "Toutes les notes" : STATUTS[f].libelle}
+                {" ("}
+                {f === "toutes" ? p.notes.length : nb(f)}
+                {")"}
+              </option>
+            ))}
+          </select>
+        </div>
+        {filtresActifs && (
+          <button
+            type="button"
+            className="ndf-reinitialiser"
+            onClick={() => {
+              setRecherche("");
+              setFiltre("toutes");
+              rechercheRef.current?.focus();
+            }}
+          >
+            Réinitialiser les filtres
+          </button>
+        )}
+      </section>
 
-      <div className="app-card overflow-hidden">
+      <section aria-labelledby="ndf-journal-titre">
+        <header className="ndf-journal-entete">
+          <h3 id="ndf-journal-titre">Journal des notes</h3>
+          <p role="status">
+            {visibles.length} {visibles.length === 1 ? "note affichée" : "notes affichées"}
+          </p>
+        </header>
         {visibles.length === 0 ? (
-          <div className="px-4 py-10 text-center">
-            <p className="text-sm text-muted-foreground">
+          <div className="ndf-vide">
+            <Receipt aria-hidden="true" />
+            <p>
               {p.notes.length === 0
                 ? "Aucune note de frais pour le moment."
-                : "Aucune note dans cette catégorie."}
+                : "Aucune note ne correspond à ces filtres."}
             </p>
             {p.notes.length === 0 && (
-              <button
-                type="button"
-                onClick={() => setEdition("nouvelle")}
-                className="app-btn-secondary mt-3"
-              >
-                <Plus className="h-4 w-4" />
-                Déclarer une dépense
-              </button>
+              <p>Utilisez « Nouvelle note » pour déclarer une dépense avancée.</p>
             )}
           </div>
         ) : (
-          <div className="app-list">
+          <ul role="list" className="ndf-journal">
             {visibles.map((n) => {
               const etrangere = n.devise !== p.principale;
               const fiche = ficheDevise(p.catalogue, n.devise);
               return (
-                <button
-                  key={n.id}
-                  type="button"
-                  onClick={() => setDetail(n)}
-                  className="app-list-row w-full items-start gap-3 text-left"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="app-list-primary block truncate">{n.motif}</span>
-                    <span className="app-list-secondary block truncate">
-                      {[
-                        n.numero,
-                        n.beneficiaire,
-                        formatDateLocale(n.date, p.locale),
-                        nomPoste(n.category_id),
-                        etrangere ? formaterMontant(Number(n.montant), fiche) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                <li key={n.id}>
+                  <button type="button" onClick={() => setDetail(n)} className="ndf-ligne">
+                    <span className="ndf-ligne-icone">
+                      <Receipt aria-hidden="true" />
                     </span>
-                  </span>
-                  <span className="app-list-amount">{fmt(Number(n.montant_converti))}</span>
-                  <span className={`app-badge ${STATUTS[n.statut].badge} shrink-0`}>
-                    {STATUTS[n.statut].libelle}
-                  </span>
-                </button>
+                    <span className="ndf-ligne-texte">
+                      <span className="ndf-ligne-titre">{n.motif}</span>
+                      <span className="ndf-ligne-meta">
+                        {[
+                          n.numero,
+                          n.beneficiaire,
+                          formatDateLocale(n.date, p.locale),
+                          nomPoste(n.category_id),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                    <span className="ndf-ligne-montant">
+                      {fmt(Number(n.montant_converti))}
+                      {etrangere && (
+                        <span className="ndf-ligne-meta">
+                          {formaterMontant(Number(n.montant), fiche)}
+                        </span>
+                      )}
+                    </span>
+                    <span className={`ndf-ligne-statut app-badge ${STATUTS[n.statut].badge}`}>
+                      {STATUTS[n.statut].libelle}
+                    </span>
+                    <ChevronRight className="ndf-ligne-chevron" aria-hidden="true" />
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
 
       {edition && (
         <FormulaireNote
@@ -272,7 +402,7 @@ const FormulaireNote: React.FC<
       title={note ? `Modifier ${note.numero ?? "la note"}` : "Nouvelle note de frais"}
       description="Une dépense payée de votre poche pour la boutique. Elle sera remboursée après validation."
       icon={<Receipt className="h-5 w-5" />}
-      size="md"
+      size="lg"
       footer={
         <>
           <button type="button" onClick={onFermer} className="app-btn-secondary">
@@ -290,7 +420,7 @@ const FormulaireNote: React.FC<
         </>
       }
     >
-      <form id="form-note-frais" onSubmit={enregistrer} className="space-y-4">
+      <form id="form-note-frais" onSubmit={enregistrer} className="ndf-form">
         {erreur && (
           <p
             role="alert"
@@ -299,112 +429,134 @@ const FormulaireNote: React.FC<
             {erreur}
           </p>
         )}
-        <div>
-          <label htmlFor="ndf-motif" className="mb-1.5 block text-sm font-medium text-foreground">
-            Motif *
-          </label>
-          <input
-            id="ndf-motif"
-            value={motif}
-            onChange={(e) => setMotif(e.target.value)}
-            placeholder="Taxi pour livraison, fournitures de bureau…"
-            className="app-field"
-            required
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
-          <div>
-            <label
-              htmlFor="ndf-montant"
-              className="mb-1.5 block text-sm font-medium text-foreground"
-            >
-              Montant payé *
-            </label>
-            <input
-              id="ndf-montant"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="any"
-              value={montant}
-              onChange={(e) => setMontant(e.target.value)}
-              className="app-field font-mono"
-              required
+        <fieldset className="ndf-form-groupe">
+          <legend>Dépense avancée</legend>
+          <div className="ndf-form-champs">
+            <div>
+              <label
+                htmlFor="ndf-motif"
+                className="mb-1.5 block text-sm font-medium text-foreground"
+              >
+                Motif *
+              </label>
+              <input
+                id="ndf-motif"
+                value={motif}
+                onChange={(e) => setMotif(e.target.value)}
+                placeholder="Taxi pour livraison, fournitures de bureau…"
+                className="app-field"
+                required
+              />
+            </div>
+            <div className="ndf-form-montant">
+              <div>
+                <label
+                  htmlFor="ndf-montant"
+                  className="mb-1.5 block text-sm font-medium text-foreground"
+                >
+                  Montant payé *
+                </label>
+                <input
+                  id="ndf-montant"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  value={montant}
+                  onChange={(e) => setMontant(e.target.value)}
+                  className="app-field font-mono"
+                  required
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="ndf-devise"
+                  className="mb-1.5 block text-sm font-medium text-foreground"
+                >
+                  Devise
+                </label>
+                <select
+                  id="ndf-devise"
+                  value={devise}
+                  onChange={(e) => setDevise(e.target.value)}
+                  className="app-field"
+                >
+                  {choix.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {devise !== p.principale && montantNum > 0 && taux > 0 && (
+              <p className="ndf-form-conversion">
+                ≈ {fmt(montantNum * taux)} au taux du jour (1 {devise} = {formaterTaux(taux)}). Le
+                taux est figé à l'enregistrement.
+              </p>
+            )}
+            <div className="ndf-form-personne-date">
+              <div>
+                <label
+                  htmlFor="ndf-date"
+                  className="mb-1.5 block text-sm font-medium text-foreground"
+                >
+                  Date de la dépense
+                </label>
+                <input
+                  id="ndf-date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="app-field"
+                />
+              </div>
+              <SelecteurPersonne
+                id="ndf-personne"
+                label="Payé par (à rembourser à)"
+                personnes={p.personnes}
+                valeur={beneficiaire}
+                requis
+                onChange={(c) => {
+                  setBeneficiaire(c.nom);
+                  setMembreId(c.membreId);
+                  setPersonneId(c.personneId);
+                }}
+                onCreer={p.onCreerPersonne}
+              />
+            </div>
+          </div>
+        </fieldset>
+        <fieldset className="ndf-form-groupe">
+          <legend>Classement et justificatif</legend>
+          <div className="ndf-form-champs">
+            <SelecteurListe
+              id="ndf-poste"
+              label="Poste de dépense"
+              options={p.postes}
+              valeur={poste}
+              onChange={setPoste}
+              onCreer={p.onCreerPoste}
+              libelleVide="Non classée"
+              placeholder="Transport, repas, fournitures…"
             />
+            <div>
+              <label
+                htmlFor="ndf-justif"
+                className="mb-1.5 block text-sm font-medium text-foreground"
+              >
+                Justificatif
+              </label>
+              <input
+                id="ndf-justif"
+                value={justificatif}
+                onChange={(e) => setJustificatif(e.target.value)}
+                placeholder="N° de ticket, facture ou lien"
+                className="app-field"
+              />
+            </div>
           </div>
-          <div>
-            <label
-              htmlFor="ndf-devise"
-              className="mb-1.5 block text-sm font-medium text-foreground"
-            >
-              Devise
-            </label>
-            <select
-              id="ndf-devise"
-              value={devise}
-              onChange={(e) => setDevise(e.target.value)}
-              className="app-field"
-            >
-              {choix.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        {devise !== p.principale && montantNum > 0 && taux > 0 && (
-          <p className="-mt-2 text-xs text-muted-foreground">
-            ≈ {fmt(montantNum * taux)} au taux du jour (1 {devise} = {formaterTaux(taux)}). Le taux
-            est figé à l'enregistrement.
-          </p>
-        )}
-        <div>
-          <label htmlFor="ndf-date" className="mb-1.5 block text-sm font-medium text-foreground">
-            Date de la dépense
-          </label>
-          <input
-            id="ndf-date"
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="app-field"
-          />
-        </div>
-        <SelecteurPersonne
-          label="Payé par (à rembourser à)"
-          personnes={p.personnes}
-          valeur={beneficiaire}
-          requis
-          onChange={(c) => {
-            setBeneficiaire(c.nom);
-            setMembreId(c.membreId);
-            setPersonneId(c.personneId);
-          }}
-          onCreer={p.onCreerPersonne}
-        />
-        <SelecteurListe
-          id="ndf-poste"
-          label="Poste de dépense"
-          options={p.postes}
-          valeur={poste}
-          onChange={setPoste}
-          onCreer={p.onCreerPoste}
-          libelleVide="Non classée"
-          placeholder="Transport, repas, fournitures…"
-        />
-        <div>
-          <label htmlFor="ndf-justif" className="mb-1.5 block text-sm font-medium text-foreground">
-            Justificatif
-          </label>
-          <input
-            id="ndf-justif"
-            value={justificatif}
-            onChange={(e) => setJustificatif(e.target.value)}
-            placeholder="N° de ticket, facture ou lien"
-            className="app-field"
-          />
-        </div>
+        </fieldset>
       </form>
     </Modal>
   );
@@ -440,38 +592,77 @@ const DetailNote: React.FC<
     ["Payé par", note.beneficiaire],
     ["Date", formatDateLocale(note.date, p.locale)],
     ["Poste", nomPoste],
-    [
-      "Montant",
-      etrangere
-        ? `${formaterMontant(Number(note.montant), ficheDevise(p.catalogue, note.devise))} × ${formaterTaux(Number(note.taux))} = ${fmt(Number(note.montant_converti))}`
-        : fmt(Number(note.montant_converti)),
-    ],
     ["Justificatif", note.justificatif],
     ["Motif du refus", note.statut === "refusee" ? note.motif_refus : null],
     ["Remboursée le", note.rembourse_le ? formatDateLocale(note.rembourse_le, p.locale) : null],
   ];
 
+  const peutSupprimer =
+    (mienne && note.statut === "a_valider") ||
+    (p.peutGerer && note.statut !== "remboursee") ||
+    (mienne && note.statut === "refusee");
+
   return (
     <Modal
       open
       onClose={onFermer}
-      title={`${note.numero ?? "Note de frais"} · ${note.motif}`}
+      title={note.motif}
+      description={note.numero ?? "Note de frais"}
       icon={<Receipt className="h-5 w-5" />}
       size="md"
-      headerAside={
-        <span className={`app-badge ${STATUTS[note.statut].badge}`}>
-          {STATUTS[note.statut].libelle}
-        </span>
+      detail
+      footer={
+        peutSupprimer ? (
+          <>
+            {note.statut === "a_valider" && (
+              <button type="button" onClick={onEditer} className="app-btn-secondary">
+                Modifier
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={enCours}
+              onClick={async () => {
+                if (
+                  await confirmer(`Supprimer la note ${note.numero ?? ""} ?`, {
+                    danger: true,
+                    libelle: "Supprimer",
+                  })
+                )
+                  agir(() => p.onSupprimer(note.id), true);
+              }}
+              className="app-btn-danger"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              Supprimer
+            </button>
+          </>
+        ) : undefined
       }
     >
       <div className="space-y-4">
-        <dl className="divide-y divide-border rounded-xl border border-border">
+        <div className="ndf-detail-montant">
+          <div>
+            <p>Montant de la note</p>
+            <strong>{fmt(Number(note.montant_converti))}</strong>
+            {etrangere && (
+              <p className="ndf-form-conversion">
+                {formaterMontant(Number(note.montant), ficheDevise(p.catalogue, note.devise))} ×{" "}
+                {formaterTaux(Number(note.taux))}
+              </p>
+            )}
+          </div>
+          <span className={`app-badge ${STATUTS[note.statut].badge}`}>
+            {STATUTS[note.statut].libelle}
+          </span>
+        </div>
+        <dl className="divide-y divide-border border-y border-border">
           {lignes
             .filter(([, v]) => v !== null && v !== undefined && v !== "")
             .map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 px-3 py-2 text-sm">
+              <div key={k} className="ndf-detail-ligne px-3 py-2 text-sm">
                 <dt className="text-muted-foreground">{k}</dt>
-                <dd className="text-right font-medium text-foreground">{v}</dd>
+                <dd className="font-medium text-foreground">{v}</dd>
               </div>
             ))}
         </dl>
@@ -594,35 +785,6 @@ const DetailNote: React.FC<
             Le remboursement figure dans les Dépenses. Supprimer cette dépense remet la note «
             Validée ».
           </p>
-        )}
-
-        {((mienne && note.statut === "a_valider") ||
-          (p.peutGerer && note.statut !== "remboursee") ||
-          (mienne && note.statut === "refusee")) && (
-          <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-            {note.statut === "a_valider" && (
-              <button type="button" onClick={onEditer} className="app-btn-secondary">
-                Modifier
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={enCours}
-              onClick={async () => {
-                if (
-                  await confirmer(`Supprimer la note ${note.numero ?? ""} ?`, {
-                    danger: true,
-                    libelle: "Supprimer",
-                  })
-                )
-                  agir(() => p.onSupprimer(note.id), true);
-              }}
-              className="app-btn-ghost t-danger"
-            >
-              <Trash2 className="h-4 w-4" />
-              Supprimer
-            </button>
-          </div>
         )}
       </div>
       {modaleConfirmation}

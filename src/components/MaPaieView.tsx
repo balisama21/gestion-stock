@@ -19,6 +19,7 @@ import {
   type StatutPaiement,
 } from "../lib/salaires";
 import { useConfirmation } from "../hooks/useConfirmation";
+import "./salaires-lecture.css";
 
 /** Combien de mois passés on garde sous les yeux. Au-delà, on demande. */
 const MOIS_D_HISTORIQUE = 6;
@@ -119,7 +120,14 @@ export const MaPaieView: React.FC<MaPaieViewProps> = ({
   const corps = (
     <>
       {erreur && (
-        <div className="app-card border-l-2 border-l-destructive px-4 py-3 text-sm t-danger">
+        <div
+          className={
+            compact
+              ? "app-card border-l-2 border-l-destructive px-4 py-3 text-sm t-danger"
+              : "salaire-erreur t-danger"
+          }
+          role="alert"
+        >
           {erreur}
         </div>
       )}
@@ -134,44 +142,97 @@ export const MaPaieView: React.FC<MaPaieViewProps> = ({
         </div>
       ) : (
         <>
-          {/* Le chiffre qu'il vient chercher, et rien devant lui. */}
-          <div className="app-grand-chiffre app-feuille">
-            <div className="min-w-0">
-              <div className="mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                Reste à percevoir — {libelleMois(periode)}
+          {compact ? (
+            <>
+              <div className="app-grand-chiffre app-feuille">
+                <div className="min-w-0">
+                  <div className="mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    Reste à percevoir — {libelleMois(periode)}
+                  </div>
+                  <div className="font-mono text-xl font-semibold tabular-nums text-foreground">
+                    {formatCurrency(situation?.resteAPayer ?? 0)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setModale(true)}
+                  className="app-btn-primary shrink-0"
+                >
+                  <HandCoins className="h-4 w-4" />
+                  <span className="hidden sm:inline">Demander une avance</span>
+                  <span className="sm:hidden">Demander</span>
+                </button>
               </div>
-              <div className="font-mono text-xl font-semibold tabular-nums text-foreground">
-                {formatCurrency(situation?.resteAPayer ?? 0)}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setModale(true)}
-              className="app-btn-primary shrink-0"
-            >
-              <HandCoins className="h-4 w-4" />
-              <span className="hidden sm:inline">Demander une avance</span>
-              <span className="sm:hidden">Demander</span>
-            </button>
-          </div>
 
-          <div className="app-statbar grid-cols-2">
-            <StatCol label="Mon salaire" value={formatCurrency(situation?.salaire ?? 0)} />
-            <StatCol label="Déjà perçu" value={formatCurrency(situation?.verse ?? 0)} />
-          </div>
+              <div className="app-statbar grid-cols-2">
+                <StatCol label="Mon salaire" value={formatCurrency(situation?.salaire ?? 0)} />
+                <StatCol label="Déjà perçu" value={formatCurrency(situation?.verse ?? 0)} />
+              </div>
+            </>
+          ) : (
+            <section
+              className="salaire-recap salaire-recap-personnel"
+              aria-label="Résumé de ma paie du mois"
+            >
+              <div className="salaire-recap-principal">
+                <div className="min-w-0">
+                  <p className="salaire-indice">Reste à percevoir</p>
+                  <p className="salaire-grand-montant">
+                    {formatCurrency(situation?.resteAPayer ?? 0)}
+                  </p>
+                  <p className="salaire-note">{libelleMois(periode)}</p>
+                </div>
+                <button type="button" onClick={() => setModale(true)} className="app-btn-primary">
+                  <HandCoins className="h-4 w-4" aria-hidden="true" />
+                  Demander une avance
+                </button>
+              </div>
+              <dl className="salaire-recap-details">
+                <div>
+                  <dt>Mon salaire</dt>
+                  <dd>
+                    <strong>{formatCurrency(situation?.salaire ?? 0)}</strong>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Déjà perçu</dt>
+                  <dd>
+                    <strong>{formatCurrency(situation?.verse ?? 0)}</strong>
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          )}
 
           {(situation?.approuveNonVerse ?? 0) > 0 && (
-            <p className="app-card px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+            <p
+              className={
+                compact
+                  ? "app-card px-4 py-3 text-sm leading-relaxed text-muted-foreground"
+                  : "salaire-note salaire-note-paie"
+              }
+            >
               {formatCurrency(situation!.approuveNonVerse)} ont été approuvés et vous seront remis
               par votre responsable. Le montant ci-dessus ne les compte pas encore.
             </p>
           )}
 
           {/* ── Ses mouvements du mois ── */}
-          <div className="app-card overflow-hidden">
-            <div className="border-b border-border px-4 py-3">
-              <h3 className="app-section-title">{libelleMois(periode)}</h3>
-            </div>
+          <div
+            className={
+              compact ? "app-card overflow-hidden" : "salaire-section salaire-mouvements-personnels"
+            }
+          >
+            {compact ? (
+              <div className="border-b border-border px-4 py-3">
+                <h3 className="app-section-title">{libelleMois(periode)}</h3>
+              </div>
+            ) : (
+              <header className="salaire-section-entete">
+                <h3>Mouvements du mois</h3>
+                <p>{libelleMois(periode)}</p>
+              </header>
+            )}
             {!situation || situation.lignes.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-muted-foreground">
                 Rien ce mois-ci.
@@ -179,7 +240,10 @@ export const MaPaieView: React.FC<MaPaieViewProps> = ({
             ) : (
               <div className="app-list">
                 {situation.lignes.map((l) => (
-                  <div key={l.id} className="app-list-row gap-3">
+                  <div
+                    key={l.id}
+                    className={compact ? "app-list-row gap-3" : "salaire-mouvement-personnel"}
+                  >
                     <span className="min-w-0 flex-1">
                       <span className="app-list-primary block">
                         {libelleType(l.type)} {l.numero}
@@ -195,7 +259,13 @@ export const MaPaieView: React.FC<MaPaieViewProps> = ({
                       </span>
                     </span>
 
-                    <span className="shrink-0 text-right font-mono text-base font-medium tabular-nums text-foreground">
+                    <span
+                      className={
+                        compact
+                          ? "shrink-0 text-right font-mono text-base font-medium tabular-nums text-foreground"
+                          : "salaire-montant-mouvement"
+                      }
+                    >
                       {formatCurrency(Number(l.montant))}
                     </span>
 
@@ -240,19 +310,22 @@ export const MaPaieView: React.FC<MaPaieViewProps> = ({
               Les mois sans aucune ligne restent affichés : c'est une
               série qu'on relit, et un mois vide y est une information. */}
           {!compact && (
-            <div className="app-card overflow-hidden">
-              <div className="border-b border-border px-4 py-3">
-                <h3 className="app-section-title">Mois précédents</h3>
-              </div>
+            <section
+              className="salaire-section salaire-historique-paie"
+              aria-label="Historique de ma paie"
+            >
+              <header className="salaire-section-entete">
+                <h3>Historique par mois</h3>
+                <p>Choisissez un mois pour voir ses mouvements.</p>
+              </header>
               <div className="app-list">
                 {historique.map(({ mois, situation: s }) => (
                   <button
                     key={mois}
                     type="button"
                     onClick={() => setPeriode(mois)}
-                    className={`app-list-row w-full gap-3 text-left ${
-                      mois === periode ? "bg-muted/50" : ""
-                    }`}
+                    aria-pressed={mois === periode}
+                    className="app-list-row salaire-histoire-ligne w-full gap-3 text-left"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="app-list-primary block">{libelleMois(mois)}</span>
@@ -262,13 +335,14 @@ export const MaPaieView: React.FC<MaPaieViewProps> = ({
                           : "Aucun salaire sur ce mois"}
                       </span>
                     </span>
-                    <span className="shrink-0 text-right font-mono text-base font-medium tabular-nums text-foreground">
-                      {formatCurrency(s?.resteAPayer ?? 0)}
+                    <span className="salaire-colonne-montant">
+                      <strong>{formatCurrency(s?.resteAPayer ?? 0)}</strong>
+                      <span className="salaire-note">Reste à percevoir</span>
                     </span>
                   </button>
                 ))}
               </div>
-            </div>
+            </section>
           )}
         </>
       )}
@@ -289,9 +363,9 @@ export const MaPaieView: React.FC<MaPaieViewProps> = ({
   if (compact) return <div className="space-y-4">{corps}</div>;
 
   return (
-    <div className="space-y-6">
+    <div className="lecture-ma-paie space-y-5 pb-6">
       <PageHeader
-        icon={<Wallet className="h-5 w-5 text-muted-foreground" />}
+        icon={<Wallet className="h-5 w-5 t-success" />}
         module="salaires"
         title="Ma paie"
         subtitle="Votre salaire, vos avances, et ce qu'il vous reste à percevoir."

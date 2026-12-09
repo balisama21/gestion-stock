@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { VendeursView } from "./VendeursView";
-import type { Seller } from "../types";
+import type { Expense, Seller } from "../types";
 
 vi.mock("../hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" }, profile: null }) }));
 vi.mock("../hooks/useWorkspace", () => ({
@@ -60,20 +60,35 @@ const LANTO = vendeur({
   soldeNetEnPoche: 5_000,
 });
 
-function afficher(sellers: Seller[], onVoirVentes = vi.fn()) {
+function afficher(sellers: Seller[], onVoirVentes = vi.fn(), avecJournal = false) {
+  const onDeleteExpense = vi.fn();
+  const onEditExpense = vi.fn();
+  const expense: Expense = {
+    id: "dep-fictive",
+    numero: "DEP-TEST",
+    date: "2026-12-05",
+    vendeur: HANTA.nom,
+    type: "Autre dépense",
+    montant: 2000,
+    note: "Papier pour les reçus",
+    impactTresorerieGlobale: 2000,
+  };
+  const onDeleteSeller = vi.fn();
   render(
     <VendeursView
       sellers={sellers}
       sales={[]}
-      expenses={[]}
+      expenses={avecJournal ? [expense] : []}
       products={[]}
       locale="FR"
       onAddSeller={vi.fn()}
-      onDeleteSeller={vi.fn()}
+      onDeleteSeller={onDeleteSeller}
       onVoirVentes={onVoirVentes}
+      onDeleteExpense={avecJournal ? onDeleteExpense : undefined}
+      onEditExpense={avecJournal ? onEditExpense : undefined}
     />,
   );
-  return { onVoirVentes };
+  return { onVoirVentes, onDeleteSeller, onDeleteExpense, onEditExpense };
 }
 
 const texte = () => document.body.textContent ?? "";
@@ -107,14 +122,99 @@ describe("avec une équipe", () => {
     expect(texte()).toContain("2 collaborateurs");
   });
 
-  it("chacun porte son rôle réel ; seul un membre se retire de l'équipe", () => {
+  it("identifie les trois rôles sans poubelle dans la liste", () => {
     afficher([MAMY, HANTA, LANTO]);
     expect(screen.getByText("Vendeur")).toBeTruthy();
     expect(screen.getByText("Sans compte")).toBeTruthy();
     expect(screen.getByText("Responsable")).toBeTruthy();
-    const retirer = screen.getAllByRole("button", { name: /^Retirer / });
-    expect(retirer).toHaveLength(1);
-    expect(retirer[0].getAttribute("aria-label")).toBe("Retirer Hanta de l'équipe");
+    expect(screen.queryByRole("button", { name: /^Retirer / })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la fiche de Lanto" }));
+    expect(
+      within(screen.getByRole("dialog", { name: "Lanto" })).queryByRole("button", { name: "Plus" }),
+    ).toBeNull();
+  });
+
+  it("ne retire un membre filtré qu’après l’ouverture de sa fiche, des options et la confirmation", async () => {
+    const { onDeleteSeller } = afficher([MAMY, HANTA, LANTO]);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "hanta" } });
+    expect(screen.queryByRole("button", { name: "Retirer Hanta de l'équipe" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la fiche de Hanta" }));
+    const fiche = within(screen.getByRole("dialog", { name: "Hanta" }));
+    expect(fiche.getByText("Solde en poche")).toBeTruthy();
+    expect(fiche.getByRole("button", { name: "Relevé" })).toBeTruthy();
+    expect(fiche.queryByRole("button", { name: "Retirer Hanta de l'équipe" })).toBeNull();
+
+    const demanderRetrait = () => {
+      fireEvent.click(fiche.getByRole("button", { name: "Plus" }));
+      fireEvent.click(fiche.getByRole("button", { name: "Retirer Hanta de l'équipe" }));
+      return within(screen.getByRole("dialog", { name: "Retirer de l'équipe" }));
+    };
+    let confirmation = demanderRetrait();
+    expect(confirmation.getByText(/restent enregistrées/)).toBeTruthy();
+    fireEvent.click(confirmation.getByRole("button", { name: "Annuler" }));
+    expect(onDeleteSeller).not.toHaveBeenCalled();
+
+    confirmation = demanderRetrait();
+    fireEvent.click(confirmation.getByRole("button", { name: "Retirer" }));
+    await waitFor(() => expect(onDeleteSeller).toHaveBeenCalledExactlyOnceWith(HANTA.id));
+  });
+
+  it("laisse Modifier accessible et masque la suppression dans le détail d’une dépense", () => {
+    const { onDeleteExpense, onEditExpense } = afficher([MAMY, HANTA], vi.fn(), true);
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la fiche de Hanta" }));
+    const fiche = within(screen.getByRole("dialog", { name: "Hanta" }));
+    fireEvent.change(fiche.getByRole("searchbox"), { target: { value: "dep-test" } });
+    fireEvent.click(fiche.getByRole("button", { name: /Papier pour les reçus/ }));
+    const detail = within(screen.getByRole("dialog", { name: "Autre dépense" }));
+    expect(detail.queryByRole("button", { name: "Supprimer" })).toBeNull();
+    fireEvent.click(detail.getByRole("button", { name: "Modifier" }));
+    expect(onEditExpense).toHaveBeenCalledWith(expect.objectContaining({ id: "dep-fictive" }));
+    fireEvent.click(detail.getByRole("button", { name: "Plus" }));
+    expect(detail.getByRole("button", { name: "Supprimer" })).toBeTruthy();
+    expect(onDeleteExpense).not.toHaveBeenCalled();
+  });
+
+  it("filtre l’annuaire sans accents, sans modifier le bilan de l’équipe", () => {
+    afficher([MAMY, HANTA, LANTO]);
+    const recherche = screen.getByRole("searchbox", { name: "Rechercher une personne" });
+    const apercu = screen.getByRole("region", { name: "Vue d’ensemble" });
+
+    fireEvent.change(recherche, { target: { value: "  hÂnta " } });
+
+    expect(screen.getByRole("status").textContent).toBe("1 personne affichée");
+    expect(screen.getByRole("button", { name: /Ouvrir la fiche de Hanta/ })).toBeTruthy();
+    expect(screen.queryByText("Lanto")).toBeNull();
+    expect(screen.queryByText("Mamy Balsama")).toBeNull();
+    expect(within(apercu).getByText(/18\s000/)).toBeTruthy();
+    expect(within(apercu).getByText("2 collaborateurs")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Relevé & bilan" }));
+    const releve = screen.getByRole("dialog", { name: "Relevé & bilan d'activité" });
+    expect(within(releve).getByRole("option", { name: "Lanto" })).toBeTruthy();
+    expect(within(releve).getByRole("option", { name: "Mamy Balsama" })).toBeTruthy();
+  });
+
+  it("annonce un résultat vide et rend le focus après la réinitialisation", () => {
+    afficher([MAMY, HANTA, LANTO]);
+    const recherche = screen.getByRole("searchbox", { name: "Rechercher une personne" });
+    fireEvent.change(recherche, { target: { value: "autre nom" } });
+
+    expect(screen.getByText("Aucun nom ne correspond à la recherche.")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("0 personnes affichées");
+    expect(screen.queryByRole("button", { name: /^Retirer / })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Effacer la recherche" }));
+    expect((recherche as HTMLInputElement).value).toBe("");
+    expect(document.activeElement).toBe(recherche);
+    expect(screen.getByRole("status").textContent).toBe("3 personnes affichées");
+    expect(screen.queryByText("Aucun nom ne correspond à la recherche.")).toBeNull();
+
+    // Le responsable reste trouvable sans devenir un vendeur de l'équipe.
+    fireEvent.change(recherche, { target: { value: "balsama" } });
+    fireEvent.click(screen.getByRole("button", { name: /Ouvrir la fiche de Mamy Balsama/ }));
+    const fiche = screen.getByRole("dialog", { name: /Mamy Balsama/ });
+    expect(within(fiche).getByText(/rien à rendre/)).toBeTruthy();
+    expect(within(fiche).queryByRole("button", { name: "Remise" })).toBeNull();
   });
 
   it("la fiche du responsable ne parle ni de poche ni de remise", () => {

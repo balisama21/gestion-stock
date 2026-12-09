@@ -1,0 +1,447 @@
+.lecture-salaires,
+.lecture-ma-paie {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+:is(.lecture-salaires, .lecture-ma-paie) .app-page-title,
+.salaire-section-entete h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.16;
+}
+
+:is(.lecture-salaires, .lecture-ma-paie) .app-page-title {
+  font-size: clamp(1.65rem, 1.2rem + 1.2cqi, 2.35rem);
+  white-space: normal;
+}
+
+.salaire-periode,
+.salaire-periode-titre,
+.salaire-mois {
+  display: flex;
+  align-items: center;
+}
+
+.salaire-periode {
+  flex-wrap: wrap;
+  gap: 0.48rem 0.88rem;
+  border-block-end: 1px solid var(--border);
+  padding-block-end: 0.65rem;
+}
+
+.salaire-periode-titre {
+  gap: 0.4rem;
+  color: var(--muted-foreground);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.salaire-periode-titre svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--primary);
+}
+
+.salaire-mois {
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0.1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: var(--card);
+}
+
+.salaire-mois time {
+  min-width: 6.8rem;
+  color: var(--foreground);
+  text-align: center;
+  font-size: 0.89rem;
+  font-weight: 670;
+}
+
+.salaire-mois .salaire-fleche-mois {
+  flex: none;
+  width: 2.55rem;
+  height: 2.55rem;
+}
+
+.salaire-mois-courant {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.06rem;
+  color: var(--primary);
+  font-size: 0.83rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.salaire-recap {
+  display: grid;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: 0.95rem;
+  overflow: hidden;
+  background: var(--card);
+}
+
+.salaire-recap-principal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.9rem;
+  min-width: 0;
+  padding: 0.78rem clamp(0.7rem, 2.4cqi, 1.35rem);
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+}
+
+.salaire-indice {
+  color: var(--foreground);
+  font-size: 0.88rem;
+  font-weight: 670;
+}
+
+.salaire-grand-montant {
+  margin-block: 0.15rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.52rem, 1.25rem + 1.25cqi, 2.32rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+}
+
+.salaire-note {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  line-height: 1.36;
+}
+
+.salaire-vignette {
+  flex: none;
+  width: clamp(3.6rem, 14cqi, 6.2rem);
+  height: auto;
+  color: var(--primary);
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.salaire-vignette-halo {
+  stroke: none;
+  fill: color-mix(in srgb, var(--primary) 13%, transparent);
+}
+
+.salaire-vignette-secondaire {
+  fill: color-mix(in srgb, var(--primary) 16%, var(--card));
+}
+
+.salaire-vignette-papier {
+  fill: var(--card);
+}
+.salaire-vignette-pastille {
+  fill: var(--primary);
+  stroke: var(--card);
+}
+.salaire-vignette-coche {
+  stroke: var(--primary-foreground);
+  stroke-width: 2.1;
+}
+
+.salaire-recap-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.salaire-recap-details > div {
+  display: grid;
+  align-content: center;
+  align-items: start;
+  min-width: 0;
+  padding: 0.6rem clamp(0.65rem, 2.1cqi, 1rem);
+}
+
+.salaire-recap-details > div + div {
+  border-inline-start: 1px solid var(--border);
+}
+.salaire-recap-details dt {
+  color: var(--foreground);
+  font-size: 0.81rem;
+  font-weight: 660;
+}
+.salaire-recap-details dd {
+  overflow-wrap: anywhere;
+}
+.salaire-recap-details dd strong {
+  display: block;
+  margin-block: 0.12rem;
+  font-size: clamp(1rem, 0.92rem + 0.38cqi, 1.27rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.salaire-section {
+  min-width: 0;
+}
+.salaire-section-entete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 0.65rem;
+  border-block-end: 1px solid var(--border);
+  padding-block-end: 0.48rem;
+}
+
+.salaire-section-entete h3 {
+  font-size: 1.33rem;
+}
+.salaire-section-entete h3 .app-badge {
+  display: inline-flex;
+  margin-inline-start: 0.17rem;
+  vertical-align: middle;
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
+.salaire-section-entete p {
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+}
+
+.salaire-liste {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.salaire-fiche,
+.salaire-demande {
+  border-block-end: 1px solid var(--border);
+  min-width: 0;
+}
+
+.salaire-demande {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  align-items: center;
+  gap: 0.28rem 0.6rem;
+  padding: 0.55rem 0.15rem;
+}
+
+.salaire-identite {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  gap: 0.15rem;
+  color: var(--foreground);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.salaire-identite > strong {
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+
+.salaire-colonne-montant {
+  min-width: 0;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.salaire-colonne-montant > strong {
+  display: block;
+  font-size: 0.94rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.salaire-demande > .salaire-colonne-montant {
+  max-width: 10rem;
+}
+.salaire-demande-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.35rem;
+}
+.salaire-demande-actions > button {
+  min-height: 2.75rem;
+  padding-inline: 0.6rem;
+  font-size: 0.82rem;
+}
+
+.salaire-fiche {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  padding: 0.22rem 0.1rem;
+}
+.salaire-fiche > :first-child {
+  flex-shrink: 0;
+}
+
+.salaire-ouvrir-fiche {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr) auto;
+  align-items: center;
+  gap: 0.3rem 0.55rem;
+  min-width: 0;
+  min-height: 2.85rem;
+  padding: 0.4rem 0.25rem;
+  border-radius: 0.46rem;
+  text-align: start;
+}
+.salaire-ouvrir-fiche:hover {
+  background: var(--muted);
+}
+.salaire-ouvrir-fiche:focus-visible,
+.salaire-mois-courant:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.salaire-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+.salaire-fiche-chevron {
+  width: 0.8rem;
+  height: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.salaire-vide {
+  display: grid;
+  justify-items: start;
+  gap: 0.3rem;
+  padding: 1rem 0.1rem;
+  color: var(--muted-foreground);
+  font-size: 0.87rem;
+}
+.salaire-vide svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--primary);
+}
+.salaire-vide strong {
+  color: var(--foreground);
+}
+
+.salaire-erreur {
+  border-inline-start: 2px solid var(--destructive);
+  padding: 0.45rem 0.65rem;
+  font-size: 0.88rem;
+}
+
+@container (min-width: 35rem) {
+  .salaire-recap {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .salaire-recap-details {
+    border-inline-start: 1px solid var(--border);
+  }
+  .salaire-demande:has(.salaire-demande-actions) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content) max-content;
+  }
+  .salaire-demande-actions {
+    grid-column: auto;
+  }
+}
+
+@container (max-width: 30rem) {
+  .salaire-fiche .salaire-verser-direct {
+    display: none;
+  }
+}
+
+@container (max-width: 21rem) {
+  .salaire-ouvrir-fiche {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) auto;
+    gap: 0.22rem 0.32rem;
+  }
+  .salaire-demande > .salaire-colonne-montant {
+    max-width: 7rem;
+  }
+}
+
+.salaire-recap-personnel .salaire-recap-principal {
+  flex-wrap: wrap;
+}
+.salaire-recap-personnel .app-btn-primary {
+  white-space: normal;
+  min-height: 2.75rem;
+}
+.salaire-note-paie {
+  border-inline-start: 2px solid var(--border);
+  padding: 0.42rem 0.65rem;
+}
+
+.salaire-mouvement-personnel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  padding: 0.57rem 0.16rem;
+  border-block-end: 1px solid var(--border);
+}
+.salaire-mouvement-personnel > :first-child {
+  flex: 1 0 min(100%, 11rem);
+  overflow-wrap: anywhere;
+}
+.salaire-montant-mouvement {
+  color: var(--foreground);
+  font-size: 0.94rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.salaire-histoire-ligne[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  box-shadow: inset 0.15rem 0 var(--primary);
+}
+.salaire-histoire-ligne .salaire-colonne-montant {
+  max-width: 45%;
+}
+.salaire-histoire-ligne .app-list-secondary {
+  overflow-wrap: anywhere;
+}
+
+/* Fiche individuelle, rendue dans le portail commun des modales. */
+.salaire-fiche-corps {
+  container-type: inline-size;
+  min-width: 0;
+}
+.salaire-fiche-mouvement .salaire-colonne-montant .app-badge {
+  display: inline-block;
+  max-inline-size: 100%;
+  margin-block-start: 0.22rem;
+  white-space: normal;
+}
+.salaire-fiche-options {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 0.35rem;
+}
+.salaire-fiche-options > button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.salaire-option-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 0.65rem;
+  border-block-end: 1px solid var(--border);
+  padding: 0.1rem 0.2rem;
+  font-size: 0.83rem;
+}
+.salaire-option-ligne > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.salaire-option-ligne > button {
+  margin-inline-start: auto;
+}

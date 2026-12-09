@@ -1,18 +1,19 @@
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
-  BadgeCheck,
+  CalendarDays,
   Banknote,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Plus,
+  ReceiptText,
   Trash2,
   Wallet,
   X,
 } from "lucide-react";
 import { PageHeader } from "./shared/PageHeader";
-import { StatCol } from "./shared/StatBar";
 import { Modal } from "./shared/Modal";
 import { formatCurrency, formatDateLocale } from "../utils/formulas";
 import type { LocaleSetting } from "../types";
@@ -37,6 +38,27 @@ import {
 } from "../lib/salaires";
 import { AvatarModifiable } from "./shared/ChoixAvatar";
 import { useConfirmation } from "../hooks/useConfirmation";
+import "./salaires-lecture.css";
+
+/** Le même repère visuel pour la synthèse et la fiche individuelle. */
+function IllustrationPaie() {
+  return (
+    <svg
+      className="salaire-vignette"
+      viewBox="0 0 100 76"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="48" cy="38" r="32" className="salaire-vignette-halo" />
+      <path className="salaire-vignette-secondaire" d="M19 27h34l-8 40H11z" />
+      <path className="salaire-vignette-papier" d="M38 11h35v54l-6-4-6 4-6-4-6 4-6-4-5 4z" />
+      <path d="M45 22h19m-19 8h19m-19 8h11m-11 9h8" />
+      <circle className="salaire-vignette-pastille" cx="75" cy="55" r="13" />
+      <path className="salaire-vignette-coche" d="m70.5 55 3.4 3.7 5.4-6.5" />
+    </svg>
+  );
+}
 
 interface SalairesViewProps {
   salaires: Salaire[];
@@ -113,6 +135,7 @@ export const SalairesView: React.FC<SalairesViewProps> = ({
   const [modaleFiche, setModaleFiche] = useState(false);
   const [versementPour, setVersementPour] = useState<SituationSalaire | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const moisPrecedent = useRef<HTMLButtonElement>(null);
 
   const liste = useMemo(
     () => situations(salaires, paiements, periode),
@@ -135,16 +158,16 @@ export const SalairesView: React.FC<SalairesViewProps> = ({
   const decider = (id: string, statut: StatutPaiement) => agir(onUpdatePaiement(id, { statut }));
 
   return (
-    <div className="space-y-6">
+    <div className="lecture-salaires space-y-5 pb-6">
       <PageHeader
-        icon={<Wallet className="h-5 w-5 text-muted-foreground" />}
+        icon={<Wallet className="h-5 w-5 t-success" />}
         module="salaires"
         title="Salaires"
-        subtitle="Ce que vous devez à chacun, ce que vous avez déjà versé, et ce qui reste à payer."
+        subtitle="Suivez les versements et ce qu’il reste à payer à votre équipe."
         actions={
           peutGerer ? (
-            <button onClick={() => setModaleFiche(true)} className="app-btn-primary">
-              <Plus className="h-4 w-4" />
+            <button type="button" onClick={() => setModaleFiche(true)} className="app-btn-primary">
+              <Plus aria-hidden="true" className="h-4 w-4" />
               Nouvelle fiche
             </button>
           ) : undefined
@@ -152,92 +175,97 @@ export const SalairesView: React.FC<SalairesViewProps> = ({
       />
 
       {erreur && (
-        <div className="app-card border-l-2 border-l-destructive px-4 py-3 text-sm t-danger">
+        <p className="salaire-erreur t-danger" role="alert">
           {erreur}
-        </div>
+        </p>
       )}
 
-      {/* ── Le mois ──
-          Tout ce qui suit est rapporté à cette période. Le bouton de
-          retour au mois courant n'apparaît que lorsqu'on s'en est
-          éloigné : sinon il ne fait rien et occupe la place. */}
-      <div className="app-card flex items-center justify-between gap-3 p-3">
-        <button
-          type="button"
-          onClick={() => setPeriode(decalerMois(periode, -1))}
-          className="app-btn-icon h-9 w-9 shrink-0"
-          aria-label="Mois précédent"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-
-        <div className="min-w-0 text-center">
-          <div className="truncate text-sm font-medium text-foreground">{libelleMois(periode)}</div>
-          {periode !== moisCourant() && (
-            <button
-              type="button"
-              onClick={() => setPeriode(moisCourant())}
-              className="text-xs text-primary underline-offset-2 hover:underline"
-            >
-              Revenir au mois en cours
-            </button>
-          )}
+      <section className="salaire-periode" aria-label="Période de paie">
+        <div className="salaire-periode-titre">
+          <CalendarDays aria-hidden="true" />
+          <span>Période de paie</span>
         </div>
+        <div className="salaire-mois" role="group" aria-label="Navigation par mois">
+          <button
+            ref={moisPrecedent}
+            type="button"
+            onClick={() => setPeriode(decalerMois(periode, -1))}
+            className="app-btn-icon salaire-fleche-mois"
+            aria-label="Mois précédent"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <time dateTime={periode.slice(0, 7)} aria-live="polite">
+            {libelleMois(periode)}
+          </time>
+          <button
+            type="button"
+            onClick={() => setPeriode(decalerMois(periode, 1))}
+            className="app-btn-icon salaire-fleche-mois"
+            aria-label="Mois suivant"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        {periode !== moisCourant() && (
+          <button
+            type="button"
+            className="salaire-mois-courant"
+            onClick={() => {
+              setPeriode(moisCourant());
+              moisPrecedent.current?.focus();
+            }}
+          >
+            Revenir au mois en cours
+          </button>
+        )}
+      </section>
 
-        <button
-          type="button"
-          onClick={() => setPeriode(decalerMois(periode, 1))}
-          className="app-btn-icon h-9 w-9 shrink-0"
-          aria-label="Mois suivant"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Le chiffre qui décide : ce qu'il reste à sortir de la caisse. */}
-      <div className="app-grand-chiffre app-feuille">
-        <div className="min-w-0">
-          <div className="mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Reste à payer — {libelleMois(periode)}
+      <section className="salaire-recap" aria-label="Résumé de la paie du mois">
+        <div className="salaire-recap-principal">
+          <div className="min-w-0">
+            <p className="salaire-indice">Reste à payer</p>
+            <p className="salaire-grand-montant">{formatCurrency(totaux.resteAPayer)}</p>
+            <p className="salaire-note">
+              {liste.length} employé{liste.length > 1 ? "s" : ""}
+            </p>
           </div>
-          <div className="font-mono text-xl font-semibold tabular-nums text-foreground">
-            {formatCurrency(totaux.resteAPayer)}
+          <IllustrationPaie />
+        </div>
+        <dl className="salaire-recap-details">
+          <div>
+            <dt>Masse salariale</dt>
+            <dd>
+              <strong>{formatCurrency(totaux.masseSalariale)}</strong>
+              <span className="salaire-note">Engagement du mois</span>
+            </dd>
           </div>
-        </div>
-        <div className="shrink-0 text-right text-xs text-muted-foreground">
-          {liste.length} employé{liste.length > 1 ? "s" : ""}
-        </div>
-      </div>
+          <div>
+            <dt>Déjà versé</dt>
+            <dd>
+              <strong>{formatCurrency(totaux.verse)}</strong>
+              <span className="salaire-note">Avances et soldes remis</span>
+            </dd>
+          </div>
+        </dl>
+      </section>
 
-      <div className="app-statbar grid-cols-1 sm:grid-cols-2">
-        <StatCol
-          label="Masse salariale"
-          value={formatCurrency(totaux.masseSalariale)}
-          hint="Engagement du mois"
-          icon={<BadgeCheck className="h-3.5 w-3.5" />}
-        />
-        <StatCol
-          label="Déjà versé"
-          value={formatCurrency(totaux.verse)}
-          hint="Avances et soldes remis"
-          icon={<Banknote className="h-3.5 w-3.5" />}
-        />
-      </div>
-
-      {/* ── Les demandes qui attendent ──
-          Une section qui n'existe que lorsqu'il y a quelque chose à
-          décider. Rien à afficher, rien à montrer. */}
+      {/* Les demandes restent visibles quelle que soit la période consultée. */}
       {enAttente.length > 0 && (
-        <div className="app-card overflow-hidden">
-          <div className="border-b border-border px-4 py-3">
-            <h3 className="app-section-title">Demandes en attente ({enAttente.length})</h3>
-          </div>
-          <div className="app-list">
+        <section className="salaire-section" aria-label="Demandes en attente">
+          <header className="salaire-section-entete">
+            <h3>
+              Demandes en attente{" "}
+              <span className="app-badge app-badge-warning">{enAttente.length}</span>
+            </h3>
+            <p>Tous les mois</p>
+          </header>
+          <ul className="salaire-liste" role="list">
             {enAttente.map((d) => (
-              <div key={d.id} className="app-list-row gap-3">
-                <span className="min-w-0 flex-1">
-                  <span className="app-list-primary block">{d.employe}</span>
-                  <span className="app-list-secondary block">
+              <li key={d.id} className="salaire-demande">
+                <span className="salaire-identite">
+                  <strong>{d.employe}</strong>
+                  <span className="salaire-note">
                     {[
                       libelleMois(d.periode),
                       d.motif || null,
@@ -248,69 +276,69 @@ export const SalairesView: React.FC<SalairesViewProps> = ({
                   </span>
                 </span>
 
-                <span className="shrink-0 text-right">
-                  <span className="block font-mono text-base font-medium tabular-nums text-foreground">
-                    {formatCurrency(Number(d.montant))}
-                  </span>
-                  <span className="app-list-secondary block">{d.numero}</span>
+                <span className="salaire-colonne-montant">
+                  <strong>{formatCurrency(Number(d.montant))}</strong>
+                  <span className="salaire-note">{d.numero}</span>
                 </span>
 
                 {peutGerer && (
-                  <span className="flex shrink-0 items-center gap-1">
+                  <div className="salaire-demande-actions">
                     <button
                       type="button"
                       onClick={() => decider(d.id, "approuvee")}
-                      className="app-btn-icon h-9 w-9"
-                      title="Approuver cette demande"
+                      className="app-btn-secondary"
                       aria-label={`Approuver la demande de ${d.employe}`}
                     >
-                      <Check className="h-4 w-4" />
+                      <Check className="h-4 w-4 t-success" aria-hidden="true" />
+                      Approuver
                     </button>
                     <button
                       type="button"
                       onClick={() => decider(d.id, "refusee")}
-                      className="app-btn-icon h-9 w-9"
-                      title="Refuser cette demande"
+                      className="app-btn-ghost"
                       aria-label={`Refuser la demande de ${d.employe}`}
                     >
-                      <X className="h-4 w-4" />
+                      <X className="h-4 w-4" aria-hidden="true" />
+                      Refuser
                     </button>
-                  </span>
+                  </div>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
 
-      {/* ── Une ligne par employé ──
-          Nom à gauche, son mois résumé en dessous, le reste à payer à
-          droite. Le clic ouvre la fiche plutôt que d'étaler l'information
-          en colonnes. */}
-      <div className="app-card overflow-hidden">
+      <section className="salaire-section" aria-label="Fiches de salaire">
+        <header className="salaire-section-entete">
+          <h3>Fiches de salaire</h3>
+          {liste.length > 0 && <p>Ouvrez une fiche pour voir le détail des versements.</p>}
+        </header>
         {liste.length === 0 ? (
-          <div className="px-4 py-12 text-center">
-            <Wallet className="mx-auto mb-3 h-10 w-10 text-muted-foreground opacity-30" />
-            <p className="mx-auto max-w-md text-sm leading-relaxed text-muted-foreground">
-              Aucune fiche de salaire pour l&apos;instant. Créez-en une en tapant simplement le nom
-              de la personne — elle n&apos;a besoin d&apos;aucune activité ni d&apos;aucun compte
-              dans le logiciel.
+          <div className="salaire-vide">
+            <ReceiptText aria-hidden="true" />
+            <p>
+              <strong>Aucune fiche pour {libelleMois(periode)}.</strong>
             </p>
+            {peutGerer && (
+              <p>Un nom suffit pour créer une fiche, même si la personne n’a pas de compte.</p>
+            )}
           </div>
         ) : (
-          <div className="app-list">
+          <ul className="salaire-liste" role="list">
             {liste.map((s) => (
-              <div key={s.employe} className="app-list-row gap-3">
-                <AvatarModifiable nom={s.employe} taille={36} />
+              <li key={s.employe} className="salaire-fiche">
+                <AvatarModifiable nom={s.employe} taille={34} />
 
                 <button
                   type="button"
                   onClick={() => setFicheOuverte(s.employe)}
-                  className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
+                  className="salaire-ouvrir-fiche"
+                  aria-haspopup="dialog"
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="app-list-primary block">{s.employe}</span>
-                    <span className="app-list-secondary block">
+                  <span className="salaire-identite">
+                    <strong>{s.employe}</strong>
+                    <span className="salaire-note">
                       {[
                         s.poste,
                         s.salaire > 0 ? `Salaire ${formatCurrency(s.salaire)}` : "Sans fiche",
@@ -320,55 +348,42 @@ export const SalairesView: React.FC<SalairesViewProps> = ({
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
-                  </span>
-
-                  <span className="flex shrink-0 items-center gap-2 sm:gap-3">
-                    <span className="text-right">
-                      <span
-                        className={`block font-mono text-base font-medium tabular-nums ${
-                          s.resteAPayer < 0 ? "t-danger" : "text-foreground"
-                        }`}
-                      >
-                        {formatCurrency(s.resteAPayer)}
-                      </span>
-                      <span className="app-list-secondary block">reste à payer</span>
-                    </span>
-                    {/* Sur un téléphone, le badge se réduit au nombre :
-                        le mot « demande » coûte la place du nom, et la
-                        section du dessus le dit déjà en toutes lettres. */}
-                    {s.enAttente.length > 0 && (
-                      <span className="app-badge app-badge-warning">
-                        {s.enAttente.length}
-                        <span className="hidden sm:inline">
-                          &nbsp;demande{s.enAttente.length > 1 ? "s" : ""}
-                        </span>
+                    {(s.enAttente.length > 0 || s.parti) && (
+                      <span className="salaire-badges">
+                        {s.enAttente.length > 0 && (
+                          <span className="app-badge app-badge-warning">
+                            {s.enAttente.length} demande{s.enAttente.length > 1 ? "s" : ""}
+                          </span>
+                        )}
+                        {s.parti && <span className="app-badge app-badge-neutral">Parti</span>}
                       </span>
                     )}
-                    {s.parti && <span className="app-badge app-badge-neutral">Parti</span>}
-                    <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted-foreground/50 sm:block" />
                   </span>
+                  <span className="salaire-colonne-montant">
+                    <strong className={s.resteAPayer < 0 ? "t-danger" : undefined}>
+                      {formatCurrency(s.resteAPayer)}
+                    </strong>
+                    <span className="salaire-note">Reste à payer</span>
+                  </span>
+                  <ChevronRight className="salaire-fiche-chevron" aria-hidden="true" />
                 </button>
 
-                {/* Sur un téléphone, ce bouton écrasait le nom jusqu'à
-                    « Ha… » : l'information principale était la première
-                    sacrifiée. Il reste sur grand écran ; ailleurs on
-                    ouvre la fiche, dont le pied porte le même bouton. */}
                 {peutGerer && s.salaire > 0 && (
                   <button
                     type="button"
                     onClick={() => setVersementPour(s)}
-                    className="app-btn-secondary hidden shrink-0 sm:inline-flex"
+                    className="app-btn-secondary salaire-verser-direct hidden shrink-0 sm:inline-flex"
                     title={`Verser de l'argent à ${s.employe}`}
                   >
-                    <Banknote className="h-4 w-4" />
+                    <Banknote className="h-4 w-4" aria-hidden="true" />
                     Verser
                   </button>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
 
       {situationOuverte && (
         <FicheEmploye
@@ -441,6 +456,8 @@ const FicheEmploye: React.FC<{
   onDeleteSalaire,
 }) => {
   const { confirmer, modaleConfirmation } = useConfirmation();
+  const [optionsOuvertes, setOptionsOuvertes] = useState(false);
+  const optionsId = useId();
   // L'historique complet des salaires de cette personne : c'est lui qui
   // permet de relire un mois ancien avec le montant de l'époque.
   const historique = salaires
@@ -464,17 +481,31 @@ const FicheEmploye: React.FC<{
         ) : undefined
       }
     >
-      <div className="space-y-5">
-        <div className="app-statbar grid-cols-2 sm:grid-cols-3">
-          <StatCol label="Salaire du mois" value={formatCurrency(s.salaire)} />
-          <StatCol label="Déjà versé" value={formatCurrency(s.verse)} />
-          <StatCol
-            label="Reste à payer"
-            value={formatCurrency(s.resteAPayer)}
-            alert={s.resteAPayer < 0}
-            hint={s.resteAPayer < 0 ? "Avancé au-delà du salaire" : undefined}
-          />
-        </div>
+      <div className="salaire-fiche-corps space-y-5">
+        <section className="salaire-recap" aria-label="Résumé de cette fiche de salaire">
+          <div className="salaire-recap-principal">
+            <div className="min-w-0">
+              <p className="salaire-indice">Reste à payer</p>
+              <p className="salaire-grand-montant">{formatCurrency(s.resteAPayer)}</p>
+              {s.resteAPayer < 0 && <p className="salaire-note">Avancé au-delà du salaire</p>}
+            </div>
+            <IllustrationPaie />
+          </div>
+          <dl className="salaire-recap-details">
+            <div>
+              <dt>Salaire du mois</dt>
+              <dd>
+                <strong>{formatCurrency(s.salaire)}</strong>
+              </dd>
+            </div>
+            <div>
+              <dt>Déjà versé</dt>
+              <dd>
+                <strong>{formatCurrency(s.verse)}</strong>
+              </dd>
+            </div>
+          </dl>
+        </section>
 
         {/* Une dette qui se reporte ne doit pas se deviner. */}
         {s.resteAPayer < 0 && (
@@ -492,109 +523,85 @@ const FicheEmploye: React.FC<{
           </p>
         )}
 
-        {/* ── Le mois, ligne par ligne ── */}
-        <div>
-          <h4 className="app-section-title mb-2">Mouvements du mois</h4>
+        <section className="salaire-section" aria-label="Mouvements du mois">
+          <header className="salaire-section-entete">
+            <h3>Mouvements du mois</h3>
+            <p>
+              {s.lignes.length} mouvement{s.lignes.length === 1 ? "" : "s"}
+            </p>
+          </header>
           {s.lignes.length === 0 ? (
-            <p className="app-card px-4 py-6 text-center text-sm text-muted-foreground">
+            <p className="py-4 text-sm text-muted-foreground">
               Aucun mouvement sur {libelleMois(periode)}.
             </p>
           ) : (
-            <div className="app-card overflow-hidden">
-              <div className="app-list">
-                {s.lignes.map((l) => (
-                  <div key={l.id} className="app-list-row gap-3">
-                    <span className="min-w-0 flex-1">
-                      <span className="app-list-primary block">
-                        {libelleType(l.type)} {l.numero}
-                      </span>
-                      <span className="app-list-secondary block">
-                        {[
-                          l.verse_le ? formatDateLocale(l.verse_le, locale) : null,
-                          l.motif || null,
-                          l.motif_refus ? `Refus : ${l.motif_refus}` : null,
-                          l.depuis_la_caisse_du_vendeur ? "Pris sur sa caisse" : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") || "—"}
-                      </span>
+            <ul className="salaire-liste" role="list">
+              {s.lignes.map((l) => (
+                <li key={l.id} className="salaire-demande salaire-fiche-mouvement">
+                  <span className="salaire-identite">
+                    <strong>
+                      {libelleType(l.type)} {l.numero}
+                    </strong>
+                    <span className="salaire-note">
+                      {[
+                        l.verse_le ? formatDateLocale(l.verse_le, locale) : null,
+                        l.motif || null,
+                        l.motif_refus ? `Refus : ${l.motif_refus}` : null,
+                        l.depuis_la_caisse_du_vendeur ? "Pris sur sa caisse" : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
-
-                    <span className="shrink-0 text-right font-mono text-base font-medium tabular-nums text-foreground">
-                      {formatCurrency(Number(l.montant))}
-                    </span>
-
+                  </span>
+                  <span className="salaire-colonne-montant">
+                    <strong>{formatCurrency(Number(l.montant))}</strong>
                     <span
-                      className={`app-badge shrink-0 ${CLASSE_STATUT[l.statut as StatutPaiement] ?? "app-badge-neutral"}`}
+                      className={`app-badge ${CLASSE_STATUT[l.statut as StatutPaiement] ?? "app-badge-neutral"}`}
                     >
                       {libelleStatut(l.statut)}
                     </span>
-
-                    {peutGerer && (
-                      <span className="flex shrink-0 items-center gap-1">
-                        {l.statut === "en_attente" && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => onDecider(l.id, "approuvee")}
-                              className="app-btn-icon h-9 w-9"
-                              title="Approuver"
-                              aria-label="Approuver cette demande"
-                            >
-                              <Check className="h-4 w-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onDecider(l.id, "refusee")}
-                              className="app-btn-icon h-9 w-9"
-                              title="Refuser"
-                              aria-label="Refuser cette demande"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </>
-                        )}
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (
-                              await confirmer(`Supprimer définitivement ${l.numero} ?`, {
-                                danger: true,
-                                libelle: "Supprimer",
-                              })
-                            ) {
-                              onDeletePaiement(l.id);
-                            }
-                          }}
-                          className="app-btn-icon h-9 w-9"
-                          title="Supprimer cette ligne"
-                          aria-label={`Supprimer ${l.numero}`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
+                  </span>
+                  {peutGerer && l.statut === "en_attente" && (
+                    <div className="salaire-demande-actions">
+                      <button
+                        type="button"
+                        onClick={() => onDecider(l.id, "approuvee")}
+                        className="app-btn-secondary"
+                        aria-label={`Approuver la demande ${l.numero}`}
+                      >
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                        Approuver
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDecider(l.id, "refusee")}
+                        className="app-btn-ghost"
+                        aria-label={`Refuser la demande ${l.numero}`}
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                        Refuser
+                      </button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
+        </section>
 
-        {/* ── L'historique des salaires ──
-            Une ligne par changement : c'est ce qui permet de relire juin
-            avec le salaire de juin. */}
-        <div>
-          <h4 className="app-section-title mb-2">Historique du salaire</h4>
-          <div className="app-card overflow-hidden">
-            <div className="app-list">
+        <section className="salaire-section" aria-label="Historique du salaire">
+          <header className="salaire-section-entete">
+            <h3>Historique du salaire</h3>
+          </header>
+          {historique.length === 0 ? (
+            <p className="py-4 text-sm text-muted-foreground">Aucune période enregistrée.</p>
+          ) : (
+            <ul className="salaire-liste" role="list">
               {historique.map((h) => (
-                <div key={h.id} className="app-list-row gap-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="app-list-primary block">
-                      {formatCurrency(Number(h.montant))} par mois
-                    </span>
-                    <span className="app-list-secondary block">
+                <li key={h.id} className="salaire-demande">
+                  <span className="salaire-identite">
+                    <strong>{formatCurrency(Number(h.montant))} par mois</strong>
+                    <span className="salaire-note">
                       {[
                         `Depuis le ${formatDateLocale(h.debut_le, locale)}`,
                         h.fin_le ? `jusqu'au ${formatDateLocale(h.fin_le, locale)}` : "en cours",
@@ -604,32 +611,81 @@ const FicheEmploye: React.FC<{
                         .join(" · ")}
                     </span>
                   </span>
-
-                  {peutGerer && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (
-                          await confirmer(
-                            "Supprimer cette période de salaire ? L'historique des mois concernés changera.",
-                            { danger: true, libelle: "Supprimer" },
-                          )
-                        ) {
-                          onDeleteSalaire(h.id);
-                        }
-                      }}
-                      className="app-btn-icon h-9 w-9 shrink-0"
-                      title="Supprimer cette période"
-                      aria-label="Supprimer cette période de salaire"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
+                </li>
               ))}
+            </ul>
+          )}
+        </section>
+
+        {peutGerer && (s.lignes.length > 0 || historique.length > 0) && (
+          <div className="salaire-fiche-options">
+            <button
+              type="button"
+              className="app-btn-ghost"
+              aria-expanded={optionsOuvertes}
+              aria-controls={optionsId}
+              onClick={() => setOptionsOuvertes((ouvertes) => !ouvertes)}
+            >
+              <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              Options de gestion
+            </button>
+            <div id={optionsId} hidden={!optionsOuvertes}>
+              {optionsOuvertes && (
+                <ul className="salaire-liste" role="list">
+                  {s.lignes.map((l) => (
+                    <li key={l.id} className="salaire-option-ligne">
+                      <span>
+                        {libelleType(l.type)} {l.numero} · {formatCurrency(Number(l.montant))}
+                      </span>
+                      <button
+                        type="button"
+                        className="app-btn-ghost t-danger"
+                        aria-label={`Supprimer ${l.numero}`}
+                        onClick={async () => {
+                          if (
+                            await confirmer(`Supprimer définitivement ${l.numero} ?`, {
+                              danger: true,
+                              libelle: "Supprimer",
+                            })
+                          )
+                            onDeletePaiement(l.id);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        Supprimer
+                      </button>
+                    </li>
+                  ))}
+                  {historique.map((h) => (
+                    <li key={h.id} className="salaire-option-ligne">
+                      <span>
+                        Salaire depuis le {formatDateLocale(h.debut_le, locale)} ·{" "}
+                        {formatCurrency(Number(h.montant))}
+                      </span>
+                      <button
+                        type="button"
+                        className="app-btn-ghost t-danger"
+                        aria-label={`Supprimer la période ouverte le ${formatDateLocale(h.debut_le, locale)}`}
+                        onClick={async () => {
+                          if (
+                            await confirmer(
+                              "Supprimer cette période de salaire ? L'historique des mois concernés changera.",
+                              { danger: true, libelle: "Supprimer" },
+                            )
+                          )
+                            onDeleteSalaire(h.id);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        Supprimer
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
-        </div>
+        )}
       </div>
       {modaleConfirmation}
     </Modal>

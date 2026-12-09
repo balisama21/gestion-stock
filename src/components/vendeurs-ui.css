@@ -1,0 +1,423 @@
+.vendeurs-ui,
+.vendeurs-fiche-corps {
+  container-type: inline-size;
+  min-width: 0;
+  --vendeurs-ui-accent: color-mix(in srgb, var(--primary) 70%, var(--foreground));
+  --vendeurs-ui-fond: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+
+.vendeurs-ui .app-page-title,
+.vendeurs-ui-entete h3,
+.vendeurs-ui-seul h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.16;
+}
+
+.vendeurs-ui .app-page-title {
+  font-size: clamp(1.65rem, 1.2rem + 1.2cqi, 2.35rem);
+  white-space: normal;
+}
+
+.vendeurs-ui-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 0.8rem;
+  margin-bottom: 0.55rem;
+}
+
+.vendeurs-ui-entete h3,
+.vendeurs-ui-seul h3 {
+  font-size: 1.33rem;
+}
+
+.vendeurs-ui-entete p,
+.vendeurs-ui-aide,
+.vendeurs-ui-aucun {
+  color: var(--muted-foreground);
+  font-size: 0.83rem;
+}
+
+.vendeurs-ui-reperes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.vendeurs-ui-repere {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.42rem, 1cqi, 0.8rem);
+  min-width: 0;
+  padding: 0.7rem clamp(0.6rem, 2cqi, 1rem);
+}
+
+.vendeurs-ui-repere > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vendeurs-ui-repere:last-child {
+  border-inline-start: 1px solid var(--border);
+}
+
+.vendeurs-ui-repere-principal {
+  grid-column: 1 / -1;
+  min-height: 5rem;
+  border-block-end: 1px solid var(--border);
+  border-radius: 15px 15px 0 0;
+  background: var(--vendeurs-ui-fond, var(--accent));
+}
+
+.vendeurs-ui-icone {
+  display: none;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  width: 2rem;
+  height: 2rem;
+  color: var(--vendeurs-ui-accent, var(--success));
+  background: var(--vendeurs-ui-fond, var(--accent));
+}
+
+.vendeurs-ui-repere-principal .vendeurs-ui-icone {
+  background: var(--card);
+}
+
+.vendeurs-ui-icone svg {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 1.75;
+}
+
+.vendeurs-ui-repere h4 {
+  color: var(--foreground);
+  font-size: 0.86rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.vendeurs-ui-montant {
+  display: block;
+  min-width: 0;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  line-height: 1.17;
+}
+
+.vendeurs-ui-repere .vendeurs-ui-montant {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.13rem, 1rem + 0.67cqi, 1.55rem);
+  margin-block: 0.23rem;
+}
+
+.vendeurs-ui-repere-principal .vendeurs-ui-montant {
+  font-size: clamp(1.42rem, 1.15rem + 0.9cqi, 2rem);
+}
+
+.vendeurs-ui-dessin {
+  display: block;
+  width: clamp(4.25rem, 15cqi, 6.85rem);
+  height: auto;
+  flex: none;
+  color: var(--vendeurs-ui-accent, var(--success));
+}
+
+.vendeurs-ui-seul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem 1.4rem;
+  padding: clamp(0.9rem, 2.9cqi, 1.65rem);
+  background: var(--vendeurs-ui-fond, var(--accent));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.vendeurs-ui-seul-texte {
+  min-width: 0;
+}
+
+.vendeurs-ui-seul p {
+  margin-top: 0.42rem;
+  max-width: 54ch;
+  color: var(--muted-foreground);
+  font-size: 0.88rem;
+  line-height: 1.52;
+}
+
+.vendeurs-ui-seul .vendeurs-ui-dessin {
+  grid-row: 1;
+  width: clamp(5rem, 20cqi, 9rem);
+}
+
+.vendeurs-ui-seul-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.vendeurs-ui-seul-actions button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+
+.vendeurs-ui-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.25rem 0.85rem;
+  padding-block: 0.1rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.vendeurs-ui-filtres > div {
+  flex: 1 1 min(100%, 15rem);
+  min-width: 0;
+  max-width: 22rem;
+}
+
+.vendeurs-ui-filtres label {
+  display: block;
+  margin-bottom: 0.22rem;
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.vendeurs-ui-champ {
+  position: relative;
+  min-width: 0;
+}
+
+.vendeurs-ui-champ > svg {
+  position: absolute;
+  inset-inline-start: 0.7rem;
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.vendeurs-ui-champ input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.5rem 0.6rem 0.5rem 2rem;
+  border: 1px solid var(--input);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 1rem;
+}
+
+.vendeurs-ui-effacer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  color: var(--vendeurs-ui-accent, var(--success));
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.vendeurs-ui-effacer svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.vendeurs-ui-aucun {
+  padding-block: 1.35rem;
+}
+
+.vendeurs-ui-liste {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.vendeurs-ui-ligne {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.25rem, 0.9cqi, 0.6rem);
+  padding: 0.28rem 0.1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.vendeurs-ui-ligne[data-responsable] {
+  background: color-mix(in srgb, var(--secondary) 55%, transparent);
+}
+
+.vendeurs-ui-fiche {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.32rem;
+  width: 100%;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.4rem clamp(0.25rem, 0.7cqi, 0.5rem);
+  border-radius: 8px;
+  text-align: start;
+  color: var(--foreground);
+}
+
+.vendeurs-ui-fiche:hover {
+  background: var(--vendeurs-ui-fond, var(--accent));
+}
+
+.vendeurs-ui-fiche:focus-visible,
+.vendeurs-ui-champ input:focus-visible,
+.vendeurs-ui-effacer:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.vendeurs-ui-identite {
+  min-width: 0;
+}
+
+.vendeurs-ui-nom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.18rem 0.4rem;
+  font-size: 0.94rem;
+  line-height: 1.28;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.vendeurs-ui-nom .app-badge {
+  font-size: 0.67rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0.12rem 0.37rem;
+}
+
+.vendeurs-ui-identite .vendeurs-ui-aide {
+  display: block;
+  margin-top: 0.18rem;
+  overflow-wrap: anywhere;
+}
+
+.vendeurs-ui-solde {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.36rem;
+}
+
+.vendeurs-ui-solde > span {
+  min-width: 0;
+}
+
+.vendeurs-ui-solde .vendeurs-ui-aide {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.vendeurs-ui-chevron {
+  width: 1.02rem;
+  height: 1.02rem;
+  flex: none;
+  color: var(--vendeurs-ui-accent, var(--success));
+}
+
+@container (min-width: 36rem) {
+  .vendeurs-ui-icone {
+    display: grid;
+  }
+
+  .vendeurs-ui-seul {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .vendeurs-ui-seul .vendeurs-ui-dessin {
+    grid-row: auto;
+  }
+
+  .vendeurs-ui-ligne {
+    padding-inline: 0.45rem;
+  }
+
+  .vendeurs-ui-fiche {
+    grid-template-columns: minmax(0, 1fr) minmax(6rem, 32%);
+    align-items: center;
+  }
+
+  .vendeurs-ui-solde {
+    justify-content: flex-end;
+    text-align: end;
+  }
+}
+
+@container (min-width: 56rem) {
+  .vendeurs-ui-reperes {
+    grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .vendeurs-ui-repere-principal {
+    grid-column: auto;
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--border);
+    border-radius: 15px 0 0 15px;
+  }
+}
+
+/* La fiche est rendue dans un portail, hors de la page Vendeurs. */
+.vendeurs-fiche-recap {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+.vendeurs-fiche-recap .vendeurs-ui-repere {
+  border-inline-start: none;
+}
+.vendeurs-fiche-chiffres {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 0.65rem;
+  padding: 0.15rem 0.7rem;
+}
+.vendeurs-fiche-chiffres > div {
+  min-width: 0;
+  padding: 0.5rem 0.12rem;
+  overflow-wrap: anywhere;
+}
+.vendeurs-fiche-chiffres dt {
+  font-size: 0.81rem;
+  color: var(--muted-foreground);
+}
+.vendeurs-fiche-chiffres dd:not(.vendeurs-ui-aide) {
+  color: var(--foreground);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.vendeurs-fiche-chiffres .vendeurs-ui-aide {
+  font-size: 0.74rem;
+}
+.vendeurs-fiche-journal {
+  min-width: 0;
+  border-block-start: 1px solid var(--border);
+}
+@container (min-width: 36rem) {
+  .vendeurs-fiche-chiffres {
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  }
+}
