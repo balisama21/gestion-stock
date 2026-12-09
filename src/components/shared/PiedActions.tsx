@@ -125,6 +125,7 @@ export const PiedActions: React.FC<{ children: React.ReactNode; rangerDanger?: b
         <div ref={zone} className="app-pied-plus">
           <button
             type="button"
+            aria-label="Plus"
             aria-haspopup="true"
             aria-expanded={ouvert}
             onClick={() => setOuvert((o) => !o)}

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useMemo, useRef, useId } from "react";
 import { Seller, Sale, Expense, Purchase, LocaleSetting, StoreSettings, Product } from "../types";
 import { useMarque } from "../hooks/useMarque";
 import { supabase } from "../lib/supabase";
@@ -19,6 +19,7 @@ import {
   Wallet,
   Save,
   UserPlus,
+  X,
 } from "lucide-react";
 import { formatCurrency, formatDateLocale, getSaleLabel, quantiteEnMots } from "../utils/formulas";
 import { PageHeader } from "./shared/PageHeader";
@@ -33,6 +34,145 @@ import { collaborateurs, estResponsable, libelleNature, natureDe } from "../lib/
 import { symboleDeSaisie } from "../lib/affichageDevise";
 import { AvatarModifiable } from "./shared/ChoixAvatar";
 import { useConfirmation } from "../hooks/useConfirmation";
+import { cleDeListe } from "../lib/listes";
+import "./vendeurs-ui.css";
+
+/** Un repère de page, décoratif et sans fichier réseau. */
+function IllustrationEquipe() {
+  return (
+    <svg
+      viewBox="0 0 144 90"
+      width="144"
+      height="90"
+      className="vendeurs-ui-dessin"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="86" cy="45" r="41" fill="currentColor" opacity=".06" />
+      <g fill="var(--card)" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+        <rect x="64" y="12" width="57" height="57" rx="10" transform="rotate(9 92.5 40.5)" />
+        <rect x="25" y="25" width="63" height="47" rx="9" transform="rotate(-7 56.5 48.5)" />
+      </g>
+      <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <circle cx="52" cy="43" r="6" />
+        <path d="M41 59a11 11 0 0 1 22 0m9-19h5m-5 6h5M95 29h12m-12 6h9M95 43h10" />
+      </g>
+      <circle cx="110" cy="65" r="13" fill="currentColor" />
+      <path
+        d="m104.5 65 3.5 3.5 7-7.5"
+        fill="none"
+        stroke="var(--primary-foreground)"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M21 14v8m-4-4h8m101 31h8m-4-4v8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        opacity=".5"
+      />
+    </svg>
+  );
+}
+
+function RepereEquipe({
+  libelle,
+  montant,
+  detail,
+  icone,
+  principal = false,
+}: {
+  libelle: string;
+  montant: number;
+  detail: string;
+  icone: React.ReactNode;
+  principal?: boolean;
+}) {
+  return (
+    <div
+      className={
+        principal ? "vendeurs-ui-repere vendeurs-ui-repere-principal" : "vendeurs-ui-repere"
+      }
+    >
+      <span className="vendeurs-ui-icone" aria-hidden="true">
+        {icone}
+      </span>
+      <div>
+        <h4>{libelle}</h4>
+        <p className="vendeurs-ui-montant">{formatCurrency(montant)}</p>
+        <p className="vendeurs-ui-aide">{detail}</p>
+      </div>
+      {principal && <IllustrationEquipe />}
+    </div>
+  );
+}
+
+function LigneVendeur({ vendeur: v, ouvrir }: { vendeur: Seller; ouvrir: (v: Seller) => void }) {
+  const ficheId = useId();
+  const nature = natureDe(v);
+  const responsable = nature === "responsable";
+  const inactif = !responsable && v.statut === "Inactif";
+  const nbVentes = `${v.totalVentesNombre} vente${v.totalVentesNombre > 1 ? "s" : ""}`;
+  const activite = responsable
+    ? `${nbVentes} · encaissé directement en caisse`
+    : [
+        nbVentes,
+        `${formatCurrency(v.totalVentesMontant)} vendus`,
+        v.totalDepenses > 0 ? `${formatCurrency(v.totalDepenses)} de dépenses` : null,
+        v.totalAvancesSurCaisse > 0
+          ? `${formatCurrency(v.totalAvancesSurCaisse)} d'avance gardée`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+  return (
+    <li className="vendeurs-ui-ligne" data-responsable={responsable || undefined}>
+      <AvatarModifiable nom={v.nom} taille={36} />
+
+      <button
+        type="button"
+        onClick={() => ouvrir(v)}
+        className="vendeurs-ui-fiche"
+        aria-label={`Ouvrir la fiche de ${v.nom}`}
+        aria-describedby={`${ficheId}-role ${inactif ? `${ficheId}-statut ` : ""}${ficheId}-activite ${ficheId}-solde`}
+      >
+        <span className="vendeurs-ui-identite">
+          <span className="vendeurs-ui-nom">
+            <span>{v.nom}</span>
+            <span
+              id={`${ficheId}-role`}
+              className={`app-badge ${nature === "membre" ? "app-badge-info" : "app-badge-neutral"}`}
+            >
+              {libelleNature(v)}
+            </span>
+            {inactif && (
+              <span id={`${ficheId}-statut`} className="app-badge app-badge-neutral">
+                Inactif
+              </span>
+            )}
+          </span>
+          <span id={`${ficheId}-activite`} className="vendeurs-ui-aide">
+            {activite}
+          </span>
+        </span>
+
+        <span id={`${ficheId}-solde`} className="vendeurs-ui-solde">
+          <span>
+            <span className="vendeurs-ui-montant">
+              {formatCurrency(responsable ? v.totalVentesMontant : v.soldeNetEnPoche)}
+            </span>
+            <span className="vendeurs-ui-aide">
+              {responsable ? "vendus" : v.soldeNetEnPoche < 0 ? "à lui rendre" : "en poche"}
+            </span>
+          </span>
+          <ChevronRight className="vendeurs-ui-chevron" aria-hidden="true" />
+        </span>
+      </button>
+    </li>
+  );
+}
 
 interface VendeursViewProps {
   sellers: Seller[];
@@ -86,7 +226,8 @@ export const VendeursView: React.FC<VendeursViewProps> = ({
   const marque = useMarque();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newNom, setNewNom] = useState("");
-  const [activeSellerModal, setActiveSellerModal] = useState<Seller | null>(null);
+  const [ficheVendeurId, setFicheVendeurId] = useState<string | null>(null);
+  const activeSellerModal = sellers.find((v) => v.id === ficheVendeurId) ?? null;
 
   /** Le vendeur dont on enregistre la remise, et la saisie en cours. */
   const [remiseVendeur, setRemiseVendeur] = useState<Seller | null>(null);
@@ -129,6 +270,8 @@ export const VendeursView: React.FC<VendeursViewProps> = ({
   };
   const [activeTab, setActiveTab] = useState<"all" | "ventes" | "depenses">("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [rechercheEquipe, setRechercheEquipe] = useState("");
+  const rechercheEquipeRef = useRef<HTMLInputElement>(null);
 
   // Seller Activity Report / Receipt Modal state
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -198,6 +341,29 @@ export const VendeursView: React.FC<VendeursViewProps> = ({
   const totalVentesEquipe = equipe.reduce((acc, v) => acc + v.totalVentesMontant, 0);
   const totalDepensesEquipe = equipe.reduce((acc, v) => acc + v.totalDepenses, 0);
   const totalPocheEquipe = equipe.reduce((acc, v) => acc + v.soldeNetEnPoche, 0);
+
+  // Le filtre ne porte que sur l'annuaire, jamais sur les chiffres ni le relevé.
+  const nomRecherche = cleDeListe(rechercheEquipe);
+  const personnesAffichees = useMemo(
+    () =>
+      (responsable ? [...equipe, responsable] : equipe).filter((v) =>
+        cleDeListe(v.nom).includes(nomRecherche),
+      ),
+    [equipe, responsable, nomRecherche],
+  );
+
+  const retirerDeLEquipe = async (v: Seller) => {
+    if (
+      await confirmer(
+        `Retirer « ${v.nom} » de l'équipe ?
+Il ne pourra plus ouvrir la boutique. Ses ventes, dépenses et remises restent enregistrées.`,
+        { titre: "Retirer de l'équipe", danger: true, libelle: "Retirer" },
+      )
+    ) {
+      onDeleteSeller(v.id);
+      setFicheVendeurId(null);
+    }
+  };
 
   // Today & Month strings
   const todayStr = useMemo(() => dateDuJour(), []);
@@ -289,6 +455,11 @@ export const VendeursView: React.FC<VendeursViewProps> = ({
     if (!activeSellerModal) return [];
     return expenses.filter((e) => e.vendeur.toLowerCase() === activeSellerModal.nom.toLowerCase());
   }, [activeSellerModal, expenses]);
+  const nombreRemisesFiche = useMemo(
+    () =>
+      activeSellerModal ? remises.filter((r) => r.vendeur === activeSellerModal.nom).length : 0,
+    [activeSellerModal, remises],
+  );
   // Ni vente ni dépense : la fiche le dit en une phrase, sans listes vides.
   const aDesOperations = activeSellerSales.length > 0 || activeSellerExpenses.length > 0;
 
@@ -353,20 +524,21 @@ export const VendeursView: React.FC<VendeursViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="vendeurs-ui space-y-5 pb-10">
       <PageHeader
-        icon={<Users className="h-5 w-5 text-muted-foreground" />}
+        icon={<Users className="h-5 w-5 t-success" />}
         module="vendeurs"
         title="Vendeurs"
         subtitle={
           seul
-            ? "Suivez ici l'activité de vos vendeurs dès qu'ils rejoignent la boutique."
-            : "Ce que chaque vendeur a vendu, ce qu'il a dépensé, et ce qui lui reste en poche."
+            ? "Suivez l’activité de votre équipe quand elle rejoint la boutique."
+            : "Suivez les ventes, les dépenses et l’argent que l’équipe détient encore."
         }
         actions={
           seul ? undefined : (
             <>
               <button
+                type="button"
                 onClick={() => {
                   setSelectedReportSeller("all");
                   setIsReportModalOpen(true);
@@ -374,12 +546,16 @@ export const VendeursView: React.FC<VendeursViewProps> = ({
                 className="app-btn-secondary"
                 title="Imprimer ou télécharger le bilan d'activité vendeur"
               >
-                <Printer className="h-4 w-4" />
+                <Printer className="h-4 w-4" aria-hidden="true" />
                 Relevé &amp; bilan
               </button>
 
-              <button onClick={() => setIsAddModalOpen(true)} className="app-btn-primary">
-                <UserPlus className="h-4 w-4" />
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(true)}
+                className="app-btn-primary"
+              >
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
                 Inviter un vendeur
               </button>
             </>
@@ -388,201 +564,123 @@ export const VendeursView: React.FC<VendeursViewProps> = ({
       />
 
       {seul ? (
-        /* ── Seul dans sa boutique ──
-           Pas de vendeur à suivre : le responsable encaisse lui-même,
-           son argent est déjà dans la caisse. Aucun solde, aucun
-           classement — ils ne diraient rien de vrai. On dit ce que la
-           page fera, et comment y arriver. */
-        <section className="app-card px-5 py-8 text-center sm:px-8 sm:py-10">
-          <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-            <UserPlus className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <h2 className="text-base font-semibold text-foreground">
-            Vous vendez seul pour l&apos;instant
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-            Vos ventes sont à votre nom et l&apos;argent encaissé va directement dans votre
-            trésorerie : il n&apos;y a pas de solde « en poche » à suivre.
-          </p>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-            Invitez un vendeur : vous verrez ici ce qu&apos;il vend, ce qu&apos;il dépense et
-            l&apos;argent qu&apos;il doit vous remettre.
-          </p>
-          <div className="mt-5 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
-            <button onClick={() => setIsAddModalOpen(true)} className="app-btn-primary">
-              <UserPlus className="h-4 w-4" />
-              Inviter un vendeur
-            </button>
-            {onVoirVentes && (
-              <button onClick={onVoirVentes} className="app-btn-secondary">
-                <DollarSign className="h-4 w-4" />
-                {responsable && responsable.totalVentesNombre > 0
-                  ? `Voir mes ventes (${responsable.totalVentesNombre})`
-                  : "Voir mes ventes"}
+        <section className="vendeurs-ui-seul" aria-labelledby="vendeurs-ui-seul-titre">
+          <div className="vendeurs-ui-seul-texte">
+            <h3 id="vendeurs-ui-seul-titre">Vous vendez seul pour l&apos;instant</h3>
+            <p>
+              L’argent que vous encaissez va directement dans votre trésorerie : vous n’avez pas de
+              solde « en poche » à suivre.
+            </p>
+            <p>
+              Une fois un vendeur invité, vous retrouverez ici ses ventes, ses dépenses et l’argent
+              qu’il doit vous remettre.
+            </p>
+            <div className="vendeurs-ui-seul-actions">
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(true)}
+                className="app-btn-primary"
+              >
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                Inviter un vendeur
               </button>
-            )}
-          </div>
-        </section>
-      ) : (
-        <>
-          {/* Ce que l'équipe détient et n'a pas rendu : le chiffre qui
-              décide s'il faut aller récupérer de l'argent. Posé seul,
-              avant tout le reste. */}
-          <div className="app-grand-chiffre app-feuille">
-            <div className="min-w-0">
-              <div className="mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                Argent détenu par l&apos;équipe
-              </div>
-              <div className="font-mono text-xl font-semibold tabular-nums text-foreground">
-                {formatCurrency(totalPocheEquipe)}
-              </div>
-            </div>
-            <div className="shrink-0 text-right text-xs text-muted-foreground">
-              {equipe.length} collaborateur{equipe.length > 1 ? "s" : ""}
-            </div>
-          </div>
-
-          {/* Les deux composantes de ce solde, en second rang. */}
-          <div className="app-statbar grid-cols-1 sm:grid-cols-2">
-            <StatCol
-              label="Ventes de l'équipe"
-              value={formatCurrency(totalVentesEquipe)}
-              hint={`${nombreVentesEquipe} vente${nombreVentesEquipe > 1 ? "s" : ""}`}
-              icon={<DollarSign className="h-3.5 w-3.5" />}
-            />
-            <StatCol
-              label="Dépenses & retraits"
-              value={formatCurrency(totalDepensesEquipe)}
-              hint="Payés par l'équipe sur sa caisse"
-              icon={<ArrowRightLeft className="h-3.5 w-3.5" />}
-            />
-          </div>
-
-          {/* Une ligne par collaborateur : le nom et son rôle, son
-              activité résumée, ce qu'il détient à droite. Le clic ouvre
-              sa fiche. Le responsable vient à part, en dernier : il vend
-              aussi, mais n'a rien à rendre. */}
-          <div className="app-card overflow-hidden">
-            <div className="app-list">
-              {equipe.map((v) => (
-                <div key={v.id} className="app-list-row gap-3">
-                  <AvatarModifiable nom={v.nom} taille={36} />
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveSellerModal(v)}
-                    className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="app-list-primary truncate">{v.nom}</span>
-                        <span
-                          className={`app-badge shrink-0 px-2 py-0.5 text-[10.5px] ${
-                            natureDe(v) === "sans_compte" ? "app-badge-neutral" : "app-badge-info"
-                          }`}
-                        >
-                          {libelleNature(v)}
-                        </span>
-                      </span>
-                      <span className="app-list-secondary block">
-                        {[
-                          `${v.totalVentesNombre} vente${v.totalVentesNombre > 1 ? "s" : ""}`,
-                          `${formatCurrency(v.totalVentesMontant)} vendus`,
-                          v.totalDepenses > 0
-                            ? `${formatCurrency(v.totalDepenses)} de dépenses`
-                            : null,
-                          v.totalAvancesSurCaisse > 0
-                            ? `${formatCurrency(v.totalAvancesSurCaisse)} d'avance gardée`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </span>
-
-                    <span className="flex shrink-0 items-center gap-2 sm:gap-3">
-                      <span className="text-right">
-                        <span className="block font-mono text-base font-medium tabular-nums text-foreground">
-                          {formatCurrency(v.soldeNetEnPoche)}
-                        </span>
-                        <span className="app-list-secondary block">
-                          {v.soldeNetEnPoche < 0 ? "à lui rendre" : "en poche"}
-                        </span>
-                      </span>
-                      {v.statut === "Inactif" && (
-                        <span className="app-badge app-badge-neutral">Inactif</span>
-                      )}
-                      <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted-foreground/50 sm:block" />
-                    </span>
-                  </button>
-
-                  {/* Seul un membre se retire de l'équipe : un nom sans
-                      compte n'a pas d'accès à retirer. */}
-                  {natureDe(v) === "membre" ? (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (
-                          // Ce geste retire un MEMBRE de l'équipe : il perd l'accès
-                          // à la boutique. Rien de ce qu'il a enregistré ne
-                          // disparaît — la question doit le dire.
-                          await confirmer(
-                            `Retirer « ${v.nom} » de l'équipe ?
-Il ne pourra plus ouvrir la boutique. Ses ventes, dépenses et remises restent enregistrées.`,
-                            { titre: "Retirer de l'équipe", danger: true, libelle: "Retirer" },
-                          )
-                        ) {
-                          onDeleteSeller(v.id);
-                        }
-                      }}
-                      className="app-btn-icon h-9 w-9 shrink-0"
-                      title="Retirer de l'équipe"
-                      aria-label={`Retirer ${v.nom} de l'équipe`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  ) : (
-                    <span className="h-9 w-9 shrink-0" aria-hidden="true" />
-                  )}
-                </div>
-              ))}
-
-              {responsable && (
-                <div className="app-list-row gap-3 bg-muted/30">
-                  <AvatarModifiable nom={responsable.nom} taille={36} />
-                  <button
-                    type="button"
-                    onClick={() => setActiveSellerModal(responsable)}
-                    className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="app-list-primary truncate">{responsable.nom}</span>
-                        <span className="app-badge app-badge-neutral shrink-0 px-2 py-0.5 text-[10.5px]">
-                          Responsable
-                        </span>
-                      </span>
-                      <span className="app-list-secondary block">
-                        {`${responsable.totalVentesNombre} vente${
-                          responsable.totalVentesNombre > 1 ? "s" : ""
-                        } · encaissé directement en caisse`}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2 sm:gap-3">
-                      <span className="text-right">
-                        <span className="block font-mono text-base font-medium tabular-nums text-foreground">
-                          {formatCurrency(responsable.totalVentesMontant)}
-                        </span>
-                        <span className="app-list-secondary block">vendus</span>
-                      </span>
-                      <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted-foreground/50 sm:block" />
-                    </span>
-                  </button>
-                  <span className="h-9 w-9 shrink-0" aria-hidden="true" />
-                </div>
+              {onVoirVentes && (
+                <button type="button" onClick={onVoirVentes} className="app-btn-secondary">
+                  <DollarSign className="h-4 w-4" aria-hidden="true" />
+                  {responsable && responsable.totalVentesNombre > 0
+                    ? `Voir mes ventes (${responsable.totalVentesNombre})`
+                    : "Voir mes ventes"}
+                </button>
               )}
             </div>
           </div>
+          <IllustrationEquipe />
+        </section>
+      ) : (
+        <>
+          <section aria-labelledby="vendeurs-ui-apercu-titre">
+            <header className="vendeurs-ui-entete">
+              <h3 id="vendeurs-ui-apercu-titre">Vue d’ensemble</h3>
+              <p>Toute l’équipe, hors responsable</p>
+            </header>
+            <div className="vendeurs-ui-reperes">
+              <RepereEquipe
+                principal
+                libelle="Argent détenu par l'équipe"
+                montant={totalPocheEquipe}
+                detail={`${equipe.length} collaborateur${equipe.length > 1 ? "s" : ""}`}
+                icone={<Wallet />}
+              />
+              <RepereEquipe
+                libelle="Ventes de l'équipe"
+                montant={totalVentesEquipe}
+                detail={`${nombreVentesEquipe} vente${nombreVentesEquipe > 1 ? "s" : ""}`}
+                icone={<DollarSign />}
+              />
+              <RepereEquipe
+                libelle="Dépenses & retraits"
+                montant={totalDepensesEquipe}
+                detail="Payés par l'équipe sur sa caisse"
+                icone={<ArrowRightLeft />}
+              />
+            </div>
+          </section>
+
+          <section className="vendeurs-ui-annuaire" aria-labelledby="vendeurs-ui-annuaire-titre">
+            <header className="vendeurs-ui-entete">
+              <h3 id="vendeurs-ui-annuaire-titre">Personnes et activité</h3>
+              <p role="status">
+                {personnesAffichees.length}{" "}
+                {personnesAffichees.length === 1 ? "personne affichée" : "personnes affichées"}
+              </p>
+            </header>
+            <div className="vendeurs-ui-filtres" role="search" aria-label="Annuaire des vendeurs">
+              <div>
+                <label htmlFor="vendeurs-ui-recherche">Rechercher une personne</label>
+                <div className="vendeurs-ui-champ">
+                  <Search aria-hidden="true" />
+                  <input
+                    id="vendeurs-ui-recherche"
+                    value={rechercheEquipe}
+                    ref={rechercheEquipeRef}
+                    onChange={(e) => setRechercheEquipe(e.target.value)}
+                    type="search"
+                    placeholder="Nom du vendeur ou du responsable…"
+                  />
+                </div>
+              </div>
+              {rechercheEquipe !== "" && (
+                <button
+                  type="button"
+                  className="vendeurs-ui-effacer"
+                  onClick={() => {
+                    setRechercheEquipe("");
+                    rechercheEquipeRef.current?.focus();
+                  }}
+                >
+                  <X aria-hidden="true" />
+                  Effacer la recherche
+                </button>
+              )}
+            </div>
+            {personnesAffichees.length === 0 ? (
+              <p className="vendeurs-ui-aucun">Aucun nom ne correspond à la recherche.</p>
+            ) : (
+              <ul className="vendeurs-ui-liste" role="list">
+                {personnesAffichees.map((v) => (
+                  <LigneVendeur
+                    key={v.id}
+                    vendeur={v}
+                    ouvrir={(personne) => {
+                      setActiveTab("all");
+                      setSearchQuery("");
+                      setFicheVendeurId(personne.id);
+                    }}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
         </>
       )}
 
@@ -600,10 +698,14 @@ Il ne pourra plus ouvrir la boutique. Ses ventes, dépenses et remises restent e
       >
         <form onSubmit={handleAdd} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">
+            <label
+              htmlFor="vendeurs-invitation-email"
+              className="mb-1.5 block text-sm font-medium text-foreground"
+            >
               Adresse e-mail
             </label>
             <input
+              id="vendeurs-invitation-email"
               type="email"
               required
               value={inviteEmail}
@@ -614,8 +716,14 @@ Il ne pourra plus ouvrir la boutique. Ses ventes, dépenses et remises restent e
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">Rôle</label>
+            <label
+              htmlFor="vendeurs-invitation-role"
+              className="mb-1.5 block text-sm font-medium text-foreground"
+            >
+              Rôle
+            </label>
             <select
+              id="vendeurs-invitation-role"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value)}
               className="app-field"
@@ -676,7 +784,7 @@ Il ne pourra plus ouvrir la boutique. Ses ventes, dépenses et remises restent e
       {activeSellerModal && (
         <Modal
           open
-          onClose={() => setActiveSellerModal(null)}
+          onClose={() => setFicheVendeurId(null)}
           size="3xl"
           icon={<Users className="h-4 w-4" />}
           title={activeSellerModal.nom}
@@ -685,95 +793,107 @@ Il ne pourra plus ouvrir la boutique. Ses ventes, dépenses et remises restent e
               ? "Vos ventes et dépenses. Encaissées directement en caisse : rien à rendre."
               : "Journal des ventes et des dépenses de ce vendeur."
           }
-          bodyClassName="space-y-5"
-          headerAside={
-            <div className="flex items-center gap-2">
-              {/* Proposé seulement à qui peut encaisser : inutile de
-                  montrer un geste que la base refusera. */}
-              {onAddRemise && !estResponsable(activeSellerModal) && (
+          detail
+          bodyClassName="vendeurs-fiche-corps space-y-5"
+          footer={
+            <>
+              {natureDe(activeSellerModal) === "membre" && (
                 <button
-                  onClick={() => ouvrirRemise(activeSellerModal)}
-                  className="app-btn-secondary h-9 px-3 text-xs"
-                  style={{ minHeight: "36px" }}
-                  title="Enregistrer l'argent que ce vendeur vous a rendu"
+                  type="button"
+                  onClick={() => retirerDeLEquipe(activeSellerModal)}
+                  className="app-btn-danger"
+                  aria-label={`Retirer ${activeSellerModal.nom} de l'équipe`}
                 >
-                  <Wallet className="h-3.5 w-3.5" />
-                  Remise
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  Retirer de l&apos;équipe
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => {
                   setSelectedReportSeller(activeSellerModal.nom);
                   setIsReportModalOpen(true);
                 }}
-                className="app-btn-secondary h-9 px-3 text-xs"
-                style={{ minHeight: "36px" }}
+                className="app-btn-secondary"
                 title="Générer le relevé d'activité de ce vendeur"
               >
-                <Printer className="h-3.5 w-3.5" />
+                <Printer className="h-4 w-4" aria-hidden="true" />
                 Relevé
               </button>
-            </div>
+              {onAddRemise && !estResponsable(activeSellerModal) && (
+                <button
+                  type="button"
+                  onClick={() => ouvrirRemise(activeSellerModal)}
+                  className="app-btn-primary"
+                  title="Enregistrer l'argent que ce vendeur vous a rendu"
+                >
+                  <Wallet className="h-4 w-4" aria-hidden="true" />
+                  Remise
+                </button>
+              )}
+            </>
           }
         >
-          {/* Indicateurs du vendeur, dans le même bandeau que les listes.
-              La colonne des avances n'apparaît que si la personne en a
-              pris sur sa caisse : une colonne à zéro n'apprend rien et
-              prend la place des autres. */}
-          <div
-            className={`app-statbar grid-cols-2 ${
-              estResponsable(activeSellerModal)
-                ? "sm:grid-cols-3"
-                : activeSellerModal.totalAvancesSurCaisse > 0
-                  ? "sm:grid-cols-6"
-                  : "sm:grid-cols-5"
-            }`}
-          >
-            <StatCol
-              label="Ventes"
-              value={formatCurrency(activeSellerModal.totalVentesMontant)}
-              hint={`${activeSellerSales.length} opération${activeSellerSales.length > 1 ? "s" : ""}`}
+          <section className="vendeurs-fiche-recap" aria-label="Résumé de l’activité">
+            <RepereEquipe
+              libelle={estResponsable(activeSellerModal) ? "Ventes" : "Solde en poche"}
+              montant={
+                estResponsable(activeSellerModal)
+                  ? activeSellerModal.totalVentesMontant
+                  : activeSellerModal.soldeNetEnPoche
+              }
+              detail={
+                estResponsable(activeSellerModal)
+                  ? `${activeSellerSales.length} opération${activeSellerSales.length > 1 ? "s" : ""}`
+                  : activeSellerModal.soldeNetEnPoche < 0
+                    ? "La boutique lui doit"
+                    : "Reste à rendre à la caisse"
+              }
+              icone={<Wallet />}
+              principal
             />
-            <StatCol
-              label="Marge générée"
-              value={formatCurrency(totalMarginGenerated)}
-              hint="Bénéfice magasin"
-            />
-            <StatCol
-              label="Dépenses"
-              value={formatCurrency(activeSellerModal.totalDepenses)}
-              hint={`${activeSellerExpenses.length} retrait${activeSellerExpenses.length > 1 ? "s" : ""}`}
-            />
-            {/* Le responsable encaisse dans sa propre caisse : ni
-                remise, ni avance, ni solde à rendre ne le concernent. */}
-            {!estResponsable(activeSellerModal) && (
-              <>
-                <StatCol
-                  label="Rendu à la caisse"
-                  value={formatCurrency(activeSellerModal.totalRemis)}
-                  hint={`${remises.filter((r) => r.vendeur === activeSellerModal.nom).length} remise${
-                    remises.filter((r) => r.vendeur === activeSellerModal.nom).length > 1 ? "s" : ""
-                  }`}
-                />
-                {activeSellerModal.totalAvancesSurCaisse > 0 && (
-                  <StatCol
-                    label="Avance gardée"
-                    value={formatCurrency(activeSellerModal.totalAvancesSurCaisse)}
-                    hint="Sur salaire, prise ici"
-                  />
-                )}
-                <StatCol
-                  label="Solde en poche"
-                  value={formatCurrency(activeSellerModal.soldeNetEnPoche)}
-                  hint={
-                    activeSellerModal.soldeNetEnPoche < 0
-                      ? "la boutique lui doit"
-                      : "reste à rendre"
-                  }
-                />
-              </>
-            )}
-          </div>
+            <dl className="vendeurs-fiche-chiffres">
+              {!estResponsable(activeSellerModal) && (
+                <div>
+                  <dt>Ventes</dt>
+                  <dd>{formatCurrency(activeSellerModal.totalVentesMontant)}</dd>
+                  <dd className="vendeurs-ui-aide">
+                    {activeSellerSales.length} opération{activeSellerSales.length > 1 ? "s" : ""}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Marge générée</dt>
+                <dd>{formatCurrency(totalMarginGenerated)}</dd>
+                <dd className="vendeurs-ui-aide">Bénéfice magasin</dd>
+              </div>
+              <div>
+                <dt>Dépenses</dt>
+                <dd>{formatCurrency(activeSellerModal.totalDepenses)}</dd>
+                <dd className="vendeurs-ui-aide">
+                  {activeSellerExpenses.length} retrait{activeSellerExpenses.length > 1 ? "s" : ""}
+                </dd>
+              </div>
+              {!estResponsable(activeSellerModal) && (
+                <>
+                  <div>
+                    <dt>Rendu à la caisse</dt>
+                    <dd>{formatCurrency(activeSellerModal.totalRemis)}</dd>
+                    <dd className="vendeurs-ui-aide">
+                      {nombreRemisesFiche} remise{nombreRemisesFiche > 1 ? "s" : ""}
+                    </dd>
+                  </div>
+                  {activeSellerModal.totalAvancesSurCaisse > 0 && (
+                    <div>
+                      <dt>Avance gardée</dt>
+                      <dd>{formatCurrency(activeSellerModal.totalAvancesSurCaisse)}</dd>
+                      <dd className="vendeurs-ui-aide">Sur salaire, prise ici</dd>
+                    </div>
+                  )}
+                </>
+              )}
+            </dl>
+          </section>
 
           {/* Aucune vente ni dépense : une phrase, ni filtres ni listes
               vides. Même règle que l'accueil : un bloc sans données ne
@@ -812,14 +932,15 @@ Il ne pourra plus ouvrir la boutique. Ses ventes, dépenses et remises restent e
                 ))}
               </div>
 
-              <div className="relative sm:w-56">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <div className="vendeurs-ui-champ sm:w-56">
+                <Search aria-hidden="true" />
                 <input
-                  type="text"
+                  type="search"
                   value={searchQuery}
+                  aria-label="Rechercher dans les opérations du vendeur"
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Rechercher..."
-                  className="app-field-sm pl-9"
+                  placeholder="Produit, référence…"
+                  autoComplete="off"
                 />
               </div>
             </div>
@@ -834,7 +955,7 @@ Il ne pourra plus ouvrir la boutique. Ses ventes, dépenses et remises restent e
                   Ventes
                 </h4>
 
-                <div className="app-card overflow-hidden">
+                <div className="vendeurs-fiche-journal">
                   <DataList
                     allure="operation"
                     sens="entree"
@@ -915,7 +1036,7 @@ Il ne pourra plus ouvrir la boutique. Ses ventes, dépenses et remises restent e
                   Dépenses &amp; retraits
                 </h4>
 
-                <div className="app-card overflow-hidden">
+                <div className="vendeurs-fiche-journal">
                   <DataList
                     allure="operation"
                     sens="sortie"

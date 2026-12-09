@@ -59,7 +59,7 @@ const afficher = (notes: NoteDeFrais[], peutGerer: boolean, a = actions()) => {
       catalogue={catalogue}
       devises={devises}
       principale="MGA"
-      postes={[]}
+      postes={[{ id: "poste-transport", nom: "Transport" }]}
       personnes={[]}
       {...a}
     />,
@@ -107,10 +107,116 @@ describe("notes de frais", () => {
     expect(within(dialogue).getByRole("button", { name: /Modifier/ })).toBeTruthy();
   });
 
+  it("laisse Valider et Modifier visibles et réserve Supprimer aux options", async () => {
+    const a = afficher([note({})], true);
+    fireEvent.click(screen.getByText("Taxi"));
+    const dialogue = within(screen.getByRole("dialog", { name: "Taxi" }));
+    expect(dialogue.getByText("Montant de la note")).toBeTruthy();
+    expect(dialogue.getByRole("button", { name: "Valider" })).toBeTruthy();
+    expect(dialogue.getByRole("button", { name: "Modifier" })).toBeTruthy();
+    expect(dialogue.queryByRole("button", { name: "Supprimer" })).toBeNull();
+    fireEvent.click(dialogue.getByRole("button", { name: "Plus" }));
+    fireEvent.click(dialogue.getByRole("button", { name: "Supprimer" }));
+    expect(a.onSupprimer).not.toHaveBeenCalled();
+    const confirmation = within(screen.getByRole("dialog", { name: "Confirmation" }));
+    fireEvent.click(confirmation.getByRole("button", { name: "Supprimer" }));
+    await waitFor(() => expect(a.onSupprimer).toHaveBeenCalledExactlyOnceWith("n1"));
+  });
+
+  it("ne propose pas de supprimer une note déjà remboursée", () => {
+    afficher([note({ statut: "remboursee" })], true);
+    fireEvent.click(screen.getByText("Taxi"));
+    const dialogue = within(screen.getByRole("dialog", { name: "Taxi" }));
+    expect(dialogue.queryByRole("button", { name: "Plus" })).toBeNull();
+    expect(dialogue.queryByRole("button", { name: "Supprimer" })).toBeNull();
+  });
+
   it("le filtre ne garde que le statut choisi", () => {
     afficher([note({}), note({ id: "n2", motif: "Repas", statut: "refusee" })], true);
-    fireEvent.click(screen.getByRole("button", { name: /Refusée/, pressed: false }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Statut" }), {
+      target: { value: "refusee" },
+    });
     expect(screen.queryByText("Taxi")).toBeNull();
     expect(screen.getByText("Repas")).toBeTruthy();
+  });
+
+  it("combine recherche et statut sans modifier les montants du résumé", () => {
+    const a = afficher(
+      [
+        note({}),
+        note({ id: "n2", numero: "NDF002", motif: "Hôtel", statut: "validee" }),
+        note({
+          id: "n3",
+          numero: "NDF003",
+          motif: "Colis",
+          category_id: "poste-transport",
+          statut: "validee",
+        }),
+      ],
+      true,
+    );
+    const vue = screen.getByRole("region", { name: "Suivi des remboursements" });
+    const resume = vue.textContent;
+    const recherche = screen.getByRole("searchbox", { name: "Rechercher" });
+    const statut = screen.getByRole("combobox", { name: "Statut" });
+
+    fireEvent.change(recherche, { target: { value: "HOTEL" } });
+    expect(screen.getByText("Hôtel")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("1 note affichée");
+    fireEvent.change(statut, { target: { value: "a_valider" } });
+    expect(screen.queryByText("Hôtel")).toBeNull();
+    expect(screen.getByText("Aucune note ne correspond à ces filtres.")).toBeTruthy();
+    expect(vue.textContent).toBe(resume);
+
+    fireEvent.click(screen.getByRole("button", { name: "Réinitialiser les filtres" }));
+    expect((recherche as HTMLInputElement).value).toBe("");
+    expect((statut as HTMLSelectElement).value).toBe("toutes");
+    expect(document.activeElement).toBe(recherche);
+    expect(screen.getByRole("status").textContent).toContain("3 notes affichées");
+
+    fireEvent.change(recherche, { target: { value: "transport" } });
+    expect(screen.getByText("Colis")).toBeTruthy();
+    expect(screen.queryByText("Taxi")).toBeNull();
+    fireEvent.change(recherche, { target: { value: "ndf002" } });
+    expect(screen.getByText("Hôtel")).toBeTruthy();
+    expect(screen.queryByText("Colis")).toBeNull();
+    expect(a.onCreer).not.toHaveBeenCalled();
+    expect(a.onModifier).not.toHaveBeenCalled();
+    expect(a.onRembourser).not.toHaveBeenCalled();
+  });
+
+  it("garde une action de création claire et transmet les mêmes champs", async () => {
+    const a = afficher([], false);
+    expect(screen.getByText("Aucune note de frais pour le moment.")).toBeTruthy();
+    const bouton = screen.getByRole("button", { name: "Nouvelle note" });
+    fireEvent.click(bouton);
+    const dialogue = await screen.findByRole("dialog", { name: "Nouvelle note de frais" });
+    expect(within(dialogue).getByRole("group", { name: "Dépense avancée" })).toBeTruthy();
+    expect(
+      within(dialogue).getByRole("group", { name: "Classement et justificatif" }),
+    ).toBeTruthy();
+    fireEvent.change(within(dialogue).getByLabelText(/Motif/), {
+      target: { value: "  Taxi démo  " },
+    });
+    fireEvent.change(within(dialogue).getByLabelText(/Montant payé/), {
+      target: { value: "15000" },
+    });
+    fireEvent.change(within(dialogue).getByLabelText("Justificatif"), {
+      target: { value: "  TICKET-TEST  " },
+    });
+    fireEvent.submit(dialogue.querySelector("form")!);
+    await waitFor(() =>
+      expect(a.onCreer).toHaveBeenCalledWith({
+        date: expect.any(String),
+        beneficiaire: "Moi",
+        membre_id: null,
+        personne_id: null,
+        motif: "Taxi démo",
+        category_id: null,
+        montant: 15000,
+        devise: "MGA",
+        justificatif: "TICKET-TEST",
+      }),
+    );
   });
 });
