@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useState } from "react";
 import { Armchair, Trash2 } from "lucide-react";
 import { Modal } from "../shared/Modal";
@@ -116,7 +117,7 @@ export const TableModal: React.FC<{
             onChange={(e) => setNumero(e.target.value)}
             placeholder="12, V3, Comptoir…"
             className="app-field"
-            autoFocus
+            autoFocus={canAutoFocusInput()}
           />
         </label>
         <label className="block">

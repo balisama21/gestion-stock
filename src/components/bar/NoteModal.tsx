@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -532,7 +533,7 @@ const VueServir: React.FC<{
             placeholder="Chercher une boisson, un plat…"
             aria-label="Chercher un produit"
             className="app-field pl-9"
-            autoFocus
+            autoFocus={canAutoFocusInput()}
           />
         </label>
       </div>

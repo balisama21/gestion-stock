@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../lib/inputFocus";
 import React, { useMemo, useState } from "react";
 import { AlertTriangle, HandCoins, Wallet, X } from "lucide-react";
 import { PageHeader } from "./shared/PageHeader";
@@ -431,7 +432,7 @@ const DemandeAvance: React.FC<{
             value={montant}
             onChange={(e) => setMontant(e.target.value)}
             className="app-field"
-            autoFocus
+            autoFocus={canAutoFocusInput()}
           />
         </div>
 

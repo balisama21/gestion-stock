@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React from "react";
 import "./pharmacie.css";
 import pharmacien from "../../assets/pharmacie/pharmacien.webp";
@@ -215,7 +216,7 @@ export const Recherche: React.FC<{
       }}
       placeholder={placeholder}
       className="app-field w-full"
-      autoFocus={autoFocus}
+      autoFocus={autoFocus && canAutoFocusInput()}
     />
     {fin && <div className="ph-recherche-fin">{fin}</div>}
   </div>

@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../lib/inputFocus";
 import React, { useState } from "react";
 import { Lock, KeyRound, Phone, LogOut, Store as StoreIcon, UserCog, Check } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
@@ -161,7 +162,7 @@ export const StoreLockedScreen: React.FC<StoreLockedScreenProps> = ({
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="BLSM-XXXX-XXXX"
             maxLength={20}
-            autoFocus
+            autoFocus={canAutoFocusInput()}
             className="app-field text-center font-mono tracking-widest"
           />
           {error && <p className="text-center text-sm font-medium t-danger">{error}</p>}

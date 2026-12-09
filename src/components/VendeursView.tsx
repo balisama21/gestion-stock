@@ -1,3 +1,4 @@
+import { canAutoFocusInput, focusInputIfAppropriate } from "../lib/inputFocus";
 import React, { useState, useMemo, useRef, useId } from "react";
 import { Seller, Sale, Expense, Purchase, LocaleSetting, StoreSettings, Product } from "../types";
 import { useMarque } from "../hooks/useMarque";
@@ -655,7 +656,7 @@ Il ne pourra plus ouvrir la boutique. Ses ventes, dépenses et remises restent e
                   className="vendeurs-ui-effacer"
                   onClick={() => {
                     setRechercheEquipe("");
-                    rechercheEquipeRef.current?.focus();
+                    focusInputIfAppropriate(rechercheEquipeRef.current);
                   }}
                 >
                   <X aria-hidden="true" />
@@ -1563,7 +1564,7 @@ Il ne pourra plus ouvrir la boutique. Ses ventes, dépenses et remises restent e
                 value={remiseMontant}
                 onChange={(e) => setRemiseMontant(Number(e.target.value))}
                 className="app-field font-mono"
-                autoFocus
+                autoFocus={canAutoFocusInput()}
               />
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                 Saisissez ce que vous avez réellement compté. S&apos;il en manque, l&apos;écart

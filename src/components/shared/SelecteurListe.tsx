@@ -1,3 +1,4 @@
+import { canAutoFocusInput, focusInputIfAppropriate } from "../../lib/inputFocus";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Plus, Search, X } from "lucide-react";
 import { useClicExterieur } from "../../hooks/useClicExterieur";
@@ -36,8 +37,7 @@ const Pastille: React.FC<{ p: NonNullable<OptionDeSelecteur["pastille"]> }> = ({
  * Sur un écran tactile, ouvrir la liste ne fait pas surgir le clavier :
  * il en cacherait la moitié. On touche la recherche pour taper.
  */
-const ecranTactile = () =>
-  typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
+const ecranTactile = () => !canAutoFocusInput();
 
 interface SelecteurListeProps {
   /**
@@ -165,7 +165,7 @@ export const SelecteurListe: React.FC<SelecteurListeProps> = ({
     setSurvol(0);
     // Au tour suivant : le champ n'est pas encore dans le document.
     if (ecranTactile()) return;
-    const t = window.setTimeout(() => champRecherche.current?.focus(), 0);
+    const t = window.setTimeout(() => focusInputIfAppropriate(champRecherche.current), 0);
     return () => window.clearTimeout(t);
   }, [ouvert]);
 
@@ -315,7 +315,7 @@ export const SelecteurListe: React.FC<SelecteurListeProps> = ({
                 type="button"
                 onClick={() => {
                   setRecherche("");
-                  champRecherche.current?.focus();
+                  focusInputIfAppropriate(champRecherche.current);
                 }}
                 aria-label="Effacer la recherche"
                 className="app-btn-icon h-7 w-7"

@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useEffect, useMemo, useState } from "react";
 import { Banknote, Gift, KeyRound, Plus, Undo2, UserRound, Users, X } from "lucide-react";
 import type { Sale } from "../../types";
@@ -346,7 +347,7 @@ const AjoutServeur: React.FC<{
             value={nom}
             onChange={(e) => setNom(e.target.value)}
             className="app-field"
-            autoFocus
+            autoFocus={canAutoFocusInput()}
           />
         </label>
         <label className="block">

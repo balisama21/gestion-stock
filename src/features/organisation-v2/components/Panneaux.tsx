@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../../lib/inputFocus";
 import React, { useEffect, useMemo, useState } from "react";
 import { estEnRetard, libellePriorite, PRIORITES, type PrioriteTache } from "../../../lib/taches";
 import {
@@ -338,7 +339,7 @@ const NouvelleTache: React.FC = () => {
               value={titre}
               onChange={(e) => setTitre(e.target.value)}
               required
-              autoFocus
+              autoFocus={canAutoFocusInput()}
             />
           </label>
           <label className="field">
@@ -497,7 +498,7 @@ const NouvelEvenement: React.FC<{ jour?: string }> = ({ jour }) => {
               value={titre}
               onChange={(e) => setTitre(e.target.value)}
               required
-              autoFocus
+              autoFocus={canAutoFocusInput()}
             />
           </label>
           <div className="two">
@@ -676,7 +677,7 @@ const NouveauRappel: React.FC = () => {
               value={titre}
               onChange={(e) => setTitre(e.target.value)}
               required
-              autoFocus
+              autoFocus={canAutoFocusInput()}
             />
           </label>
           <div className="two">

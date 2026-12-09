@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../lib/inputFocus";
 import React, { useMemo, useState } from "react";
 import { CalendarClock, ChevronLeft, ChevronRight, Plus, Save, Trash2, Users } from "lucide-react";
 import type { Purchase } from "../types";
@@ -464,7 +465,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
               value={titre}
               onChange={(e) => setTitre(e.target.value)}
               placeholder="Rendez-vous avec Rakoto"
-              autoFocus
+              autoFocus={canAutoFocusInput()}
             />
           </label>
 

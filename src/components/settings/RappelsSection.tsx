@@ -82,6 +82,7 @@ export const RappelsSection: React.FC<RappelsSectionProps> = ({ personnalisation
 
   return (
     <SettingsSection
+      layout="content"
       title="Rappels"
       icon={<BellRing className="h-4 w-4" />}
       description="Combien de temps à l'avance la cloche prévient d'un rendez-vous."

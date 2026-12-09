@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useState } from "react";
 import { Armchair } from "lucide-react";
 import type { Database } from "../../lib/database.types";
@@ -71,7 +72,7 @@ export const OuvrirTableModal: React.FC<{
             value={personnes}
             onChange={(e) => setPersonnes(e.target.value)}
             className="app-field"
-            autoFocus
+            autoFocus={canAutoFocusInput()}
           />
         </label>
         <label className="block">

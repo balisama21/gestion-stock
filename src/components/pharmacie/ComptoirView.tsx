@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -453,7 +454,7 @@ export const ComptoirView: React.FC<Props> = ({
             }}
             placeholder="Médicament, molécule ou code-barres…"
             icone={<Search className="h-5 w-5" />}
-            autoFocus
+            autoFocus={canAutoFocusInput()}
             fin={
               <BoutonScan
                 onCode={scanner}
@@ -499,7 +500,7 @@ export const ComptoirView: React.FC<Props> = ({
                       onChange={(e) => setChercheAssoc(e.target.value)}
                       placeholder="Nom ou molécule du médicament"
                       className="app-field"
-                      autoFocus
+                      autoFocus={canAutoFocusInput()}
                     />
                     <ul className="ph-liste rounded-xl border border-border">
                       {pourAssocier.map((p) => (

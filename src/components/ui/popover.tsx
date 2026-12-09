@@ -1,3 +1,4 @@
+import { focusPanelOnTouch } from "../../lib/inputFocus";
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 
@@ -23,6 +24,10 @@ const PopoverContent = React.forwardRef<
         className,
       )}
       {...props}
+      onOpenAutoFocus={(event) => {
+        props.onOpenAutoFocus?.(event);
+        focusPanelOnTouch(event);
+      }}
     />
   </PopoverPrimitive.Portal>
 ));

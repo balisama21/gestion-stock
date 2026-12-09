@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../lib/inputFocus";
 import React, { useId, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -760,7 +761,7 @@ const NouvelleFiche: React.FC<{
             onChange={(e) => setEmploye(e.target.value)}
             placeholder="Naivo"
             className="app-field"
-            autoFocus
+            autoFocus={canAutoFocusInput()}
           />
           <datalist id="sal-noms-connus">
             {nomsConnus.map((n) => (
@@ -962,7 +963,7 @@ const Versement: React.FC<{
               value={montant}
               onChange={(e) => setMontant(e.target.value)}
               className="app-field"
-              autoFocus
+              autoFocus={canAutoFocusInput()}
             />
           </div>
         </div>

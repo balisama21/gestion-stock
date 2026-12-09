@@ -135,6 +135,7 @@ export const PersonnesExternesSection: React.FC<PersonnesExternesSectionProps> =
 
   return (
     <SettingsSection
+      layout="content"
       title="Hors équipe"
       description="Des contacts, pas des comptes : ces fiches ne donnent aucun accès à l'application."
       icon={<Users className="w-4 h-4" />}

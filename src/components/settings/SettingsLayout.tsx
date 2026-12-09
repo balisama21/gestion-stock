@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import { SettingsPageTitle } from "./primitives";
 import "./settings.css";
 import React, { useState, useRef, useEffect } from "react";
@@ -293,6 +294,7 @@ export const SettingsLayout: React.FC<SettingsLayoutProps> = ({
   useEffect(() => {
     if (!current) onTabChange("compte");
   }, [!!current, onTabChange]);
+  const directoryTitle = React.useRef<HTMLHeadingElement>(null);
   const select = (tab: SettingsTab) => {
     onTabChange(tab);
     setDirectory(false);
@@ -309,7 +311,9 @@ export const SettingsLayout: React.FC<SettingsLayoutProps> = ({
             <SettingsIcon />
           </span>
           <div className="min-w-0">
-            <h1 className="app-page-title">Paramètres</h1>
+            <h1 ref={directoryTitle} tabIndex={-1} className="app-page-title">
+              Paramètres
+            </h1>
             <p className="app-page-subtitle">Votre compte, votre boutique.</p>
           </div>
         </div>
@@ -328,7 +332,8 @@ export const SettingsLayout: React.FC<SettingsLayoutProps> = ({
             setDirectory(true);
             requestAnimationFrame(() => {
               shell.current?.scrollIntoView({ block: "start" });
-              search.current?.focus({ preventScroll: true });
+              if (canAutoFocusInput()) search.current?.focus({ preventScroll: true });
+              else directoryTitle.current?.focus({ preventScroll: true });
             });
           }}
         >

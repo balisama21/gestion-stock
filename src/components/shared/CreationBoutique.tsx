@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React from "react";
 import { ChevronRight, MapPin, Phone } from "lucide-react";
 import { NATURES, motsDeCreation, type CleNature } from "../../lib/natures";
@@ -118,7 +119,7 @@ export const FormulaireNouvelleBoutique: React.FC<{
           id={`${id}-nom`}
           type="text"
           required
-          autoFocus
+          autoFocus={canAutoFocusInput()}
           autoComplete="organization"
           maxLength={80}
           value={nom}

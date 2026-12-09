@@ -1,3 +1,4 @@
+import { canAutoFocusInput } from "../../lib/inputFocus";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Box, Plus, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
@@ -332,7 +333,7 @@ const GesteModal: React.FC<{
             value={quantite}
             onChange={(e) => setQuantite(e.target.value)}
             className="app-field"
-            autoFocus
+            autoFocus={canAutoFocusInput()}
           />
         </label>
         {avecArgent && (

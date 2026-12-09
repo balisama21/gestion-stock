@@ -1,0 +1,24 @@
+[
+  {
+    "width": 320,
+    "returnFocus": "H1",
+    "unsolicitedInputFocus": false
+  },
+  {
+    "width": 320,
+    "directTapAndTyping": true
+  },
+  {
+    "width": 390,
+    "returnFocus": "H1",
+    "unsolicitedInputFocus": false
+  },
+  {
+    "width": 390,
+    "directTapAndTyping": true
+  },
+  {
+    "width": 1440,
+    "desktopTyping": true
+  }
+]

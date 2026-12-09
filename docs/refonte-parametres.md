@@ -84,3 +84,12 @@ Les points d'intégration de BalsamaApp suivent leur déplacement dans EspaceBou
 
 Validation du checkout d'intégration : 17 fichiers / 157 tests réussis (Paramètres et démarrage), avec VITE_SUPABASE_URL=http://127.0.0.1:9 et une clé fictive. La branche inclut également main d8633eb.
 TypeScript terminé avec code de sortie 0 sur ce checkout.
+
+## Correctifs mobile : espacement et clavier (9 décembre 2026)
+
+- Les formulaires libres utilisent `SettingsSection layout="content"` : marges intérieures et espace entre les blocs. Les sections en lignes gardent leurs séparateurs. Listes affiche les actions sous les noms sur téléphone, avec libellés complets et cibles de 44 px.
+- `inputFocus.ts` interdit le focus automatique des champs sur écran étroit ou tactile. Les `autoFocus` des écrans et les ouvertures/réinitialisations de recherche utilisent cette règle. Le retour aux réglages vise le titre sur mobile. Les fenêtres partagées visent leur panneau accessible, et conservent le parcours au clavier.
+- Les touchers directs, la saisie native, Ctrl/Cmd+K, les déplacements au clavier et les confirmations restent disponibles. Aucun changement de stockage, permissions ou authentification.
+- Validation : 259 tests dans 26 fichiers (Paramètres, Organisation, sélecteurs, focus, Header, équipe, notes de frais, verrouillage boutique et pharmacie). Les 108 contrôles de mise en page précédents restent consignés dans `artifacts/settings-preview/spacing-checks.json`.
+- `scripts/check-settings-focus.cjs` vérifie le retour aux réglages sans sélection de champ, puis le toucher et la saisie à 320 et 390 px, ainsi que la saisie à 1440 px. Résultats dans `artifacts/settings-preview/focus-checks.json`. Ces tests vérifient le focus dans un navigateur mobile simulé ; ils ne visualisent pas le clavier système d'un téléphone physique.
+- Les deux correctifs sont regroupés sur la même branche, sans publication à ce stade.

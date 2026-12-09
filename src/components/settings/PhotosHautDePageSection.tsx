@@ -148,6 +148,7 @@ export const PhotosHautDePageSection: React.FC = () => {
 
   return (
     <SettingsSection
+      layout="content"
       title="Photos du haut de page"
       icon={<Images className="h-4 w-4" />}
       description="La grande bannière du tableau de bord, pour toutes les boutiques. Visible par vous seul."

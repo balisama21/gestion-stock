@@ -121,6 +121,7 @@ export const PhotosSectionsSection: React.FC = () => {
 
   return (
     <SettingsSection
+      layout="content"
       title="Photos des sections"
       icon={<LayoutPanelTop className="h-4 w-4" />}
       description="Les bannières entre les cartes du tableau de bord, pour toutes les boutiques. Visible par vous seul."

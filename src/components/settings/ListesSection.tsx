@@ -290,7 +290,7 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
           setGlissee(null);
         }}
         onDragEnd={() => setGlissee(null)}
-        className={`app-list-row justify-between gap-3 ${glissee === v.id ? "opacity-50" : ""}`}
+        className={`app-list-row settings-list-value flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center ${glissee === v.id ? "opacity-50" : ""}`}
       >
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           {estEnfant ? (
@@ -305,16 +305,18 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
             />
           )}
           <span className="min-w-0">
-            <span className="app-list-primary block">{v.nom}</span>
+            <span className="block whitespace-normal break-words text-sm font-semibold text-foreground">
+              {v.nom}
+            </span>
             <span className="app-list-secondary block">{secondaire}</span>
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-1.5">
+        <span className="flex shrink-0 items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => void deplacer(v, -1)}
             disabled={enCours}
-            className="app-btn-icon h-8 w-8"
+            className="app-btn-icon h-11 w-11 sm:h-8 sm:w-8"
             aria-label={`Monter ${v.nom}`}
           >
             <ChevronUp className="h-3.5 w-3.5" />
@@ -323,7 +325,7 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
             type="button"
             onClick={() => void deplacer(v, 1)}
             disabled={enCours}
-            className="app-btn-icon h-8 w-8"
+            className="app-btn-icon h-11 w-11 sm:h-8 sm:w-8"
             aria-label={`Descendre ${v.nom}`}
           >
             <ChevronDown className="h-3.5 w-3.5" />
@@ -336,7 +338,7 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
               setTauxEdite(v.taux_marge == null ? "" : String(v.taux_marge));
               setErreur(null);
             }}
-            className="app-btn-icon h-8 w-8"
+            className="app-btn-icon h-11 w-11 sm:h-8 sm:w-8"
             aria-label={`Renommer ${v.nom}`}
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -345,7 +347,7 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
             type="button"
             onClick={() => void archiver(v, false)}
             disabled={enCours}
-            className="app-btn-icon h-8 w-8"
+            className="app-btn-icon h-11 w-11 sm:h-8 sm:w-8"
             aria-label={`Archiver ${v.nom}`}
           >
             <Archive className="h-3.5 w-3.5" />
@@ -358,6 +360,7 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
   return (
     <div className="space-y-4">
       <SettingsSection
+        layout="content"
         title="Listes"
         description="Vos catégories, vos postes de dépense, vos types de fournisseur. Vos mots, pas les nôtres."
         icon={<ListChecks className="w-4 h-4" />}
@@ -386,7 +389,7 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
           ))}
         </div>
 
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           {description.description} <span className="italic">{description.exemple}</span>
         </p>
 
@@ -421,7 +424,7 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
               <button
                 type="button"
                 onClick={() => setEnEdition(null)}
-                className="app-btn-icon h-8 w-8"
+                className="app-btn-icon h-11 w-11 sm:h-8 sm:w-8"
                 aria-label="Annuler"
               >
                 <X className="h-4 w-4" />
@@ -472,13 +475,10 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
 
         <form
           onSubmit={ajouter}
-          className={`grid grid-cols-1 gap-3 ${description.deuxNiveaux ? "sm:grid-cols-[1fr_1fr_auto]" : "sm:grid-cols-[1fr_auto]"}`}
+          className={`grid grid-cols-1 gap-4 border-t border-border pt-5 ${description.deuxNiveaux ? "sm:grid-cols-[1fr_1fr_auto]" : "sm:grid-cols-[1fr_auto]"}`}
         >
           <div>
-            <label
-              htmlFor="liste-nom"
-              className="mb-1 block text-xs font-medium text-muted-foreground"
-            >
+            <label htmlFor="liste-nom" className="mb-2 block text-sm font-medium text-foreground">
               Nouvelle valeur
             </label>
             <input
@@ -503,7 +503,7 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
             <div>
               <label
                 htmlFor="liste-parent"
-                className="mb-1 block text-xs font-medium text-muted-foreground"
+                className="mb-2 block text-sm font-medium text-foreground"
               >
                 Rangée sous
               </label>
@@ -589,7 +589,9 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
                 {archivees.map((v) => (
                   <div key={v.id} className="app-list-row justify-between gap-3">
                     <span className="min-w-0">
-                      <span className="app-list-primary block">{v.nom}</span>
+                      <span className="block whitespace-normal break-words text-sm font-semibold text-foreground">
+                        {v.nom}
+                      </span>
                       <span className="app-list-secondary block">
                         {(compteParValeur[v.id] ?? 0) > 0
                           ? `Toujours lisible sur ${compteParValeur[v.id]} enregistrement${(compteParValeur[v.id] ?? 0) > 1 ? "s" : ""}`
@@ -600,7 +602,7 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
                       type="button"
                       onClick={() => void archiver(v, true)}
                       disabled={enCours}
-                      className="app-btn-icon h-8 w-8"
+                      className="app-btn-icon h-11 w-11 sm:h-8 sm:w-8"
                       aria-label={`Remettre ${v.nom} en service`}
                     >
                       <ArchiveRestore className="h-3.5 w-3.5" />
@@ -615,6 +617,7 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
 
       <SettingsAdvanced description="Droits de création dans les formulaires et libellés des dépenses.">
         <SettingsSection
+          layout="content"
           title="Qui complète les listes"
           description="Depuis un formulaire, sans passer par cet écran."
           icon={<Plus className="w-4 h-4" />}
@@ -663,6 +666,7 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
         </SettingsSection>
 
         <SettingsSection
+          layout="content"
           title="Le nom du champ « Effectué par »"
           description="Dans une dépense, qui a sorti l'argent."
           icon={<Pencil className="w-4 h-4" />}
