@@ -274,6 +274,7 @@ export const SettingsLayout: React.FC<SettingsLayoutProps> = ({
   const [directory, setDirectory] = useState(initialDirectory);
   useEffect(() => setDirectory(initialDirectory), [initialDirectory]);
   const [query, setQuery] = useState("");
+  const shell = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const normalise = (value: string) =>
@@ -295,11 +296,14 @@ export const SettingsLayout: React.FC<SettingsLayoutProps> = ({
   const select = (tab: SettingsTab) => {
     onTabChange(tab);
     setDirectory(false);
-    requestAnimationFrame(() => heading.current?.focus());
+    requestAnimationFrame(() => {
+      shell.current?.scrollIntoView({ block: "start" });
+      heading.current?.focus({ preventScroll: true });
+    });
   };
   return (
-    <div className="settings-shell min-w-0 space-y-5 pb-16">
-      <div className="app-page-head">
+    <div ref={shell} data-directory={directory} className="settings-shell min-w-0 space-y-5 pb-16">
+      <div className="app-page-head settings-directory-head">
         <div className="app-page-head-text">
           <span className="app-page-icon" aria-hidden="true">
             <SettingsIcon />
@@ -315,6 +319,22 @@ export const SettingsLayout: React.FC<SettingsLayoutProps> = ({
             Retour
           </button>
         )}
+      </div>
+      <div className="settings-section-back lg:hidden">
+        <button
+          type="button"
+          className="app-btn-ghost"
+          onClick={() => {
+            setDirectory(true);
+            requestAnimationFrame(() => {
+              shell.current?.scrollIntoView({ block: "start" });
+              search.current?.focus({ preventScroll: true });
+            });
+          }}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Tous les réglages
+        </button>
       </div>
       <div className="flex flex-col gap-6 lg:flex-row">
         <nav
@@ -368,17 +388,6 @@ export const SettingsLayout: React.FC<SettingsLayoutProps> = ({
           </div>
         </nav>
         <div className={`${directory ? "hidden" : "block"} min-w-0 flex-1 space-y-5 lg:block`}>
-          <button
-            type="button"
-            className="app-btn-ghost lg:hidden"
-            onClick={() => {
-              setDirectory(true);
-              requestAnimationFrame(() => search.current?.focus());
-            }}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Tous les réglages
-          </button>
           {current && (
             <div className="border-b border-border pb-4">
               <p className="mb-1 text-xs font-medium text-muted-foreground">
