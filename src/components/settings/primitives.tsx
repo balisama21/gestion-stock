@@ -1,4 +1,5 @@
-import React from "react";
+import React, { createContext, useContext } from "react";
+export const SettingsPageTitle = createContext<string | null>(null);
 import { Check, Loader2 } from "lucide-react";
 import { Toggle } from "../shared/Toggle";
 
@@ -29,42 +30,47 @@ export const SettingsSection: React.FC<SectionProps> = ({
   aside,
   tone = "default",
   children,
-}) => (
-  <section
-    className={`app-card overflow-hidden ${tone === "danger" ? "border-danger-border" : ""}`}
-  >
-    <header className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5">
-      <div className="flex min-w-0 gap-3">
-        {icon && (
-          <span
-            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
-              tone === "danger"
-                ? "border-danger-border bg-danger-soft t-danger"
-                : "border-border bg-muted text-muted-foreground"
-            }`}
-          >
-            {icon}
-          </span>
-        )}
-        <div className="min-w-0">
-          <h2
-            className={`text-base font-bold tracking-tight ${
-              tone === "danger" ? "t-danger" : "text-foreground"
-            }`}
-          >
-            {title}
-          </h2>
-          {description && (
-            <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+}) => {
+  const pageTitle = useContext(SettingsPageTitle);
+  return (
+    <section
+      className={`settings-section min-w-0 border-b border-border bg-card ${tone === "danger" ? "border-danger-border" : ""}`}
+    >
+      <header className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5">
+        <div className="flex min-w-0 gap-3">
+          {icon && (
+            <span
+              className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                tone === "danger"
+                  ? "border-danger-border bg-danger-soft t-danger"
+                  : "border-border bg-muted text-muted-foreground"
+              }`}
+            >
+              {icon}
+            </span>
           )}
+          <div className="min-w-0">
+            {pageTitle !== title && (
+              <h2
+                className={`text-base font-bold tracking-tight ${
+                  tone === "danger" ? "t-danger" : "text-foreground"
+                }`}
+              >
+                {title}
+              </h2>
+            )}
+            {description && (
+              <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+            )}
+          </div>
         </div>
-      </div>
-      {aside && <div className="shrink-0">{aside}</div>}
-    </header>
+        {aside && <div className="shrink-0">{aside}</div>}
+      </header>
 
-    <div className="divide-y divide-border">{children}</div>
-  </section>
-);
+      <div className="divide-y divide-border">{children}</div>
+    </section>
+  );
+};
 
 interface RowProps {
   label: string;
@@ -84,15 +90,14 @@ export const SettingsRow: React.FC<RowProps> = ({ label, hint, htmlFor, stacked,
     }`}
   >
     <div className={stacked ? "mb-2" : "min-w-0 sm:max-w-[55%]"}>
-      <label
-        htmlFor={htmlFor}
-        className="block text-sm font-semibold text-foreground"
-      >
+      <label htmlFor={htmlFor} className="block text-sm font-semibold text-foreground">
         {label}
       </label>
       {hint && <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{hint}</p>}
     </div>
-    <div className={stacked ? "" : "mt-2 w-full sm:mt-0 sm:w-auto sm:min-w-[15rem] sm:shrink-0"}>
+    <div
+      className={stacked ? "" : "mt-2 w-full sm:mt-0 sm:w-auto sm:max-w-[55%] sm:min-w-0 sm:flex-1"}
+    >
       {children}
     </div>
   </div>
@@ -147,7 +152,7 @@ export const SaveBar: React.FC<SaveBarProps> = ({
   return (
     <div className="sticky bottom-24 z-30 lg:bottom-4">
       <div
-        className="flex flex-col gap-3 rounded-2xl border border-border bg-card/95 p-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-4"
+        className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4"
         style={{ boxShadow: "var(--elev-3)" }}
       >
         <span className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -192,4 +197,20 @@ export const SettingsFeedback: React.FC<{
   >
     {children}
   </div>
+);
+
+export const SettingsAdvanced: React.FC<{
+  children: React.ReactNode;
+  description?: string;
+  initialOpen?: boolean;
+}> = ({ children, description, initialOpen = false }) => (
+  <details open={initialOpen || undefined} className="border-y border-border py-4">
+    <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-foreground">
+      Avancé
+      {description && (
+        <span className="mt-1 block text-xs font-normal text-muted-foreground">{description}</span>
+      )}
+    </summary>
+    <div className="mt-4 min-w-0 space-y-5">{children}</div>
+  </details>
 );

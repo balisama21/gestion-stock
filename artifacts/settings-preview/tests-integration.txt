@@ -1,0 +1,12 @@
+
+ RUN  v5.0.1 C:/Users/ADMIN/.codex/worktrees/parametres-simplifies/gestion-stock
+
+
+ Test Files  17 passed (17)
+      Tests  157 passed (157)
+   Start at  18:34:52
+   Duration  183.44s (environment 55%, tests 32%, import 11%, transform 2%)
+
+Environment  jsdom was created 17 times · 180.24s total, 55% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments

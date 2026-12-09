@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { StoreSettings, Seller, LocaleSetting, CapitalSummary, Sale, Product } from "../types";
-import { SettingsLayout, SettingsTab } from "./settings/SettingsLayout";
+import { SettingsLayout, SettingsTab, resolveSettingsTab } from "./settings/SettingsLayout";
 import { supabase } from "../lib/supabase";
 import { useWorkspace } from "../hooks/useWorkspace";
 import { useAuth } from "../hooks/useAuth";
@@ -16,8 +16,9 @@ import { StoreSection, type StoreFormValues } from "./settings/StoreSection";
 import { TeamSection, type TeamMember, type RecoveryRequest } from "./settings/TeamSection";
 import { TransfertBoutiqueSection } from "./settings/TransfertBoutiqueSection";
 import { ABONNEMENT_MOIS_JOURS, PRIX_A_VIE, PRIX_MENSUEL, type FormuleCode } from "../lib/offres";
-import { ChampsPersonnalisesSection } from "./settings/ChampsPersonnalisesSection";
-import { VocabulaireSection } from "./settings/VocabulaireSection";
+import { ExistingSettings } from "./settings/ExistingSettings";
+import { SettingsAdvanced } from "./settings/primitives";
+
 import { RappelsSection } from "./settings/RappelsSection";
 import {
   AlertesStockSection,
@@ -192,7 +193,10 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
   // L ecran est demonte des qu on quitte l onglet Parametres : l etat
   // initial est donc relu a chaque arrivee, et le raccourci du logo tombe
   // bien sur la bonne section a chaque fois.
-  const [activeTab, setActiveTab] = useState<SettingsTab>(sectionInitiale ?? "compte");
+  const [requestedTab, setActiveTab] = useState<SettingsTab>(sectionInitiale ?? "compte");
+  useEffect(() => {
+    if (sectionInitiale) setActiveTab(sectionInitiale);
+  }, [sectionInitiale]);
   const workspace = useWorkspace();
   const { user, profile, refreshProfile, reauthenticate, updatePassword } = useAuth();
 
@@ -284,6 +288,7 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
     }
 
     setSavingStore(true);
+    setStoreSaved(false);
     try {
       // masterPin et enablePinSecurity ne sont volontairement PAS envoyés
       // ici : ils s'éditent dans l'onglet Sécurité et sont stockés dans
@@ -292,6 +297,8 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
       await onUpdateSettings(modifies);
       setStoreSaved(true);
       setTimeout(() => setStoreSaved(false), 3000);
+    } catch (error) {
+      signalerErreur(error instanceof Error ? error.message : "Enregistrement impossible.");
     } finally {
       setSavingStore(false);
     }
@@ -924,8 +931,17 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
     }
   };
 
+  const activeTab = resolveSettingsTab(
+    requestedTab,
+    workspace.isOwner,
+    estAdminPlateforme,
+    boutiqueDeMarque,
+  );
+
   return (
     <SettingsLayout
+      key={workspace.activeStore?.id}
+      initialDirectory={!sectionInitiale}
       activeTab={activeTab}
       onTabChange={setActiveTab}
       isOwner={workspace.isOwner}
@@ -1012,15 +1028,27 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
         />
       )}
 
+      {activeTab === "boutique" && workspace.isOwner && (
+        <ExistingSettings
+          champs={champsPersonnalises}
+          personnalisation={personnalisation}
+          onUpdate={onUpdateChampPersonnalise}
+          onSave={onSavePersonnalisation}
+          initialOpen={requestedTab === "champs" || requestedTab === "vocabulaire"}
+        />
+      )}
+
       {/* Supprimer la boutique ouverte, et elle seule. Le compte et les
           autres boutiques restent : voir deleteStore dans useWorkspace. */}
       {activeTab === "boutique" && workspace.isOwner && workspace.activeStore && (
-        <SuppressionBoutiqueSection
-          nomBoutique={workspace.activeStore.name}
-          derniere={workspace.accessibleStores.length <= 1}
-          reauthentifier={reauthenticate}
-          supprimer={() => workspace.deleteStore(workspace.activeStore!.id)}
-        />
+        <SettingsAdvanced description="Suppression définitive de cette boutique.">
+          <SuppressionBoutiqueSection
+            nomBoutique={workspace.activeStore.name}
+            derniere={workspace.accessibleStores.length <= 1}
+            reauthentifier={reauthenticate}
+            supprimer={() => workspace.deleteStore(workspace.activeStore!.id)}
+          />
+        </SettingsAdvanced>
       )}
 
       {activeTab === "documents" && (
@@ -1052,13 +1080,6 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
         />
       )}
 
-      {activeTab === "vocabulaire" && (
-        <VocabulaireSection
-          personnalisation={lirePersonnalisation(personnalisation)}
-          onSave={onSavePersonnalisation}
-        />
-      )}
-
       {activeTab === "rappels" && (
         <RappelsSection
           personnalisation={lirePersonnalisation(personnalisation)}
@@ -1076,15 +1097,6 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
 
       {activeTab === "photos-sections" && estAdminPlateforme && <PhotosSectionsSection />}
       {activeTab === "ia" && estAdminPlateforme && <AdminIASection />}
-
-      {activeTab === "champs" && (
-        <ChampsPersonnalisesSection
-          champs={champsPersonnalises}
-          onAdd={onAddChampPersonnalise}
-          onUpdate={onUpdateChampPersonnalise}
-          onDelete={onDeleteChampPersonnalise}
-        />
-      )}
 
       {activeTab === "equipe" && (
         <TeamSection
@@ -1138,11 +1150,13 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
       )}
 
       {activeTab === "equipe" && boutiqueTransmissible && (
-        <TransfertBoutiqueSection
-          nomBoutique={boutiqueTransmissible.name}
-          membres={realMembers}
-          onTransferer={handleTransfererBoutique}
-        />
+        <SettingsAdvanced description="Transférer la propriété de cette boutique.">
+          <TransfertBoutiqueSection
+            nomBoutique={boutiqueTransmissible.name}
+            membres={realMembers}
+            onTransferer={handleTransfererBoutique}
+          />
+        </SettingsAdvanced>
       )}
 
       {activeTab === "paiement" && !boutiqueDeMarque && (

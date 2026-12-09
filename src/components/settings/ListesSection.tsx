@@ -1,3 +1,4 @@
+import { signalerErreur } from "../../lib/messages";
 import React, { useMemo, useRef, useState } from "react";
 import {
   Archive,
@@ -13,7 +14,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { SettingsSection } from "./primitives";
+import { SettingsSection, SettingsAdvanced } from "./primitives";
 import type { Database } from "../../lib/database.types";
 import type { Personnalisation } from "../../lib/personnalisation";
 import {
@@ -237,10 +238,14 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
     v && typeof v === "object" && !Array.isArray(v) ? { ...(v as Record<string, unknown>) } : {};
 
   const changerQuiPeutAjouter = async (choix: QuiPeutAjouter) => {
-    await onSavePersonnalisation({
-      ...personnalisation,
-      listes: { ...objetOuVide(personnalisation.listes), ajoutDepuisFormulaire: choix },
-    });
+    try {
+      await onSavePersonnalisation({
+        ...personnalisation,
+        listes: { ...objetOuVide(personnalisation.listes), ajoutDepuisFormulaire: choix },
+      });
+    } catch (e) {
+      signalerErreur(e instanceof Error ? e.message : "Enregistrement impossible.");
+    }
   };
 
   const enregistrerLibelle = async () => {
@@ -249,7 +254,13 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
     // Clé absente : le champ suit le logiciel plutôt qu'un choix figé.
     if (propre && propre !== LIBELLE_EFFECTUE_PAR) libelles.effectuePar = propre;
     else delete libelles.effectuePar;
-    await onSavePersonnalisation({ ...personnalisation, libelles });
+    setLibelleEnregistre(false);
+    try {
+      await onSavePersonnalisation({ ...personnalisation, libelles });
+    } catch (e) {
+      signalerErreur(e instanceof Error ? e.message : "Enregistrement impossible.");
+      return;
+    }
     setLibelleEnregistre(true);
     window.setTimeout(() => setLibelleEnregistre(false), 3000);
   };
@@ -602,82 +613,84 @@ export const ListesSection: React.FC<ListesSectionProps> = ({
         )}
       </SettingsSection>
 
-      <SettingsSection
-        title="Qui complète les listes"
-        description="Depuis un formulaire, sans passer par cet écran."
-        icon={<Plus className="w-4 h-4" />}
-      >
-        <div className="space-y-2">
-          {(
-            [
-              {
-                cle: "tous" as const,
-                titre: "Tout le monde",
-                aide: "Chacun ajoute la valeur qui lui manque au moment où elle lui manque. C'est le réglage actuel.",
-              },
-              {
-                cle: "responsables" as const,
-                titre: "Administrateurs et managers",
-                aide: "Les autres choisissent dans la liste existante. Moins de doublons, mais une vente peut attendre.",
-              },
-            ] satisfies { cle: QuiPeutAjouter; titre: string; aide: string }[]
-          ).map((choix) => (
-            <label
-              key={choix.cle}
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${
-                reglages.ajoutDepuisFormulaire === choix.cle
-                  ? "border-primary bg-success-soft"
-                  : "border-border"
-              }`}
-            >
-              <input
-                type="radio"
-                name="qui-peut-ajouter"
-                className="mt-1"
-                checked={reglages.ajoutDepuisFormulaire === choix.cle}
-                onChange={() => void changerQuiPeutAjouter(choix.cle)}
-              />
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-foreground">{choix.titre}</span>
-                <span className="block text-xs text-muted-foreground">{choix.aide}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Ce réglage est vérifié par la base, pas seulement par l&apos;écran : un formulaire modifié
-          n&apos;y échappe pas.
-        </p>
-      </SettingsSection>
+      <SettingsAdvanced description="Droits de création dans les formulaires et libellés des dépenses.">
+        <SettingsSection
+          title="Qui complète les listes"
+          description="Depuis un formulaire, sans passer par cet écran."
+          icon={<Plus className="w-4 h-4" />}
+        >
+          <div className="space-y-2">
+            {(
+              [
+                {
+                  cle: "tous" as const,
+                  titre: "Tout le monde",
+                  aide: "Chacun ajoute la valeur qui lui manque au moment où elle lui manque. C'est le réglage actuel.",
+                },
+                {
+                  cle: "responsables" as const,
+                  titre: "Administrateurs et managers",
+                  aide: "Les autres choisissent dans la liste existante. Moins de doublons, mais une vente peut attendre.",
+                },
+              ] satisfies { cle: QuiPeutAjouter; titre: string; aide: string }[]
+            ).map((choix) => (
+              <label
+                key={choix.cle}
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${
+                  reglages.ajoutDepuisFormulaire === choix.cle
+                    ? "border-primary bg-success-soft"
+                    : "border-border"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="qui-peut-ajouter"
+                  className="mt-1"
+                  checked={reglages.ajoutDepuisFormulaire === choix.cle}
+                  onChange={() => void changerQuiPeutAjouter(choix.cle)}
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-foreground">{choix.titre}</span>
+                  <span className="block text-xs text-muted-foreground">{choix.aide}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Ce réglage est vérifié par la base, pas seulement par l&apos;écran : un formulaire
+            modifié n&apos;y échappe pas.
+          </p>
+        </SettingsSection>
 
-      <SettingsSection
-        title="Le nom du champ « Effectué par »"
-        description="Dans une dépense, qui a sorti l'argent."
-        icon={<Pencil className="w-4 h-4" />}
-      >
-        <p className="text-sm text-muted-foreground">
-          Ce champ s&apos;appelait « Vendeur », et ne désignait déjà plus un vendeur : c&apos;est la
-          personne qui a fait la dépense, membre de l&apos;équipe ou non. Certains disent «
-          Exécutant », d&apos;autres « Responsable de l&apos;achat ».
-        </p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <input
-            type="text"
-            className="app-field flex-1"
-            placeholder="Effectué par"
-            value={libelle}
-            onChange={(e) => setLibelle(e.target.value)}
-          />
-          <button
-            type="button"
-            onClick={() => void enregistrerLibelle()}
-            className="app-btn-primary shrink-0"
-          >
-            <Save className="h-4 w-4" />
-            {libelleEnregistre ? "Enregistré" : "Enregistrer"}
-          </button>
-        </div>
-      </SettingsSection>
+        <SettingsSection
+          title="Le nom du champ « Effectué par »"
+          description="Dans une dépense, qui a sorti l'argent."
+          icon={<Pencil className="w-4 h-4" />}
+        >
+          <p className="text-sm text-muted-foreground">
+            Ce champ s&apos;appelait « Vendeur », et ne désignait déjà plus un vendeur : c&apos;est
+            la personne qui a fait la dépense, membre de l&apos;équipe ou non. Certains disent «
+            Exécutant », d&apos;autres « Responsable de l&apos;achat ».
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input
+              type="text"
+              className="app-field flex-1"
+              placeholder="Effectué par"
+              value={libelle}
+              onChange={(e) => setLibelle(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => void enregistrerLibelle()}
+              className="app-btn-primary shrink-0"
+            >
+              <Save className="h-4 w-4" />
+              {libelleEnregistre ? "Enregistré" : "Enregistrer"}
+            </button>
+          </div>
+        </SettingsSection>
+      </SettingsAdvanced>
     </div>
   );
 };

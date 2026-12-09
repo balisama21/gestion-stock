@@ -1,0 +1,655 @@
+{
+  "checks": [
+    {
+      "width": 320,
+      "dark": false,
+      "section": "compte",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "securite",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "notifications",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "preferences",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "boutique",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "documents",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "categories",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "prix",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "rappels",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "alertes-stock",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "equipe",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "paiement",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "metier",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "inspiration",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "phrases",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "photos-haut",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "photos-sections",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": false,
+      "section": "ia",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "compte",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "securite",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "notifications",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "preferences",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "boutique",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "documents",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "categories",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "prix",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "rappels",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "alertes-stock",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "equipe",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "paiement",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "metier",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "inspiration",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "phrases",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "photos-haut",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "photos-sections",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "dark": true,
+      "section": "ia",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "compte",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "securite",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "notifications",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "preferences",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "boutique",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "documents",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "categories",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "prix",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "rappels",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "alertes-stock",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "equipe",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "paiement",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "metier",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "inspiration",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "phrases",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "photos-haut",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "photos-sections",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "section": "ia",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "compte",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "securite",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "notifications",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "preferences",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "boutique",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "documents",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "categories",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "prix",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "rappels",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "alertes-stock",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "equipe",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "paiement",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "metier",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "inspiration",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "phrases",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "photos-haut",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "photos-sections",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "section": "ia",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "compte",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "securite",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "notifications",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "preferences",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "boutique",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "documents",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "categories",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "prix",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "rappels",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "alertes-stock",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "equipe",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "paiement",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "metier",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "inspiration",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "phrases",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "photos-haut",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "photos-sections",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "section": "ia",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "compte",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "securite",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "notifications",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "preferences",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "boutique",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "documents",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "categories",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "prix",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "rappels",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "alertes-stock",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "equipe",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "paiement",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "metier",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "inspiration",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "phrases",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "photos-haut",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "photos-sections",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "dark": true,
+      "section": "ia",
+      "overflow": false
+    }
+  ],
+  "errors": [],
+  "keyboard": "SELECT",
+  "flows": "save/reopen/failure/unauthorized/brand/restore/field passed"
+}

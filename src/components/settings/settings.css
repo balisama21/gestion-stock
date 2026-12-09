@@ -1,0 +1,37 @@
+/* Le même traitement s'applique aux formulaires personnels, boutique et plateforme. */
+.settings-shell .app-card {
+  border-radius: 0.5rem;
+  box-shadow: none;
+  background-image: none;
+}
+.settings-shell .settings-section {
+  border-radius: 0.5rem;
+}
+.settings-shell :is(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.settings-shell :is(button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.settings-shell :is(p, label, h2, h3) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 639px) {
+  .settings-shell :is(button, summary, select, input:not([type="checkbox"]):not([type="radio"])) {
+    min-height: 44px;
+  }
+  .settings-shell .app-field {
+    font-size: 16px;
+  }
+  .settings-shell .app-page-head {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .settings-shell .app-page-head > .app-btn-secondary {
+    width: auto;
+    flex-shrink: 0;
+  }
+}
