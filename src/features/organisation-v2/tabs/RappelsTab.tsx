@@ -1,5 +1,6 @@
 import { ReglageRappelsAppareil } from "../../../components/ReglageRappelsAppareil";
-import React from "react";
+import React, { useState } from "react";
+import { Smartphone } from "lucide-react";
 import { libelleQuand, prochaineOccurrence } from "../../../lib/rappels";
 import { useNotificationPrefs } from "../../../lib/notificationPrefs";
 import { useOrg } from "../contexte";
@@ -12,8 +13,11 @@ import {
   IcCarton,
   IcCloche,
   IcHorloge,
+  IcPlus,
+  IcSuivant,
   IcTache,
 } from "../components/icones";
+import "./RappelsTab.css";
 
 /**
  * LES ALERTES AUTOMATIQUES — lecture seule
@@ -40,6 +44,8 @@ interface Regle {
   actif?: boolean;
 }
 
+type FiltreRappel = "tous" | "actifs" | "desactives";
+
 export const RappelsTab: React.FC = () => {
   const {
     rappelsPortee,
@@ -55,6 +61,18 @@ export const RappelsTab: React.FC = () => {
     chargement,
   } = useOrg();
   const [prefs] = useNotificationPrefs();
+  const [filtre, setFiltre] = useState<FiltreRappel>("tous");
+
+  const nbActifs = rappelsPortee.filter((r) => r.actif).length;
+  const rappelsAffiches = rappelsPortee.filter(
+    (r) => filtre === "tous" || r.actif === (filtre === "actifs"),
+  );
+  const filtres: { cle: FiltreRappel; libelle: string; nombre: number }[] = [
+    { cle: "tous", libelle: "Tous", nombre: rappelsPortee.length },
+    { cle: "actifs", libelle: "Actifs", nombre: nbActifs },
+    { cle: "desactives", libelle: "Désactivés", nombre: rappelsPortee.length - nbActifs },
+  ];
+  const chargementInitial = chargement.rappels && rappelsPortee.length === 0;
 
   const prochains = rappelsPortee
     .filter((r) => r.actif)
@@ -112,129 +130,202 @@ export const RappelsTab: React.FC = () => {
   ).filter((r) => droits.voitModule(r.module));
 
   return (
-    <div className="grid">
-      <article className="card s7">
-        <div className="ch">
-          <h2>
-            <IcCloche />
-            Mes rappels
-          </h2>
+    <div className="org-rappels">
+      <article className="org-rappels-panel" aria-labelledby="org-rappels-liste">
+        <header className="org-rappels-entete">
+          <div className="org-rappels-titre">
+            <span className="org-rappels-icone" aria-hidden="true">
+              <IcCloche />
+            </span>
+            <div>
+              <h2 id="org-rappels-liste">Rappels enregistrés</h2>
+              <p>Consultez ou mettez en pause vos rappels.</p>
+            </div>
+          </div>
           {droits.creerRappel && (
             <button
-              className="btn sm"
+              className="btn org-rappels-nouveau"
               type="button"
               onClick={() => ouvrir({ kind: "nouveau", quoi: "rappel" })}
             >
-              + Nouveau rappel
+              <IcPlus /> Nouveau rappel
             </button>
           )}
-        </div>
-        <ReglageRappelsAppareil />
+        </header>
+
         {erreurs.rappels ? (
           <p className="erreur">Les rappels n'ont pas pu être chargés : {erreurs.rappels}</p>
-        ) : chargement.rappels && rappelsPortee.length === 0 ? (
+        ) : chargementInitial ? (
           <p className="none">Chargement des rappels…</p>
         ) : rappelsPortee.length === 0 ? (
           <EtatVide
             neutre
             titre="Aucun rappel"
-            detail="Ce que vous voulez qu'on vous redise apparaîtra ici."
+            detail={
+              droits.creerRappel
+                ? "Créez un rappel pour ne pas oublier une action à faire."
+                : "Les rappels de cette vue apparaîtront ici."
+            }
           />
         ) : (
-          <div>
-            {rappelsPortee.map((r) => {
-              const p = r.actif ? prochaineOccurrence(r, maintenant) : null;
-              const pour = r.destinataire_id !== moiId ? ` · pour ${nom(r.destinataire_id)}` : "";
-              return (
-                <div className="rule" key={r.id}>
-                  <span className="ic">
-                    <IcCloche />
+          <>
+            <div className="org-rappels-filtres" role="group" aria-label="Filtrer les rappels">
+              {filtres.map(({ cle, libelle, nombre }) => (
+                <button
+                  key={cle}
+                  type="button"
+                  aria-pressed={filtre === cle}
+                  onClick={() => setFiltre(cle)}
+                >
+                  {libelle}{" "}
+                  <span className="num" aria-hidden="true">
+                    {nombre}
                   </span>
-                  <button
-                    className="rtxt"
-                    type="button"
-                    onClick={() => ouvrir({ kind: "rappel", id: r.id })}
-                  >
-                    <b>{r.titre}</b>
-                    <small>
-                      {libelleQuand(r)}
-                      {pour}
-                      {r.actif
-                        ? p
-                          ? ` · prochain ${relatif(jourLocal(p), aujourdhui)} à ${heureMinute(p)}`
-                          : " · plus de déclenchement à venir"
-                        : " · désactivé"}
-                    </small>
-                  </button>
-                  <Interrupteur
-                    actif={r.actif}
-                    label={`Activer ${r.titre}`}
-                    disabled={actionsRappels.occupe !== null}
-                    onChange={() => actionsRappels.basculer(r.id, !r.actif)}
-                  />
-                </div>
-              );
-            })}
-          </div>
+                </button>
+              ))}
+            </div>
+
+            {rappelsAffiches.length === 0 ? (
+              <p className="none" role="status">
+                {filtre === "actifs"
+                  ? "Aucun rappel actif dans la liste"
+                  : "Aucun rappel désactivé"}
+              </p>
+            ) : (
+              <ul className="org-rappels-lignes" role="list">
+                {rappelsAffiches.map((r) => {
+                  const suivant = r.actif ? prochaineOccurrence(r, maintenant) : null;
+                  const pour =
+                    r.destinataire_id !== moiId ? ` · pour ${nom(r.destinataire_id)}` : "";
+                  return (
+                    <li className="org-rappels-ligne" key={r.id}>
+                      <button
+                        className="org-rappels-ouvrir"
+                        type="button"
+                        onClick={() => ouvrir({ kind: "rappel", id: r.id })}
+                      >
+                        <span
+                          className="org-rappels-icone org-rappels-icone-ligne"
+                          aria-hidden="true"
+                        >
+                          <IcCloche />
+                        </span>
+                        <span className="org-rappels-libelle">
+                          <b>{r.titre}</b>
+                          <small>
+                            {libelleQuand(r)}
+                            {pour}
+                          </small>
+                          {r.actif && !suivant && <small>Plus de déclenchement à venir</small>}
+                        </span>
+                        <IcSuivant />
+                      </button>
+                      <span className="org-rappels-etat">
+                        <Interrupteur
+                          actif={r.actif}
+                          label={`Activer ${r.titre}`}
+                          disabled={actionsRappels.occupe !== null}
+                          onChange={() => actionsRappels.basculer(r.id, !r.actif)}
+                        />
+                        <small aria-hidden="true">{r.actif ? "Actif" : "Désactivé"}</small>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
         )}
       </article>
 
-      <article className="card s5">
-        <div className="ch">
-          <h2>
-            <IcHorloge />
-            Prochains déclenchements
-          </h2>
-        </div>
-        <div>
-          {prochains.length === 0 ? (
-            <p className="none">Aucun rappel actif</p>
+      <div className="org-rappels-a-cote">
+        <article
+          className="org-rappels-panel org-rappels-prochains"
+          aria-labelledby="org-rappels-prochains"
+        >
+          <header className="org-rappels-titre">
+            <span className="org-rappels-icone" aria-hidden="true">
+              <IcHorloge />
+            </span>
+            <div>
+              <h2 id="org-rappels-prochains">Prochains déclenchements</h2>
+              <p>Les rappels à venir, du plus proche au plus éloigné.</p>
+            </div>
+          </header>
+          {erreurs.rappels ? (
+            <p className="none">Horaires indisponibles pour le moment.</p>
+          ) : chargementInitial ? (
+            <p className="none">Chargement des horaires…</p>
+          ) : prochains.length === 0 ? (
+            <p className="none">
+              {nbActifs > 0 ? "Aucun déclenchement à venir" : "Aucun rappel actif"}
+            </p>
           ) : (
-            prochains.map(({ r, quand }) => (
-              <div className="next-fire" key={r.id}>
-                <span>{r.titre}</span>
-                <span className="when">
-                  {majuscule(relatif(jourLocal(quand), aujourdhui))} · {heureMinute(quand)}
-                </span>
-              </div>
-            ))
+            <ol className="org-rappels-lignes" role="list">
+              {prochains.map(({ r, quand }) => (
+                <li key={r.id}>
+                  <button
+                    className="org-rappels-horaire"
+                    type="button"
+                    onClick={() => ouvrir({ kind: "rappel", id: r.id })}
+                  >
+                    <span className="org-rappels-libelle">
+                      <b>{r.titre}</b>
+                      {r.destinataire_id !== moiId && <small>Pour {nom(r.destinataire_id)}</small>}
+                    </span>
+                    <time className="num" dateTime={quand.toISOString()}>
+                      <small>{majuscule(relatif(jourLocal(quand), aujourdhui))}</small>
+                      <b>{heureMinute(quand)}</b>
+                    </time>
+                  </button>
+                </li>
+              ))}
+            </ol>
           )}
+        </article>
+
+        <div className="org-rappels-appareil">
+          <span className="org-rappels-icone" aria-hidden="true">
+            <Smartphone />
+          </span>
+          <ReglageRappelsAppareil />
         </div>
-      </article>
+      </div>
 
       {regles.length > 0 && (
-        <article className="card s12">
-          <div className="ch">
-            <h2>
-              <IcAlerte />
-              Alertes automatiques
-            </h2>
+        <article className="org-rappels-automatiques" aria-labelledby="org-rappels-regles">
+          <header className="org-rappels-entete">
+            <div className="org-rappels-titre">
+              <span className="org-rappels-icone" aria-hidden="true">
+                <IcAlerte />
+              </span>
+              <div>
+                <h2 id="org-rappels-regles">Alertes automatiques</h2>
+                <p>Ce que la boutique vous signale dans la cloche.</p>
+              </div>
+            </div>
             <button className="link" type="button" onClick={() => ouvrir({ kind: "params" })}>
               Paramètres → Rappels
             </button>
-          </div>
-          <p className="intro">
-            Ce que la boutique vous signale toute seule. Tout arrive dans la cloche, en haut de
-            l'écran.
-          </p>
-          <div>
+          </header>
+          <ul className="org-rappels-regles" role="list">
             {regles.map(({ cle, Ic, titre, sous, actif }) => (
-              <div className="rule" key={cle}>
-                <span className="ic">
+              <li className="org-rappels-regle" key={cle}>
+                <span className="org-rappels-icone org-rappels-icone-ligne" aria-hidden="true">
                   <Ic />
                 </span>
-                <div className="rtxt">
+                <div className="org-rappels-libelle">
                   <b>{titre}</b>
                   <small>{sous}</small>
+                  {actif === false ? (
+                    <span className="tag grey">Coupée sur cet appareil</span>
+                  ) : (
+                    <span className="tag ok">Toujours active</span>
+                  )}
                 </div>
-                {actif === false ? (
-                  <span className="tag grey">coupée sur cet appareil</span>
-                ) : (
-                  <span className="tag ok">toujours active</span>
-                )}
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </article>
       )}
     </div>

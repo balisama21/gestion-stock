@@ -1,0 +1,337 @@
+.org2 .org-tasks {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.org2 .org-tasks-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.org2 .org-task-metric {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 9px;
+  row-gap: 4px;
+  padding: 12px 14px;
+}
+
+.org2 .org-task-metric + .org-task-metric {
+  border-inline-start: 1px solid var(--line);
+}
+
+.org2 .org-task-metric--today {
+  background: var(--accent-soft);
+}
+
+.org2 .org-task-metric-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.org2 .org-task-metric-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.org2 .org-task-metric--today .org-task-metric-icon,
+.org2 .org-task-metric--done .org-task-metric-icon {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.org2 .org-task-metric--late .org-task-metric-icon {
+  background: var(--crit-soft);
+  color: var(--crit);
+}
+
+.org2 .org-task-metric b {
+  font-size: clamp(1.35rem, 3cqw, 1.65rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.org2 .org-task-metric--late b {
+  color: var(--crit);
+}
+
+.org2 .org-task-metric small {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-size: 0.79rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.org2 .org-tasks-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 6px;
+}
+
+.org2 .org-tasks-head h2 {
+  font-size: 1.08rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.org2 .org-tasks-count {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.org2 .org-tasks-finder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.org2 .org-tasks-finder .search {
+  min-width: min(100%, 210px);
+  min-height: 44px;
+}
+
+.org2 .org-tasks-finder .search input {
+  min-width: 0;
+}
+
+.org2 .org-tasks-finder .seg {
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.org2 .org-tasks-finder .seg button {
+  min-height: 36px;
+  height: auto;
+  padding: 4px 9px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.org2 .org-tasks-finder .seg button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  box-shadow: none;
+}
+
+.org2 .org-tasks-focus {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  padding-inline-start: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 0.81rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.org2 .org-tasks-focus-clear {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 9px;
+}
+
+.org2 .org-tasks-focus-clear:hover {
+  background: var(--surface);
+}
+
+.org2 .org-tasks-focus-clear svg {
+  width: 16px;
+  height: 16px;
+}
+
+.org2 .org-tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.org2 .org-tasks-group {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.org2 .org-tasks-group .group-h {
+  padding: 8px 12px;
+  border-radius: 11px 11px 0 0;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.org2 .org-tasks-group .group-h.crit {
+  background: var(--crit-soft);
+  color: var(--crit);
+}
+
+.org2 .org-tasks-group .group-h .num {
+  min-width: 1.55rem;
+  text-align: center;
+  border-radius: 10px;
+  padding: 1px 5px;
+  background: var(--surface);
+}
+
+.org2 .org-tasks-group .row {
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px;
+}
+
+.org2 .org-tasks-group .row .title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.org2 .org-tasks-group .row .meta {
+  gap: 3px 8px;
+  overflow-wrap: anywhere;
+}
+
+.org2 .org-tasks-group .row .check,
+.org2 .org-tasks-group .row .check[aria-checked="true"] {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: transparent;
+}
+
+.org2 .org-tasks-group .row .check::before {
+  position: absolute;
+  inset: 9px;
+  border: 1.6px solid var(--muted);
+  border-radius: 6px;
+  background: var(--surface);
+  content: "";
+}
+
+.org2 .org-tasks-group .row .check[aria-checked="true"]::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.org2 .org-tasks-group .row .check svg {
+  position: relative;
+}
+
+.org2 .org-tasks-group .dotsbtn {
+  width: 38px;
+  height: 38px;
+}
+
+.org2 .org-tasks-empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.org2 .org-tasks-empty .empty {
+  width: 100%;
+}
+
+.org2 .org-tasks .mini-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@container org2 (max-width: 640px) {
+  .org2 .org-tasks-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .org2 .org-task-metric {
+    padding: 9px 10px;
+    column-gap: 7px;
+  }
+
+  .org2 .org-task-metric:nth-child(3) {
+    border-inline-start: 0;
+  }
+
+  .org2 .org-task-metric:nth-child(n + 3) {
+    border-block-start: 1px solid var(--line);
+  }
+
+  .org2 .org-task-metric--today {
+    border-start-end-radius: 13px;
+  }
+
+  .org2 .org-tasks-finder .search,
+  .org2 .org-tasks-finder .seg:first-of-type {
+    flex-basis: 100%;
+  }
+
+  .org2 .org-tasks-finder .seg:first-of-type button {
+    flex: 1 1 auto;
+  }
+
+  .org2 .org-tasks-finder .seg button {
+    min-height: 40px;
+  }
+}
+
+@container org2 (max-width: 420px) {
+  .org2 .org-tasks-group .row {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 3px 6px;
+    padding: 8px 6px;
+  }
+
+  .org2 .org-tasks-group .row .check {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .org2 .org-tasks-group .row .rtxt {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .org2 .org-tasks-group .row .rside {
+    display: contents;
+  }
+
+  .org2 .org-tasks-group .row .when {
+    grid-column: 2;
+    grid-row: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .org2 .org-tasks-group .row .dotsbtn {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}

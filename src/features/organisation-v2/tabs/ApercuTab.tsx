@@ -91,14 +91,18 @@ export const ApercuTab: React.FC = () => {
   return (
     <>
       <div className="grid org-overview">
-        <article className={voitEcheances ? "card s7" : "card s12"}>
+        <article
+          className={
+            voitEcheances || droits.voitTaches ? "card s7 org-planning" : "card s12 org-planning"
+          }
+        >
           <div className="ch">
             <div>
               <h2>
                 <IcAgenda />
                 Planning de la semaine
               </h2>
-              <p className="org-date">{date}</p>
+              <p className="org-date">Les sept prochains jours</p>
             </div>
             {droits.voitAgenda && (
               <button
@@ -113,7 +117,7 @@ export const ApercuTab: React.FC = () => {
               </button>
             )}
           </div>
-          <div className="week">
+          <div className="week" role="group" aria-label="Choisir le jour du planning">
             {septJours.map((j) => {
               const d = versDate(j);
               const types = [...new Set(semaine.filter((i) => i.jour === j).map((i) => i.type))];
@@ -123,12 +127,13 @@ export const ApercuTab: React.FC = () => {
                   type="button"
                   className={`wday${j === aujourdhui ? " today" : ""}${j === jourSemaine ? " sel" : ""}`}
                   aria-label={relatif(j, aujourdhui)}
+                  aria-current={j === aujourdhui ? "date" : undefined}
                   aria-pressed={j === jourSemaine}
                   onClick={() => setJourSemaine(j)}
                 >
                   <span className="dw">{majuscule(JOURS_COURTS[d.getDay()].slice(0, 2))}</span>
                   <span className="dn">{d.getDate()}</span>
-                  <span className="pts">
+                  <span className="pts" aria-hidden="true">
                     {types.map((t) => (
                       <i key={t} style={{ background: COULEUR_TYPE[t] }} />
                     ))}
@@ -136,6 +141,12 @@ export const ApercuTab: React.FC = () => {
                 </button>
               );
             })}
+          </div>
+          <div className="org-day-summary" role="status" aria-atomic="true">
+            <span>{date}</span>
+            {!planningIncomplet && (
+              <span className="org-count">{listeSemaine.length} à l’agenda</span>
+            )}
           </div>
           <div className="rows">
             {planningIncomplet && (
@@ -164,91 +175,102 @@ export const ApercuTab: React.FC = () => {
           </div>
         </article>
 
-        {voitEcheances && (
-          <article className="card s5 org-business">
-            <div className="ch">
-              <div>
-                <h2>
-                  <IcArgent />
-                  Échéances de la boutique
-                </h2>
-                <p className="org-date">En retard ou dans les sept prochains jours</p>
-              </div>
-            </div>
-            {echeancesProches.length === 0 ? (
-              <p className="none">Aucune échéance à suivre sur cette période.</p>
-            ) : (
-              <div className="rows">
-                {echeancesProches.slice(0, 4).map((ligne) => (
-                  <button
-                    key={ligne.id}
-                    className="row"
-                    type="button"
-                    onClick={() => ligne.onglet && o.naviguer(ligne.onglet, ligne.recherche)}
-                  >
-                    <span
-                      className="pt"
-                      style={{
-                        background: ligne.jour < aujourdhui ? "var(--crit)" : "var(--accent)",
-                      }}
-                    />
-                    <span className="rtxt">
-                      <span className="title">{ligne.titre}</span>
-                      <span className="meta">{ligne.detail}</span>
-                    </span>
-                    <span className={ligne.jour < aujourdhui ? "when crit" : "when"}>
-                      {relatif(ligne.jour, aujourdhui)}
-                    </span>
-                  </button>
-                ))}
-                {echeancesProches.length > 4 && (
-                  <button
-                    type="button"
-                    className="link"
-                    onClick={() =>
-                      ouvrir({ kind: "echeances", ids: echeancesProches.map((l) => l.id) })
-                    }
-                  >
-                    Voir les {echeancesProches.length} échéances
-                  </button>
+        {(voitEcheances || droits.voitTaches) && (
+          <div className="org-priorites">
+            {voitEcheances && (
+              <article className="card org-business">
+                <div className="ch">
+                  <div>
+                    <h2>
+                      <IcArgent />
+                      Échéances de la boutique
+                    </h2>
+                    <p className="org-date">En retard ou dans les sept prochains jours</p>
+                  </div>
+                </div>
+                {echeancesProches.length === 0 ? (
+                  <p className="none">Aucune échéance à suivre sur cette période.</p>
+                ) : (
+                  <div className="rows">
+                    {echeancesProches.slice(0, 4).map((ligne) => (
+                      <button
+                        key={ligne.id}
+                        className="row"
+                        type="button"
+                        onClick={() => ligne.onglet && o.naviguer(ligne.onglet, ligne.recherche)}
+                      >
+                        <span
+                          className="pt"
+                          style={{
+                            background: ligne.jour < aujourdhui ? "var(--crit)" : "var(--accent)",
+                          }}
+                        />
+                        <span className="rtxt">
+                          <span className="title">{ligne.titre}</span>
+                          <span className="meta">{ligne.detail}</span>
+                        </span>
+                        <span className={ligne.jour < aujourdhui ? "when crit" : "when"}>
+                          {relatif(ligne.jour, aujourdhui)}
+                        </span>
+                      </button>
+                    ))}
+                    {echeancesProches.length > 4 && (
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() =>
+                          ouvrir({ kind: "echeances", ids: echeancesProches.map((l) => l.id) })
+                        }
+                      >
+                        Voir les {echeancesProches.length} échéances
+                      </button>
+                    )}
+                  </div>
                 )}
-              </div>
+              </article>
             )}
-          </article>
-        )}
 
-        {droits.voitTaches && (
-          <article
-            className={droits.voitTouteLEquipe && o.portee === "equipe" ? "card s6" : "card s12"}
-          >
-            <div className="ch">
-              <h2>
-                <IcAlerte />
-                Tâches en retard
-              </h2>
-              <button className="link" type="button" onClick={() => allerA("taches")}>
-                Tout voir
-              </button>
-            </div>
-            <div className="rows">
-              {(o.erreurs.taches || o.chargement.taches) && retards.length === 0 ? (
-                <p className="none">
-                  {o.erreurs.taches ? "Les tâches sont indisponibles." : "Chargement des tâches…"}
-                </p>
-              ) : retards.length === 0 ? (
-                <EtatVide
-                  titre="Aucun retard"
-                  detail="Aucune tâche ouverte ne dépasse sa date prévue."
-                />
-              ) : (
-                retards.slice(0, 5).map((t) => <TacheLigne key={t.id} t={t} />)
-              )}
-            </div>
-          </article>
+            {droits.voitTaches && (
+              <article className="card org-overdue">
+                <div className="ch">
+                  <h2>
+                    <IcAlerte />
+                    Tâches en retard
+                  </h2>
+                  <button
+                    className="link"
+                    type="button"
+                    onClick={() => {
+                      o.setCibleTaches({ type: "retards" });
+                      allerA("taches");
+                    }}
+                  >
+                    Voir les retards
+                  </button>
+                </div>
+                <div className="rows">
+                  {(o.erreurs.taches || o.chargement.taches) && retards.length === 0 ? (
+                    <p className="none">
+                      {o.erreurs.taches
+                        ? "Les tâches sont indisponibles."
+                        : "Chargement des tâches…"}
+                    </p>
+                  ) : retards.length === 0 ? (
+                    <EtatVide
+                      titre="Aucun retard"
+                      detail="Aucune tâche ouverte ne dépasse sa date prévue."
+                    />
+                  ) : (
+                    retards.slice(0, 5).map((t) => <TacheLigne key={t.id} t={t} />)
+                  )}
+                </div>
+              </article>
+            )}
+          </div>
         )}
 
         {droits.voitTaches && droits.voitTouteLEquipe && o.portee === "equipe" && (
-          <article className="card s6">
+          <article className="card s12 org-workload">
             <div className="ch">
               <h2>
                 <IcEquipe />
@@ -297,14 +319,21 @@ export const ApercuTab: React.FC = () => {
                               <b style={{ color: "var(--crit)" }}>{c.retard} en retard</b> ·{" "}
                             </>
                           )}
-                          {c.cours} en cours · {c.faites} terminée{c.faites > 1 ? "s" : ""}
+                          {c.cours} sans retard · {c.faites} terminée{c.faites !== 1 ? "s" : ""}
                         </small>
                       </div>
                       <button
                         className="btn sm ghost"
                         type="button"
+                        aria-label={
+                          id === null
+                            ? "Voir les tâches sans attribution"
+                            : id === o.moiId
+                              ? "Voir mes tâches"
+                              : `Voir les tâches de ${qui}`
+                        }
                         onClick={() => {
-                          o.setPortee(id === o.moiId ? "moi" : "equipe");
+                          o.setCibleTaches({ type: "personne", id });
                           allerA("taches");
                         }}
                       >
@@ -322,7 +351,7 @@ export const ApercuTab: React.FC = () => {
               </span>
               <span>
                 <i style={{ background: "var(--accent)" }} />
-                En cours
+                Sans retard
               </span>
               <span>
                 <i style={{ background: "var(--line)" }} />

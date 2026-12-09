@@ -1,46 +1,83 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import type { Tache } from "../../../lib/taches";
-import { estEnRetard } from "../../../lib/taches";
+import { estEnRetard, estPourAujourdhui } from "../../../lib/taches";
 import { useOrg } from "../contexte";
 import { ecartJours, relatif } from "../lib/dates";
 import { termineeCetteSemaine } from "../lib/stats";
 import { Avatar, EtatVide, Segmente } from "../components/elements";
-import { IcRecherche } from "../components/icones";
+import { IcAgenda, IcAlerte, IcCoche, IcFermer, IcRecherche, IcTache } from "../components/icones";
 import { TacheLigne } from "../components/TacheLigne";
+import "./TachesTab.css";
 
-type Filtre = "ouvertes" | "retard" | "terminees" | "tout";
+type Filtre = "ouvertes" | "aujourdhui" | "retard" | "terminees" | "tout";
 type Affichage = "liste" | "colonnes";
 
+const normaliserRecherche = (texte: string) =>
+  texte.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
 export const TachesTab: React.FC = () => {
-  const { tachesPortee, aujourdhui, chargement, erreurs, droits, ouvrir, nom, moiId } = useOrg();
+  const {
+    tachesPortee,
+    aujourdhui,
+    chargement,
+    erreurs,
+    droits,
+    ouvrir,
+    nom,
+    moiId,
+    cibleTaches,
+    setCibleTaches,
+  } = useOrg();
   const [filtre, setFiltre] = useState<Filtre>("ouvertes");
   const [affichage, setAffichage] = useState<Affichage>("liste");
   const [recherche, setRecherche] = useState("");
+  const titreListe = useRef<HTMLHeadingElement>(null);
 
-  const ouvertes = tachesPortee.filter((t) => t.statut !== "termine");
+  const personne = cibleTaches?.type === "personne" ? cibleTaches : null;
+  const libellePersonne = personne
+    ? personne.id === null
+      ? "Sans attribution"
+      : personne.id === moiId
+        ? "Vos tâches attribuées"
+        : `Attribuées à ${nom(personne.id)}`
+    : null;
+  const registre = useMemo(
+    () => (personne ? tachesPortee.filter((t) => t.assignee_id === personne.id) : tachesPortee),
+    [tachesPortee, personne],
+  );
+  const filtreActif = cibleTaches?.type === "retards" ? "retard" : filtre;
+  const choisirFiltre = (f: Filtre) => {
+    if (cibleTaches?.type === "retards") setCibleTaches(null);
+    setFiltre(f);
+  };
+
+  const ouvertes = registre.filter((t) => t.statut !== "termine");
   const enRetard = ouvertes.filter((t) => estEnRetard(t, aujourdhui));
-  const duJour = ouvertes.filter((t) => t.echeance === aujourdhui);
-  const faitesSemaine = tachesPortee.filter((t) => termineeCetteSemaine(t, aujourdhui));
+  const duJour = ouvertes.filter((t) => estPourAujourdhui(t, aujourdhui));
+  const faitesSemaine = registre.filter((t) => termineeCetteSemaine(t, aujourdhui));
 
   const liste = useMemo(() => {
-    let l = tachesPortee;
-    if (filtre === "ouvertes") l = l.filter((t) => t.statut !== "termine");
-    else if (filtre === "retard") l = l.filter((t) => estEnRetard(t, aujourdhui));
-    else if (filtre === "terminees") l = l.filter((t) => t.statut === "termine");
-    const q = recherche.trim().toLowerCase();
-    if (q) l = l.filter((t) => `${t.titre} ${t.numero ?? ""}`.toLowerCase().includes(q));
+    let l = registre;
+    if (filtreActif === "ouvertes") l = l.filter((t) => t.statut !== "termine");
+    else if (filtreActif === "aujourdhui") l = l.filter((t) => estPourAujourdhui(t, aujourdhui));
+    else if (filtreActif === "retard") l = l.filter((t) => estEnRetard(t, aujourdhui));
+    else if (filtreActif === "terminees") l = l.filter((t) => t.statut === "termine");
+    const q = normaliserRecherche(recherche);
+    if (q) {
+      const mots = q.split(/\s+/);
+      l = l.filter((t) => {
+        const texte = normaliserRecherche(`${t.titre} ${t.numero ?? ""} ${nom(t.assignee_id)}`);
+        return mots.every((mot) => texte.includes(mot));
+      });
+    }
     return l;
-  }, [tachesPortee, filtre, recherche, aujourdhui]);
+  }, [registre, filtreActif, recherche, aujourdhui, nom]);
 
   // Les groupes de la maquette, dans son ordre ; un groupe vide disparaît.
   const groupes: [string, Tache[], boolean][] = (
     [
       ["En retard", liste.filter((t) => estEnRetard(t, aujourdhui)), true],
-      [
-        "Aujourd'hui",
-        liste.filter((t) => t.statut !== "termine" && t.echeance === aujourdhui),
-        false,
-      ],
+      ["Aujourd'hui", liste.filter((t) => estPourAujourdhui(t, aujourdhui)), false],
       [
         "Cette semaine",
         liste.filter(
@@ -77,13 +114,55 @@ export const TachesTab: React.FC = () => {
   const premierChargement = chargement.taches && tachesPortee.length === 0;
 
   return (
-    <>
-      <div className="toolbar">
+    <div className="org-tasks">
+      <div className="org-tasks-summary" role="group" aria-label="Résumé des tâches">
+        <div className="org-task-metric">
+          <span className="org-task-metric-icon" aria-hidden="true">
+            <IcTache />
+          </span>
+          <b>{premierChargement ? "—" : ouvertes.length}</b>
+          <small>tâches ouvertes</small>
+        </div>
+        <div className="org-task-metric org-task-metric--today">
+          <span className="org-task-metric-icon" aria-hidden="true">
+            <IcAgenda />
+          </span>
+          <b>{premierChargement ? "—" : duJour.length}</b>
+          <small>à boucler aujourd'hui</small>
+        </div>
+        <div className={`org-task-metric${enRetard.length ? " org-task-metric--late" : ""}`}>
+          <span className="org-task-metric-icon" aria-hidden="true">
+            <IcAlerte />
+          </span>
+          <b>{premierChargement ? "—" : enRetard.length}</b>
+          <small>échéance dépassée</small>
+        </div>
+        <div className="org-task-metric org-task-metric--done">
+          <span className="org-task-metric-icon" aria-hidden="true">
+            <IcCoche />
+          </span>
+          <b>{premierChargement ? "—" : faitesSemaine.length}</b>
+          <small>terminée{faitesSemaine.length > 1 ? "s" : ""} cette semaine</small>
+        </div>
+      </div>
+
+      <div className="org-tasks-head">
+        <h2 ref={titreListe} tabIndex={-1}>
+          Suivi des tâches
+        </h2>
+        {!premierChargement && tachesPortee.length > 0 && (
+          <span className="org-tasks-count" role="status">
+            {liste.length} {liste.length <= 1 ? "tâche affichée" : "tâches affichées"}
+          </span>
+        )}
+      </div>
+
+      <div className="toolbar org-tasks-finder">
         <label className="search">
           <IcRecherche />
           <input
             type="search"
-            placeholder="Chercher une tâche"
+            placeholder="Titre, référence ou personne"
             aria-label="Chercher une tâche"
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
@@ -91,10 +170,11 @@ export const TachesTab: React.FC = () => {
         </label>
         <Segmente
           label="Filtrer les tâches"
-          valeur={filtre}
-          onChange={setFiltre}
+          valeur={filtreActif}
+          onChange={choisirFiltre}
           options={[
             { valeur: "ouvertes", libelle: "À faire" },
+            { valeur: "aujourdhui", libelle: "Aujourd’hui" },
             { valeur: "retard", libelle: "En retard" },
             { valeur: "terminees", libelle: "Terminées" },
             { valeur: "tout", libelle: "Tout" },
@@ -111,65 +191,78 @@ export const TachesTab: React.FC = () => {
         />
       </div>
 
-      <div className="stats">
-        <div className="stat">
-          <b>{premierChargement ? "—" : ouvertes.length}</b>
-          <small>tâches ouvertes</small>
+      {libellePersonne && (
+        <div className="org-tasks-focus">
+          <span>{libellePersonne}</span>
+          <button
+            type="button"
+            className="org-tasks-focus-clear"
+            aria-label={`Retirer le filtre : ${libellePersonne}`}
+            onClick={() => {
+              setCibleTaches(null);
+              titreListe.current?.focus();
+            }}
+          >
+            <IcFermer />
+          </button>
         </div>
-        <div className="stat warn">
-          <b>{premierChargement ? "—" : duJour.length}</b>
-          <small>à boucler aujourd'hui</small>
-        </div>
-        <div className="stat crit">
-          <b>{premierChargement ? "—" : enRetard.length}</b>
-          <small>échéance dépassée</small>
-        </div>
-        <div className="stat ok">
-          <b>{premierChargement ? "—" : faitesSemaine.length}</b>
-          <small>terminée{faitesSemaine.length > 1 ? "s" : ""} cette semaine</small>
-        </div>
-      </div>
+      )}
 
-      {affichage === "liste" ? (
-        <article className="card">
-          <div className="rows">
-            {premierChargement ? (
-              <p className="none">Chargement des tâches…</p>
-            ) : tachesPortee.length === 0 ? (
-              <>
-                <EtatVide
-                  neutre
-                  titre="Aucune tâche pour l'instant"
-                  detail="Ce que l'équipe doit faire apparaîtra ici."
-                />
-                {droits.creerTache && (
-                  <button
-                    className="btn sm ghost"
-                    type="button"
-                    style={{ alignSelf: "flex-start", marginTop: 10 }}
-                    onClick={() => ouvrir({ kind: "nouveau", quoi: "tache" })}
-                  >
-                    + Nouvelle tâche
-                  </button>
-                )}
-              </>
-            ) : groupes.length === 0 ? (
-              <p className="none">Aucune tâche pour ce filtre</p>
-            ) : (
-              groupes.map(([libelle, rows, crit]) => (
-                <React.Fragment key={libelle}>
-                  <div className={`group-h${crit ? " crit" : ""}`}>
-                    <span>{libelle}</span>
-                    <span className="num">{rows.length}</span>
-                  </div>
-                  {rows.map((t) => (
-                    <TacheLigne key={t.id} t={t} />
-                  ))}
-                </React.Fragment>
-              ))
-            )}
-          </div>
-        </article>
+      {premierChargement ? (
+        <p className="none" role="status">
+          Chargement des tâches…
+        </p>
+      ) : tachesPortee.length === 0 ? (
+        <div className="org-tasks-empty">
+          <EtatVide
+            neutre
+            titre="Aucune tâche pour l'instant"
+            detail="Les tâches de cette vue apparaîtront ici."
+          />
+          {droits.creerTache && (
+            <button
+              className="btn sm ghost"
+              type="button"
+              onClick={() => ouvrir({ kind: "nouveau", quoi: "tache" })}
+            >
+              + Nouvelle tâche
+            </button>
+          )}
+        </div>
+      ) : liste.length === 0 ? (
+        <div className="org-tasks-empty">
+          <EtatVide
+            neutre
+            titre="Aucune tâche pour ce filtre"
+            detail="Élargissez votre recherche ou affichez toutes les tâches."
+          />
+          <button
+            className="btn sm ghost"
+            type="button"
+            onClick={() => {
+              setRecherche("");
+              setFiltre("tout");
+              setCibleTaches(null);
+              titreListe.current?.focus();
+            }}
+          >
+            Voir toutes les tâches
+          </button>
+        </div>
+      ) : affichage === "liste" ? (
+        <div className="org-tasks-list">
+          {groupes.map(([libelle, rows, crit]) => (
+            <section className="rows org-tasks-group" key={libelle} aria-label={libelle}>
+              <h3 className={`group-h${crit ? " crit" : ""}`}>
+                <span>{libelle}</span>
+                <span className="num">{rows.length}</span>
+              </h3>
+              {rows.map((t) => (
+                <TacheLigne key={t.id} t={t} />
+              ))}
+            </section>
+          ))}
+        </div>
       ) : (
         <div className="board">
           {colonnes.map(([libelle, statut]) => {
@@ -215,6 +308,6 @@ export const TachesTab: React.FC = () => {
           })}
         </div>
       )}
-    </>
+    </div>
   );
 };
