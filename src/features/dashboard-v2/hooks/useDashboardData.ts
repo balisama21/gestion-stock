@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
 import { dateLocale } from "../lib/format";
 import type { BesoinDonnees } from "../registry";
@@ -108,11 +108,13 @@ function debutDuJourLocal(jour: string): string {
  * pas.
  */
 async function lirePages<T>(
+  signal: AbortSignal,
   construire: (debut: number, fin: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
 ): Promise<T[]> {
   const tout: T[] = [];
-  for (let page = 0; page < PAGES_MAX; page++) {
+  for (let page = 0; page < PAGES_MAX && !signal.aborted; page++) {
     const { data, error } = await construire(page * PAGE, page * PAGE + PAGE - 1);
+    if (signal.aborted) break;
     if (error) throw error;
     const lot = data ?? [];
     tout.push(...lot);
@@ -153,21 +155,18 @@ export function useDashboardData(
   const [tour, setTour] = useState(0);
   const recharger = useCallback(() => setTour((t) => t + 1), []);
 
-  // Pour ignorer la réponse d'une lecture devenue obsolète : sans cela,
-  // un changement de période pendant une requête lente laisserait
-  // l'ancienne réponse écraser la nouvelle.
-  const jeton = useRef(0);
-
   useEffect(() => {
     if (!storeId || (!veutMouvements && !veutJournal)) {
       setMouvements([]);
       setJournal([]);
       setErreurs({ mouvements: null, journal: null });
+      setChargement(false);
+      setLuA(null);
       return;
     }
 
-    const mien = ++jeton.current;
-    let annule = false;
+    const lecture = new AbortController();
+    const { signal } = lecture;
     setChargement(true);
 
     const lireMouvements = async (): Promise<
@@ -175,14 +174,16 @@ export function useDashboardData(
     > => {
       if (!veutMouvements) return { ok: true, lignes: [] };
       try {
-        const lignes = await lirePages<MouvementStock>((a, b) =>
+        const depuis = debutDuJourLocal(debut);
+        const lignes = await lirePages<MouvementStock>(signal, (a, b) =>
           supabase
             .from("stock_movements")
             .select("id, product_id, type_mouvement, stock_actuel_delta, created_at")
             .eq("store_id", storeId)
-            .gte("created_at", debutDuJourLocal(debut))
+            .gte("created_at", depuis)
             .order("created_at", { ascending: true })
-            .range(a, b),
+            .range(a, b)
+            .abortSignal(signal),
         );
         return { ok: true, lignes };
       } catch (e) {
@@ -194,33 +195,39 @@ export function useDashboardData(
       { ok: true; lignes: LigneJournalComplete[] } | { ok: false; erreur: string }
     > => {
       if (!veutJournal) return { ok: true, lignes: [] };
-      const { data, error } = await supabase
-        .from("journal_activite")
-        .select(
-          "id, cree_le, entite, entite_id, action, etiquette, montant, acteur_id, changements",
-        )
-        .eq("store_id", storeId)
-        .order("cree_le", { ascending: false })
-        .limit(LIGNES_JOURNAL);
-      if (error) return { ok: false, erreur: message(error) };
-      return { ok: true, lignes: (data ?? []) as LigneJournalComplete[] };
+      try {
+        const { data, error } = await supabase
+          .from("journal_activite")
+          .select(
+            "id, cree_le, entite, entite_id, action, etiquette, montant, acteur_id, changements",
+          )
+          .eq("store_id", storeId)
+          .order("cree_le", { ascending: false })
+          .limit(LIGNES_JOURNAL)
+          .abortSignal(signal);
+        if (error) return { ok: false, erreur: message(error) };
+        return { ok: true, lignes: (data ?? []) as LigneJournalComplete[] };
+      } catch (e) {
+        return { ok: false, erreur: message(e) };
+      }
     };
 
-    Promise.all([lireMouvements(), lireJournal()]).then(([m, j]) => {
-      if (annule || mien !== jeton.current) return;
+    const lire = async () => {
+      if (signal.aborted) return;
+      const [m, j] = await Promise.all([lireMouvements(), lireJournal()]);
+      if (signal.aborted) return;
       setMouvements(m.ok ? m.lignes : []);
       setJournal(j.ok ? j.lignes : []);
-      setErreurs({
-        mouvements: m.ok ? null : m.erreur,
-        journal: j.ok ? null : j.erreur,
-      });
+      setErreurs({ mouvements: m.ok ? null : m.erreur, journal: j.ok ? null : j.erreur });
       setChargement(false);
       setLuA(new Date());
-    });
-
-    return () => {
-      annule = true;
     };
+    // Attendre une microtâche évite de lancer une lecture pour un effet
+    // nettoyé puis rejoué dans le même rendu. Une navigation réelle ou
+    // un rafraîchissement repart toujours de zéro : aucune donnée ni
+    // promesse ne survit au démontage d'un tableau de bord.
+    queueMicrotask(() => void lire());
+    return () => lecture.abort();
   }, [storeId, debut, veutMouvements, veutJournal, tour]);
 
   /**
