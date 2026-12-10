@@ -23,6 +23,7 @@ import {
   Images,
   LayoutPanelTop,
   Sparkles,
+  LockKeyhole,
 } from "lucide-react";
 
 export type SettingsTab =
@@ -45,6 +46,7 @@ export type SettingsTab =
   | "phrases"
   | "photos-haut"
   | "photos-sections"
+  | "annuaire-admin"
   | "ia";
 
 interface TabDef {
@@ -57,6 +59,7 @@ interface TabDef {
   ownerOnly: boolean;
   /** Réservé à l'administrateur de la plateforme, quelle que soit la boutique. */
   adminOnly?: boolean;
+  annuaireOnly?: boolean;
 }
 
 interface GroupDef {
@@ -181,6 +184,16 @@ const GROUPS: GroupDef[] = [
     title: "Plateforme",
     tabs: [
       {
+        id: "annuaire-admin",
+        label: "Comptes et boutiques",
+        hint: "Annuaire privé et dernières activités",
+        keywords: "compte actif essai expiré activité adresse ip",
+        icon: <LockKeyhole className="w-4 h-4" />,
+        ownerOnly: false,
+        adminOnly: true,
+        annuaireOnly: true,
+      },
+      {
         id: "inspiration",
         label: "Inspiration du moment",
         hint: "Photos du tableau de bord",
@@ -224,13 +237,14 @@ const GROUPS: GroupDef[] = [
   },
 ];
 
-export function settingsGroups(isOwner: boolean, admin: boolean, sansAbonnement = false) {
+export function settingsGroups(isOwner: boolean, admin: boolean, sansAbonnement = false, annuaireAutorise = false) {
   return GROUPS.map((g) => ({
     ...g,
     tabs: g.tabs.filter(
       (t) =>
         (isOwner || !t.ownerOnly) &&
         (admin || !t.adminOnly) &&
+        (annuaireAutorise || !t.annuaireOnly) &&
         !(sansAbonnement && t.id === "paiement"),
     ),
   })).filter((g) => g.tabs.length);
@@ -241,9 +255,10 @@ export function resolveSettingsTab(
   isOwner: boolean,
   admin: boolean,
   sansAbonnement = false,
+  annuaireAutorise = false,
 ): SettingsTab {
   const destination = tab === "champs" || tab === "vocabulaire" ? "boutique" : tab;
-  return settingsGroups(isOwner, admin, sansAbonnement).some((g) =>
+  return settingsGroups(isOwner, admin, sansAbonnement, annuaireAutorise).some((g) =>
     g.tabs.some((t) => t.id === destination),
   )
     ? destination
@@ -256,6 +271,7 @@ interface SettingsLayoutProps {
   children: React.ReactNode;
   isOwner: boolean;
   sansAbonnement?: boolean;
+  annuaireAutorise?: boolean;
   onRetour?: () => void;
   initialDirectory?: boolean;
 }
@@ -266,11 +282,12 @@ export const SettingsLayout: React.FC<SettingsLayoutProps> = ({
   children,
   isOwner,
   sansAbonnement = false,
+  annuaireAutorise = false,
   onRetour,
   initialDirectory = false,
 }) => {
   const { profile } = useAuth();
-  const groups = settingsGroups(isOwner, profile?.is_platform_admin === true, sansAbonnement);
+  const groups = settingsGroups(isOwner, profile?.is_platform_admin === true, sansAbonnement, annuaireAutorise);
   const current = groups.flatMap((g) => g.tabs).find((t) => t.id === activeTab);
   const [directory, setDirectory] = useState(initialDirectory);
   useEffect(() => setDirectory(initialDirectory), [initialDirectory]);

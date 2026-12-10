@@ -3467,6 +3467,17 @@ export type Database = {
       };
     };
     Functions: {
+      annuaire_admin_autorise: { Args: never; Returns: boolean };
+      annuaire_admin_comptes: {
+        Args: { p_recherche: string; p_filtre: string; p_page: number };
+        Returns: Json;
+      };
+      annuaire_admin_fiche: { Args: { p_compte_id: string }; Returns: Json | null };
+      annuaire_admin_selecteur: {
+        Args: { p_recherche: string; p_page: number };
+        Returns: Json;
+      };
+      annuaire_admin_ip: { Args: { p_compte_id: string }; Returns: Json | null };
       _legacy_array_to_permissions: { Args: { p_keys: Json }; Returns: Json };
       _module_metadata: {
         Args: never;
