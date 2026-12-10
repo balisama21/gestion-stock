@@ -20,6 +20,8 @@ import "./VitrineAchats.css";
  */
 
 interface VitrineAchatsProps {
+  /** Sur les marques blanches, l'illustration et ses commandes restent inchangées. */
+  habillageTantana: boolean;
   /** Ouvre les factures reçues ; absent quand cet écran n'est pas accessible. */
   onFacturesRecues?: () => void;
   /** Le bouton d'import fourni par l'application (il porte sa fenêtre). */
@@ -37,6 +39,7 @@ interface VitrineAchatsProps {
 const INDISPONIBLE = "Vous n'avez pas accès à cette action";
 
 export const VitrineAchats: React.FC<VitrineAchatsProps> = ({
+  habillageTantana,
   onFacturesRecues,
   importer,
   onImprimer,
@@ -125,7 +128,7 @@ export const VitrineAchats: React.FC<VitrineAchatsProps> = ({
   const nbCartes = 1 + (totalAchats !== undefined ? 1 : 0) + (nbFournisseurs !== undefined ? 1 : 0);
 
   return (
-    <section className="vitrine-achats" aria-labelledby="va-titre">
+    <section className={`vitrine-achats${habillageTantana ? " vitrine-achats--tantana" : ""}`} aria-labelledby="va-titre">
       <div className="va-panneau">
         {/* Le titre reste lu par les lecteurs d'écran ; à l'écran, la
             phrase seule suffit sous les onglets. */}
@@ -143,15 +146,16 @@ export const VitrineAchats: React.FC<VitrineAchatsProps> = ({
               <img src={acheteur} alt="" width={640} height={821} draggable={false} />
             </div>
 
-            {/* Les petits traits qui jaillissent près de deux boutons. */}
-            <svg className="va-eclats" viewBox="0 0 940 621" aria-hidden="true">
-              <line x1="92" y1="49" x2="108" y2="58" />
-              <line x1="106" y1="32" x2="114" y2="50" />
-              <line x1="122" y1="28" x2="122" y2="46" />
-              <line x1="853" y1="327" x2="859" y2="344" />
-              <line x1="868" y1="331" x2="866" y2="350" />
-              <line x1="880" y1="344" x2="870" y2="356" />
-            </svg>
+            {!habillageTantana && (
+              <svg className="va-eclats" viewBox="0 0 940 621" aria-hidden="true">
+                <line x1="92" y1="49" x2="108" y2="58" />
+                <line x1="106" y1="32" x2="114" y2="50" />
+                <line x1="122" y1="28" x2="122" y2="46" />
+                <line x1="853" y1="327" x2="859" y2="344" />
+                <line x1="868" y1="331" x2="866" y2="350" />
+                <line x1="880" y1="344" x2="870" y2="356" />
+              </svg>
+            )}
 
             {boutons.map((b) => (
               <button

@@ -178,6 +178,37 @@
   filter: grayscale(0.6);
 }
 
+/* Habillage Tantana : mêmes tons et anneau que dans Ventes.
+   Les marques blanches conservent les couleurs et le décor d'origine. */
+.vitrine-achats--tantana .va-disque {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.vitrine-achats--tantana .va-disque::after {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  border: 1px solid color-mix(in srgb, var(--primary) 16%, transparent);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--primary) 5%, transparent);
+}
+.vitrine-achats--tantana .va-bouton {
+  border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  box-shadow:
+    0 14px 28px -16px color-mix(in srgb, var(--primary) 35%, transparent),
+    0 2px 6px color-mix(in srgb, var(--primary) 6%, transparent);
+}
+.vitrine-achats--tantana .va-bouton-icone {
+  color: var(--primary);
+}
+.vitrine-achats--tantana .va-bouton:hover:not(:disabled) {
+  box-shadow:
+    0 18px 30px -14px color-mix(in srgb, var(--primary) 40%, transparent),
+    0 2px 6px color-mix(in srgb, var(--primary) 8%, transparent);
+}
+.vitrine-achats--tantana .va-bouton:focus-visible {
+  outline-color: var(--primary);
+}
+
 /* ── Les chiffres : un seul bandeau blanc, coupé en trois ──
    Sobre et compact : une petite icône verte et le nom du chiffre, la
    valeur en gras dessous, un filet fin entre deux colonnes. */
