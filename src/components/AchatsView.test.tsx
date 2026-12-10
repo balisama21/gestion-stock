@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AchatsView } from "./AchatsView";
 import * as contexteMarque from "../hooks/useMarque";
-import { MARQUE_PAR_DEFAUT } from "../lib/marque";
+import * as configMarque from "../lib/marque";
 import type { Product, Purchase } from "../types";
 
 /**
@@ -152,9 +152,28 @@ describe("filtre direct des achats", () => {
     expect(screen.queryByText("Cahier A5")).toBeNull();
   });
 
-  it("laisse l’ancien filtre et le décor sur un domaine en marque blanche", () => {
+  it("active le filtre direct et retire les éclats sur K Invest", () => {
+    vi.spyOn(configMarque, "normaliserHote").mockReturnValue("mg-kinvest.com");
+    vi.spyOn(contexteMarque, "useMarqueDuDomaine").mockReturnValue({
+      ...configMarque.MARQUE_PAR_DEFAUT,
+      parDefaut: false,
+    });
+    const { container } = render(
+      <AchatsView purchases={achats} products={[]} locale="FR" onAddPurchase={vi.fn()} />,
+    );
+    const barre = within(screen.getByRole("search", { name: "Achats" }));
+    expect(barre.queryByRole("button", { name: "Filtres" })).toBeNull();
+    expect(container.querySelector(".va-eclats")).toBeNull();
+    fireEvent.change(barre.getByRole("combobox", { name: "Fournisseur" }), {
+      target: { value: "Papeterie Démo" },
+    });
+    expect(screen.queryByText("Cahier A5")).toBeNull();
+    expect(screen.getAllByText("Carnet à spirale").length).toBeGreaterThan(0);
+  });
+
+  it("laisse l’ancien filtre et le décor sur les autres marques blanches", () => {
     const domaine = vi.spyOn(contexteMarque, "useMarqueDuDomaine").mockReturnValue({
-      ...MARQUE_PAR_DEFAUT,
+      ...configMarque.MARQUE_PAR_DEFAUT,
       parDefaut: false,
     });
     try {

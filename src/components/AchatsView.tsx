@@ -2,7 +2,7 @@ import { ProgressionPaiement } from "./shared/ProgressionPaiement";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { Purchase, Product, LocaleSetting, StoreSettings } from "../types";
 import { useMarque, useMarqueDuDomaine } from "../hooks/useMarque";
-import { estHoteParDefaut } from "../lib/marque";
+import { estHoteParDefaut, normaliserHote } from "../lib/marque";
 import {
   ShoppingCart,
   Save,
@@ -274,10 +274,12 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
 }) => {
   const marque = useMarque();
   const marqueDuDomaine = useMarqueDuDomaine();
-  const achatsTantana =
-    marque.parDefaut &&
-    marqueDuDomaine.parDefaut &&
-    (typeof window === "undefined" || estHoteParDefaut(window.location.hostname));
+  const hote = typeof window === "undefined" ? "" : window.location.hostname;
+  // K Invest adopte le même agencement, avec les couleurs de son propre thème.
+  // Les autres domaines en marque blanche gardent leur présentation.
+  const achatsModernises =
+    normaliserHote(hote) === "mg-kinvest.com" ||
+    (marque.parDefaut && marqueDuDomaine.parDefaut && estHoteParDefaut(hote));
   // null/undefined = tout visible (propriétaire). Sinon, seuls les champs
   // explicitement listés sont montrés.
   const showField = (key: string) => !visibleFields || visibleFields.includes(key);
@@ -1210,7 +1212,7 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
           ni au stock ni à la caisse. Elles ont donc leur écran, atteint
           d'ici parce que c'est ici qu'on pense au fournisseur. */}
       <VitrineAchats
-        habillageTantana={achatsTantana}
+        habillageTantana={achatsModernises}
         onFacturesRecues={onOuvrirFacturesRecues}
         importer={importer}
         onImprimer={() => setIsReportModalOpen(true)}
@@ -1228,7 +1230,7 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
       />
 
       {/* Recherche et filtre direct, comme dans le catalogue Produits. */}
-      {achatsTantana ? (
+      {achatsModernises ? (
         <div className="achats-filtres" role="search" aria-label="Achats">
           <div className="achats-filtre-recherche">
             <Search className="h-4 w-4" aria-hidden="true" />
