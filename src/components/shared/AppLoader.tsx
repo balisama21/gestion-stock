@@ -52,7 +52,7 @@ export const AppLoader: React.FC<AppLoaderProps> = ({ etape }) => {
   }, []);
 
   return (
-    <div className="gs-ecran-chargement flex min-h-screen flex-col items-center justify-center gap-5 bg-background px-6">
+    <div className="gs-ecran-chargement relative flex min-h-screen flex-col items-center justify-center gap-5 bg-background px-6">
       <style>{`
         .gs-mot {
           position: relative;
@@ -118,7 +118,7 @@ export const AppLoader: React.FC<AppLoaderProps> = ({ etape }) => {
         <span className="gs-plume" aria-hidden="true" />
       </div>
 
-      <p className="gs-marque-defaut max-w-xs text-center text-xs leading-relaxed text-muted-foreground">
+      <p className="gs-marque-defaut absolute inset-x-6 bottom-[max(2rem,env(safe-area-inset-bottom))] mx-auto max-w-xs text-center text-xs leading-relaxed text-muted-foreground">
         {marque.parDefaut ? APP_TAGLINE : marque.slogan}
       </p>
 
@@ -130,7 +130,7 @@ export const AppLoader: React.FC<AppLoaderProps> = ({ etape }) => {
         <span className="gs-logo-client" aria-hidden="true" />
         <span className="gs-nom-client text-2xl font-semibold text-foreground" aria-hidden="true" />
         <span
-          className="gs-slogan-client max-w-xs text-center text-xs leading-relaxed text-muted-foreground"
+          className="gs-slogan-client absolute inset-x-6 bottom-[max(2rem,env(safe-area-inset-bottom))] mx-auto max-w-xs text-center text-xs leading-relaxed text-muted-foreground"
           aria-hidden="true"
         />
       </div>
