@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect, useRef, useId } from "react";
 import {
   Activity,
   ChevronDown,
@@ -131,7 +131,7 @@ function etat(a: ActiviteAffichee): { ton: Ton; etiquette: string } {
 /** Le signe du montant : ce qui entre est +, ce qui sort est −. */
 function signe(a: ActiviteAffichee): string {
   if (a.famille === "achat" || a.famille === "depense") return "−";
-  if (a.famille === "vente" || a.famille === "reglement") return "+";
+  if (a.famille === "vente" || a.famille === "reglement") return "";
   return "";
 }
 
@@ -184,16 +184,15 @@ const LigneActivite: React.FC<{ a: ActiviteAffichee; montantsVisibles: boolean }
         <span className="acc-libelle">
           {a.acteur ? `${a.acteur} · ` : ""}
           {a.heure}
+          {a.action !== "creation" && ` · ${e.etiquette}`}
+          {a.montant !== null && a.montant !== 0 && montantsVisibles && (
+            <span className="acc-montant-discret">
+              {" "}
+              · {signe(a)}
+              {formatCurrency(Math.abs(a.montant))}
+            </span>
+          )}
         </span>
-      </span>
-      <span className="acc-evenement-droite">
-        {a.montant !== null && montantsVisibles && (
-          <span className={`acc-evenement-montant ton-${e.ton}`}>
-            {signe(a)}
-            {formatCurrency(Math.abs(a.montant))}
-          </span>
-        )}
-        <span className={`acc-etiquette ton-${e.ton}`}>{e.etiquette}</span>
       </span>
     </li>
   );
@@ -202,9 +201,13 @@ const LigneActivite: React.FC<{ a: ActiviteAffichee; montantsVisibles: boolean }
 export const FilActivite: React.FC<FilActiviteProps> = ({
   activites,
   montantsVisibles,
-  limite = 8,
+  limite = 6,
   onToutVoir,
 }) => {
+  const section = useRef<HTMLElement>(null);
+  const listeId = useId();
+  const [plus, setPlus] = useState(false);
+  const maximum = Math.min(6, Math.max(0, limite));
   const [filtre, setFiltre] = useState<Filtre>("tout");
   /** Les paquets dépliés par la flèche. */
   const [ouverts, setOuverts] = useState<ReadonlySet<string>>(() => new Set());
@@ -216,6 +219,21 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
       return apres;
     });
 
+  useEffect(() => {
+    if (!section.current || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry && !entry.isIntersecting) {
+          setPlus(false);
+          setOuverts(new Set());
+        }
+      },
+      { threshold: 0 },
+    );
+    observer.observe(section.current);
+    return () => observer.disconnect();
+  }, []);
+
   const aujourdhui = dateDuJour();
   const hier = dateDuJour(new Date(Date.now() - 86_400_000));
 
@@ -224,13 +242,17 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
     (f) => f.cle === "tout" || f.cle === "suppressions" || courantes.some(f.garde),
   );
   const filtreActif = filtres.find((f) => f.cle === filtre) ?? FILTRES[0];
-  const groupes = useMemo(() => {
+  const paquetsFiltres = useMemo(() => {
     // Pour les suppressions, conserver les limites des séries du journal :
     // deux séries séparées par une autre activité ne sont pas fusionnées.
-    const paquets = (filtreActif.cle === "suppressions"
-      ? regrouperActivites(activites).filter((p) => estSuppression(p.lignes[0]))
-      : regrouperActivites(courantes.filter(filtreActif.garde))
-    ).slice(0, limite);
+    return (
+      filtreActif.cle === "suppressions"
+        ? regrouperActivites(activites).filter((p) => estSuppression(p.lignes[0]))
+        : regrouperActivites(courantes.filter(filtreActif.garde))
+    ).slice(0, maximum);
+  }, [activites, courantes, filtreActif, maximum]);
+  const groupes = useMemo(() => {
+    const paquets = paquetsFiltres.slice(0, plus ? maximum : Math.min(3, maximum));
     const parJour: { jour: string; paquets: PaquetActivite[] }[] = [];
     for (const p of paquets) {
       const jour = p.lignes[0].jour;
@@ -239,10 +261,10 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
       else parJour.push({ jour, paquets: [p] });
     }
     return parJour;
-  }, [activites, courantes, filtreActif, limite]);
+  }, [paquetsFiltres, plus, maximum]);
 
   return (
-    <section className="acc-carte acc-activite" aria-labelledby="acc-activite-titre">
+    <section ref={section} className="acc-carte acc-activite" aria-labelledby="acc-activite-titre">
       <header className="acc-tete">
         <span className="acc-pastille" aria-hidden="true">
           <Activity />
@@ -260,7 +282,11 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
               type="button"
               className={`acc-filtre${filtreActif.cle === f.cle ? " est-choisi" : ""}`}
               aria-pressed={filtreActif.cle === f.cle}
-              onClick={() => setFiltre(f.cle)}
+              onClick={() => {
+                setFiltre(f.cle);
+                setPlus(false);
+                setOuverts(new Set());
+              }}
             >
               {f.nom}
             </button>
@@ -268,90 +294,100 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
         </div>
       )}
 
-      {groupes.length === 0 ? (
-        <p className="acc-vide" role="status">
-          {filtreActif.cle === "suppressions"
-            ? "Aucune suppression récente."
-            : "Aucune activité à afficher ici."}
-        </p>
-      ) : (
-        groupes.map((g) => (
-          <div key={g.jour} className="acc-jour">
-            <p className="acc-jour-nom">{nomDuJour(g.jour, aujourdhui, hier)}</p>
-            <ul className="acc-liste">
-              {g.paquets.map((p) => {
-                if (p.lignes.length === 1) {
-                  return (
-                    <LigneActivite
-                      key={p.cle}
-                      a={p.lignes[0]}
-                      montantsVisibles={montantsVisibles}
-                    />
-                  );
-                }
-                const a = p.lignes[0];
-                const e = etat(a);
-                const ouvert = ouverts.has(p.cle);
-                const montants = p.lignes.map((l) => l.montant);
-                const total = montants.every((m) => m !== null)
-                  ? montants.reduce<number>((acc, m) => acc + Math.abs(m ?? 0), 0)
-                  : null;
-                const premiere = p.lignes[p.lignes.length - 1].heure;
-                const heures = premiere === a.heure ? a.heure : `${premiere} – ${a.heure}`;
-                const detail = `acc-paquet-${p.cle}`;
-                return (
-                  <li key={p.cle} className="acc-evenement acc-paquet">
-                    <button
-                      type="button"
-                      className="acc-paquet-tete"
-                      aria-expanded={ouvert}
-                      aria-controls={detail}
-                      onClick={() => basculer(p.cle)}
-                    >
-                      <IconeActivite a={a} ton={e.ton} />
-                      <span className="acc-evenement-texte">
-                        <span className="acc-evenement-titre">{resumePaquet(p.lignes)}</span>
-                        <span className="acc-libelle">
-                          {a.acteur ? `${a.acteur} · ` : ""}
-                          {heures}
-                        </span>
-                      </span>
-                      <span className="acc-evenement-droite">
-                        {total !== null && montantsVisibles && (
-                          <span className={`acc-evenement-montant ton-${e.ton}`}>
-                            {signe(a)}
-                            {formatCurrency(total)}
-                          </span>
-                        )}
-                        <span className={`acc-etiquette ton-${e.ton}`}>{e.etiquette}</span>
-                      </span>
-                      <ChevronDown
-                        className={`acc-paquet-fleche${ouvert ? " est-ouverte" : ""}`}
-                        aria-hidden="true"
+      <div id={listeId}>
+        {groupes.length === 0 ? (
+          <p className="acc-vide" role="status">
+            {filtreActif.cle === "suppressions"
+              ? "Aucune suppression récente."
+              : "Aucune activité à afficher ici."}
+          </p>
+        ) : (
+          groupes.map((g) => (
+            <div key={g.jour} className="acc-jour">
+              <p className="acc-jour-nom">{nomDuJour(g.jour, aujourdhui, hier)}</p>
+              <ul className="acc-liste">
+                {g.paquets.map((p) => {
+                  if (p.lignes.length === 1) {
+                    return (
+                      <LigneActivite
+                        key={p.cle}
+                        a={p.lignes[0]}
+                        montantsVisibles={montantsVisibles}
                       />
-                    </button>
-                    {ouvert && (
-                      <ul id={detail} className="acc-paquet-detail">
-                        {p.lignes.map((l) => (
-                          <li key={l.id}>
-                            <span className="acc-paquet-texte">{l.texte}</span>
-                            {l.montant !== null && montantsVisibles && (
-                              <span className={`acc-paquet-montant ton-${e.ton}`}>
-                                {signe(l)}
-                                {formatCurrency(Math.abs(l.montant))}
-                              </span>
-                            )}
-                            <span className="acc-paquet-heure">{l.heure}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))
+                    );
+                  }
+                  const a = p.lignes[0];
+                  const e = etat(a);
+                  const ouvert = ouverts.has(p.cle);
+                  const premiere = p.lignes[p.lignes.length - 1].heure;
+                  const heures = premiere === a.heure ? a.heure : `${premiere} – ${a.heure}`;
+                  const detail = `acc-paquet-${p.cle}`;
+                  return (
+                    <li key={p.cle} className="acc-evenement acc-paquet">
+                      <button
+                        type="button"
+                        className="acc-paquet-tete"
+                        aria-expanded={ouvert}
+                        aria-controls={detail}
+                        onClick={() => basculer(p.cle)}
+                      >
+                        <IconeActivite a={a} ton={e.ton} />
+                        <span className="acc-evenement-texte">
+                          <span className="acc-evenement-titre">{resumePaquet(p.lignes)}</span>
+                          <span className="acc-libelle">
+                            {a.acteur ? `${a.acteur} · ` : ""}
+                            {heures}
+                          </span>
+                          <span className="acc-detail-lien">
+                            {ouvert ? "Masquer les changements" : "Voir les changements"}
+                          </span>
+                        </span>
+                        <ChevronDown
+                          className={`acc-paquet-fleche${ouvert ? " est-ouverte" : ""}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      {ouvert && (
+                        <ul id={detail} className="acc-paquet-detail">
+                          {p.lignes.map((l) => (
+                            <li key={l.id}>
+                              <span className="acc-paquet-texte">{l.texte}</span>
+                              {l.montant !== null && l.montant !== 0 && montantsVisibles && (
+                                <span className={`acc-paquet-montant ton-${e.ton}`}>
+                                  {signe(l)}
+                                  {formatCurrency(Math.abs(l.montant))}
+                                </span>
+                              )}
+                              <span className="acc-paquet-heure">{l.heure}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))
+        )}
+      </div>
+      {paquetsFiltres.length > 3 && (
+        <button
+          type="button"
+          className="acc-plus acc-plus--local"
+          aria-expanded={plus}
+          aria-controls={listeId}
+          onClick={() => {
+            setPlus(!plus);
+            setOuverts(new Set());
+          }}
+        >
+          {plus ? "Voir moins" : "Voir plus"}
+          <ChevronDown
+            aria-hidden="true"
+            style={{ transform: plus ? "rotate(180deg)" : undefined }}
+          />
+        </button>
       )}
 
       {onToutVoir && (
