@@ -97,6 +97,8 @@ import {
 } from "../lib/ventes";
 import { useConfirmation } from "../hooks/useConfirmation";
 import { texteFiscal } from "../lib/nifStat";
+import type { PortraitVentesActif } from "./ventes/portraitVentes";
+import { usePortraitVentes } from "./ventes/usePortraitVentes";
 
 const AUCUNE_COMMANDE: Sale[] = [];
 const AUCUN_AVOIR: AvoirDeVente[] = [];
@@ -138,6 +140,7 @@ const cleDeLigne = (l: { productId: string; conditionnementId?: string }) =>
 
 interface VentesViewProps {
   sales: Sale[];
+  portraitVentes?: PortraitVentesActif;
   /**
    * Les commandes livrées, en lignes de vente (`lignesDesCommandesLivrees`).
    * Elles comptent dans le chiffre d'affaires et la marge de l'en-tête —
@@ -262,6 +265,7 @@ interface VentesViewProps {
 
 export const VentesView: React.FC<VentesViewProps> = ({
   sales,
+  portraitVentes,
   commandesLivrees = AUCUNE_COMMANDE,
   facturesRemisesEnStock,
   avoirs = AUCUN_AVOIR,
@@ -293,6 +297,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
 }) => {
   const { confirmer, modaleConfirmation } = useConfirmation();
   const marque = useMarque();
+  const portraitVentesSrc = usePortraitVentes(portraitVentes);
   // null/undefined = tout visible (propriétaire). Sinon, seuls les champs
   // explicitement listés sont montrés.
   /** Quelle photo représente chaque produit, calculée une fois. */
@@ -1349,6 +1354,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
 
       {/* En-tête illustré : les quatre raccourcis et les chiffres des ventes */}
       <VitrineVentes
+        portraitSrc={portraitVentesSrc}
         onNouvelleVente={() => setIsModalOpen(true)}
         onEncaisser={onEncaisser}
         onVoirFactures={onVoirFactures}

@@ -74,6 +74,28 @@
   stroke-linecap: round;
 }
 
+/* Portrait non recoloré et cercle décoratif séparé, aux couleurs de la boutique. */
+.vv-personnage.vv-personnage--photo {
+  left: 57%;
+  top: auto;
+  bottom: 0;
+  width: 71%;
+  height: min(113%, calc(100% + 34px));
+}
+.vv-personnage--photo .vv-vendeur {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.vv-decor--portrait {
+  inset: 3% auto auto -23%;
+  width: 122%;
+}
+.vv-decor--portrait .vv-anneau {
+  stroke-width: .4;
+}
+
 .vv-cercle {
   position: absolute;
   z-index: 1;
@@ -111,7 +133,8 @@
   top: calc(322 / 690 * 100%);
   width: calc(240 / 940 * 100%);
 }
-.vv-cercle--commandes {
+.vv-cercle--commandes,
+.vv-cercle--encaisser-deplace {
   right: calc(30 / 940 * 100%);
   top: calc(322 / 690 * 100%);
   width: calc(240 / 940 * 100%);
@@ -248,7 +271,8 @@
   .vv-cercle--nouvelle,
   .vv-cercle--encaisser,
   .vv-cercle--factures,
-  .vv-cercle--commandes {
+  .vv-cercle--commandes,
+  .vv-cercle--encaisser-deplace {
     width: calc(128 / 560 * 100%);
   }
   .vv-cercle--nouvelle {
@@ -263,7 +287,8 @@
     left: 2.5%;
     top: 53%;
   }
-  .vv-cercle--commandes {
+  .vv-cercle--commandes,
+  .vv-cercle--encaisser-deplace {
     right: 2.5%;
     top: 53%;
   }

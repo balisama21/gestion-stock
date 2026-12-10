@@ -102,6 +102,7 @@ import { FournisseurAvatarsPersonnes } from "./components/shared/FournisseurAvat
 import { signalerAvertissement, signalerErreur } from "./lib/messages";
 import { conditionnementDeLigne, lireConditionnements } from "./lib/conditionnements";
 import { cibleDeLAchat } from "./lib/cibleAchat";
+import { choisirPortraitVentes } from "./components/ventes/portraitVentes";
 
 /**
  * Les écrans internes arrivent à la demande.
@@ -3323,6 +3324,11 @@ function AppInner() {
                         )}
                         {vue === "ventes" && !accueilDeNature && (
                           <VentesView
+                            portraitVentes={choisirPortraitVentes(
+                              boutiqueActive,
+                              user?.id,
+                              typeof window !== "undefined" ? window.location.hostname : "",
+                            )}
                             categories={storeData.categories}
                             personnes={vendeursDeLEquipe}
                             moiNom={myName}
