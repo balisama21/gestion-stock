@@ -120,7 +120,7 @@ export default function App() {
       <>
         <div className="accueil-public">
           <LimiteChargement>
-            <Suspense fallback={<AppLoader etape="Ouverture" />}>
+            <Suspense fallback={null}>
               <AuthPage />
             </Suspense>
           </LimiteChargement>

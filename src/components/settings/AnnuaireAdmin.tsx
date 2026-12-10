@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { SettingsPageTitle } from "./primitives";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, ChevronRight, Eye, LockKeyhole, Search, Store } from "lucide-react";
 import "./annuaire.css";
@@ -224,7 +226,7 @@ export function AnnuaireAdmin({ source, exemple = false }: { source: SourceAnnua
   const [compte, definirCompte] = useState<CompteSelectionne>();
   const [selecteurVisible, definirSelecteurVisible] = useState(false);
   const [liste, definirListe] = useState<Chargement<PageComptes>>({ type: "chargement" });
-  const titre = useRef<HTMLHeadingElement>(null);
+  const titre = useRef<HTMLElement>(null);
   const boutonSelecteur = useRef<HTMLButtonElement>(null);
   const panneauSelecteur = useRef<HTMLDivElement>(null);
 
@@ -248,17 +250,18 @@ export function AnnuaireAdmin({ source, exemple = false }: { source: SourceAnnua
     return () => document.removeEventListener("pointerdown", fermerDehors);
   }, [selecteurVisible]);
 
+  const embedded = useContext(SettingsPageTitle) !== null;
   function revenir() {
     definirCompte(undefined);
     requestAnimationFrame(() => titre.current?.focus());
   }
 
   return (
-    <section className="annuaire" aria-labelledby="titre-annuaire-admin">
-      <header className="ann-header">
+    <section ref={titre} tabIndex={-1} className="annuaire" aria-label={embedded ? "Administration privée" : undefined} aria-labelledby={embedded ? undefined : "titre-annuaire-admin"}>
+      <header className={embedded ? "ann-header ann-header-embedded" : "ann-header"}>
         <p className="ann-eyebrow"><LockKeyhole size={15} aria-hidden /> Administration privée · Lecture seule</p>
-        <h2 id="titre-annuaire-admin" ref={titre} tabIndex={-1}>Comptes et boutiques</h2>
-        <p>Retrouve un compte, ses boutiques et les dernières actions enregistrées dans Tantana.</p>
+        {!embedded && <h2 id="titre-annuaire-admin">Comptes et boutiques</h2>}
+        {!embedded && <p>Retrouve un compte, ses boutiques et les dernières actions enregistrées dans Tantana.</p>}
         {exemple && <p className="ann-demo">Aperçu privé · Données et adresses IP fictives</p>}
       </header>
       {compte ? <FicheCompte key={compte.id} compte={compte} source={source} onRetour={revenir} /> : (

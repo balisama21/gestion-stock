@@ -61,7 +61,14 @@ export function prechargerAuRepos(chargements: Chargement[]): () => void {
 /** Une image demandée d'avance : le navigateur la garde pour l'affichage. */
 export function prechargerImage(url: string): Promise<void> {
   return new Promise((resolve) => {
+    const connexion = (navigator as Navigator & { connection?: ConnexionReseau }).connection;
+    if (connexionEconome() || connexion?.effectiveType === "3g") {
+      resolve();
+      return;
+    }
     const img = new Image();
+    img.fetchPriority = "low";
+    img.decoding = "async";
     img.onload = () => resolve();
     img.onerror = () => resolve();
     img.src = url;

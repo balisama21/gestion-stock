@@ -540,7 +540,7 @@ function AppInner() {
 
   // L'espace ouvert, les pages principales et leurs images se préparent
   // au repos, l'une après l'autre. Voir `prechargerAuRepos`.
-  const espacePret = !workspace.loading && Boolean(workspace.activeStore) && !estLivreur;
+  const espacePret = !workspace.loading && !storeData.loading && Boolean(workspace.activeStore) && !estLivreur;
   useEffect(() => {
     if (!espacePret) return;
     return prechargerAuRepos([

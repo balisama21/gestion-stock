@@ -119,3 +119,7 @@
   .ann-primary { padding-inline: .48rem; }
   .ann-primary svg { display: none; }
 }
+
+.ann-header-embedded { padding: 0 0 1rem; }
+.ann-header-embedded .ann-eyebrow { width: fit-content; max-width: 100%; padding: .5rem .75rem; border-radius: .5rem; background: var(--ann-soft); line-height: 1.5; }
+.ann-header-embedded .ann-eyebrow svg { flex-shrink: 0; }

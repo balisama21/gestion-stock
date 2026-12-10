@@ -1,3 +1,4 @@
+import { regrouperLectures } from "../lib/regrouperLectures";
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
 import { lireToutesLesPages, type ResultatLecture } from "../lib/lirePages";
 import { facturesRemisesEnStockDepuis } from "../lib/ventes";
@@ -820,7 +821,7 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
     };
   }, [portee]);
 
-  const fetchAll = useCallback(async () => {
+  const lireDonnees = useCallback(async () => {
     if (porteeActive.current !== portee) return;
     const lecture = ++derniereLecture.current;
     const lectureCourante = () =>
@@ -1313,6 +1314,8 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
       if (lectureCourante()) appliquer.forEach((f) => f());
     }
   }, [portee, storeId, userId]);
+
+  const fetchAll = useMemo(() => regrouperLectures(lireDonnees), [lireDonnees]);
 
   useEffect(() => {
     void fetchAll();
