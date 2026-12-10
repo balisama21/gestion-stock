@@ -295,7 +295,7 @@ describe("le fil d'activité", () => {
       />,
     );
     expect(screen.queryByText("Supprimé")).toBeNull();
-    expect(screen.getByText("Achat")).toBeTruthy();
+    expect(screen.getByText("Achat · huile")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Ventes$/ }));
     expect(screen.getByText("Vente · savon")).toBeTruthy();
     expect(screen.queryByText("Vente · V003")).toBeNull();

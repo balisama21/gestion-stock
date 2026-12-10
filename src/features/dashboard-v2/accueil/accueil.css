@@ -903,3 +903,14 @@
   .acc-haut > .acc-journee .acc-gestes { grid-template-columns: minmax(0,1fr); }
   .acc-haut .acc-journee-chiffres > .acc-montant-repere { grid-template-columns: minmax(0,1fr) 25%; padding-inline: .5rem; }
 }
+
+/* Fil compact : les montants accompagnent le contexte, sans colonne dédiée. */
+.acc-activite .acc-filtres { flex-wrap: wrap; overflow-x: visible; }
+.acc-activite .acc-evenement, .acc-activite .acc-paquet-tete { padding-block: 12px; }
+.acc-activite .acc-evenement-titre { white-space: normal; overflow-wrap: anywhere; font-weight: 600; }
+.acc-activite .acc-libelle, .acc-activite .acc-detail-lien { display: block; margin-top: 3px; line-height: 1.5; color: var(--muted-foreground, #5b6660); }
+.acc-activite .acc-montant-discret { font-weight: 400; }
+.acc-activite .acc-detail-lien { font-size: 12px; }
+.acc-activite .acc-plus--local { min-height: 44px; margin-top: 8px; border-top: 1px solid var(--acc-trait); }
+.acc-activite .acc-paquet-detail li { flex-wrap: wrap; }
+.acc-activite .acc-paquet-montant { font-weight: 400; color: var(--muted-foreground, #5b6660); }
