@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AchatsView } from "./AchatsView";
-import type { Product } from "../types";
+import * as contexteMarque from "../hooks/useMarque";
+import { MARQUE_PAR_DEFAUT } from "../lib/marque";
+import type { Product, Purchase } from "../types";
 
 /**
  * LE FORMULAIRE D'ACHAT
@@ -85,6 +87,88 @@ const messageDuFormulaire = () =>
     .join(" | ");
 
 afterEach(cleanup);
+
+describe("filtre direct des achats", () => {
+  const achat = (numero: string, designation: string, fournisseur: string): Purchase => ({
+    id: numero,
+    numero,
+    designation,
+    fournisseur,
+    date: "2026-12-10",
+    productId: "p1",
+    quantite: 1,
+    prixAchatUnit: 500,
+    totalAchat: 500,
+    supplierId: null,
+    impactTresorerie: 500,
+    montantPaye: 500,
+    soldeDu: 0,
+    statutPaiement: "paye",
+    dateEcheance: null,
+  });
+  const achats = [
+    achat("ACH001", "Cahier A5", "Bureau Démo"),
+    achat("ACH002", "Carnet à spirale", "Papeterie Démo"),
+  ];
+
+  it("filtre la liste dès le choix du fournisseur et efface le filtre et la recherche ensemble", () => {
+    const onAddPurchase = vi.fn();
+    render(<AchatsView purchases={achats} products={[]} locale="FR" onAddPurchase={onAddPurchase} />);
+    const barre = within(screen.getByRole("search", { name: "Achats" }));
+    const fournisseur = barre.getByRole("combobox", { name: "Fournisseur" }) as HTMLSelectElement;
+    const recherche = barre.getByRole("searchbox") as HTMLInputElement;
+    expect(fournisseur.value).toBe("Tous");
+    expect(barre.queryByRole("button", { name: "Filtres" })).toBeNull();
+    expect(barre.queryByRole("button", { name: "Réinitialiser" })).toBeNull();
+
+    fireEvent.change(fournisseur, { target: { value: "Bureau Démo" } });
+    expect(screen.getAllByText("Cahier A5").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Carnet à spirale")).toBeNull();
+    fireEvent.change(recherche, { target: { value: "Carnet" } });
+    expect(screen.queryByText("Cahier A5")).toBeNull();
+    expect(screen.queryByText("Carnet à spirale")).toBeNull();
+
+    fireEvent.click(barre.getByRole("button", { name: "Réinitialiser" }));
+    expect(recherche.value).toBe("");
+    expect(fournisseur.value).toBe("Tous");
+    expect(document.activeElement).toBe(recherche);
+    expect(screen.getAllByText("Carnet à spirale").length).toBeGreaterThan(0);
+    expect(onAddPurchase).not.toHaveBeenCalled();
+  });
+
+  it("ne propose ni ne recherche de noms fournisseurs si ce champ est masqué", () => {
+    render(
+      <AchatsView
+        purchases={achats}
+        products={[]}
+        locale="FR"
+        visibleFields={[]}
+        onAddPurchase={vi.fn()}
+      />,
+    );
+    const barre = within(screen.getByRole("search", { name: "Achats" }));
+    expect(barre.queryByRole("combobox")).toBeNull();
+    fireEvent.change(barre.getByRole("searchbox"), { target: { value: "Bureau Démo" } });
+    expect(screen.queryByText("Cahier A5")).toBeNull();
+  });
+
+  it("laisse l’ancien filtre et le décor sur un domaine en marque blanche", () => {
+    const domaine = vi.spyOn(contexteMarque, "useMarqueDuDomaine").mockReturnValue({
+      ...MARQUE_PAR_DEFAUT,
+      parDefaut: false,
+    });
+    try {
+      const { container } = render(
+        <AchatsView purchases={achats} products={[]} locale="FR" onAddPurchase={vi.fn()} />,
+      );
+      expect(screen.queryByRole("search", { name: "Achats" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Filtres" })).toBeTruthy();
+      expect(container.querySelector(".va-eclats")).toBeTruthy();
+    } finally {
+      domaine.mockRestore();
+    }
+  });
+});
 
 describe("recharger un produit du catalogue", () => {
   it("à un autre prix, c'est le même produit qui est rechargé — jamais un doublon", async () => {

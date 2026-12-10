@@ -1,12 +1,12 @@
 import { ProgressionPaiement } from "./shared/ProgressionPaiement";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { Purchase, Product, LocaleSetting, StoreSettings } from "../types";
-import { useMarque } from "../hooks/useMarque";
+import { useMarque, useMarqueDuDomaine } from "../hooks/useMarque";
+import { estHoteParDefaut } from "../lib/marque";
 import {
   ShoppingCart,
   Save,
   Search,
-  Filter,
   FileText,
   Image as ImageIcon,
   Printer,
@@ -58,6 +58,7 @@ import {
 } from "../lib/conditionnements";
 import type { Database } from "../lib/database.types";
 import { VitrineAchats } from "./achats/VitrineAchats";
+import "./achats/FiltresAchats.css";
 import { FilterBar, FilterField } from "./shared/FilterBar";
 import { DataList, type DataListItem, libelleDuJour } from "./shared/DataList";
 import { SelecteurFournisseur } from "./shared/SelecteurFournisseur";
@@ -272,6 +273,11 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
   visibleFields,
 }) => {
   const marque = useMarque();
+  const marqueDuDomaine = useMarqueDuDomaine();
+  const achatsTantana =
+    marque.parDefaut &&
+    marqueDuDomaine.parDefaut &&
+    (typeof window === "undefined" || estHoteParDefaut(window.location.hostname));
   // null/undefined = tout visible (propriétaire). Sinon, seuls les champs
   // explicitement listés sont montrés.
   const showField = (key: string) => !visibleFields || visibleFields.includes(key);
@@ -378,12 +384,19 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
   /** Les photos choisies pour le produit que cet achat va creer. */
   const [photosProduit, setPhotosProduit] = useState<File[]>([]);
 
-  // Search & Filter state
+  const rechercheAchatsRef = useRef<HTMLInputElement>(null);
   const [searchTerm, setSearchTerm] = useState("");
   // Une notification peut viser une ligne précise : la recherche
   // s'ouvre alors remplie dessus. Voir `src/lib/cibleRecherche.ts`.
   useRechercheInitiale("achats", setSearchTerm);
   const [supplierFilter, setSupplierFilter] = useState("Tous");
+  const saisieRecherche = showFournisseur
+    ? "Rechercher un produit, une référence, un fournisseur…"
+    : "Rechercher un produit, une référence…";
+  const reinitialiserFiltres = () => {
+    setSearchTerm("");
+    setSupplierFilter("Tous");
+  };
 
   // Print & Export Report Modal State
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -1197,6 +1210,7 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
           ni au stock ni à la caisse. Elles ont donc leur écran, atteint
           d'ici parce que c'est ici qu'on pense au fournisseur. */}
       <VitrineAchats
+        habillageTantana={achatsTantana}
         onFacturesRecues={onOuvrirFacturesRecues}
         importer={importer}
         onImprimer={() => setIsReportModalOpen(true)}
@@ -1213,27 +1227,27 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
         nbFournisseurs={showFournisseur ? suppliersList.length : undefined}
       />
 
-      {/* Recherche et filtres */}
-      <FilterBar
-        searchValue={searchTerm}
-        onSearchChange={setSearchTerm}
-        searchPlaceholder={
-          showFournisseur
-            ? "Rechercher un produit, une référence, un fournisseur…"
-            : "Rechercher un produit, une référence…"
-        }
-        activeFilterCount={supplierFilter !== "Tous" ? 1 : 0}
-        onReset={() => {
-          setSearchTerm("");
-          setSupplierFilter("Tous");
-        }}
-      >
-        {showFournisseur && (
-          <FilterField label="Fournisseur">
+      {/* Recherche et filtre direct, comme dans le catalogue Produits. */}
+      {achatsTantana ? (
+        <div className="achats-filtres" role="search" aria-label="Achats">
+          <div className="achats-filtre-recherche">
+            <Search className="h-4 w-4" aria-hidden="true" />
+            <input
+              ref={rechercheAchatsRef}
+              type="search"
+              aria-label="Rechercher dans les achats"
+              placeholder={saisieRecherche}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          {showFournisseur && (
             <select
+              aria-label="Fournisseur"
               value={supplierFilter}
               onChange={(e) => setSupplierFilter(e.target.value)}
-              className="app-field-sm lg:w-auto"
+              data-filtre-actif={supplierFilter !== "Tous"}
+              className="achats-filtre-fournisseur"
             >
               <option value="Tous">Tous les fournisseurs</option>
               {suppliersList.map((sup) => (
@@ -1242,9 +1256,47 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
                 </option>
               ))}
             </select>
-          </FilterField>
-        )}
-      </FilterBar>
+          )}
+          {(searchTerm || (showFournisseur && supplierFilter !== "Tous")) && (
+            <button
+              className="achats-filtre-reset"
+              type="button"
+              onClick={() => {
+                reinitialiserFiltres();
+                rechercheAchatsRef.current?.focus();
+              }}
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              Réinitialiser
+            </button>
+          )}
+        </div>
+      ) : (
+        <FilterBar
+          searchValue={searchTerm}
+          onSearchChange={setSearchTerm}
+          searchPlaceholder={saisieRecherche}
+          activeFilterCount={supplierFilter !== "Tous" ? 1 : 0}
+          onReset={reinitialiserFiltres}
+        >
+          {showFournisseur && (
+            <FilterField label="Fournisseur">
+              <select
+                value={supplierFilter}
+                onChange={(e) => setSupplierFilter(e.target.value)}
+                className="app-field-sm lg:w-auto"
+              >
+                <option value="Tous">Tous les fournisseurs</option>
+                {suppliersList.map((sup) => (
+                  <option key={sup} value={sup}>
+                    {sup}
+                  </option>
+                ))}
+              </select>
+            </FilterField>
+          )}
+        </FilterBar>
+      )}
 
       {/* Liste unique — desktop ET mobile.
           Un achat se lit par « quel produit, chez qui, pour combien » :
