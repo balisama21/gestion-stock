@@ -83,6 +83,21 @@ describe("ce que chacun a le droit de voir", () => {
       profil.is_platform_admin = false;
     }
   });
+
+  it("réserve Comptes et boutiques au seul administrateur autorisé par le serveur", () => {
+    expect(resolveSettingsTab("annuaire-admin", true, true)).toBe("compte");
+    expect(resolveSettingsTab("annuaire-admin", true, false, false, true)).toBe("compte");
+    expect(resolveSettingsTab("annuaire-admin", true, true, false, true)).toBe("annuaire-admin");
+    profil.is_platform_admin = true;
+    try {
+      const { rerender } = render(<SettingsLayout activeTab="compte" onTabChange={vi.fn()} isOwner><div /></SettingsLayout>);
+      expect(screen.queryByText("Comptes et boutiques")).toBeNull();
+      rerender(<SettingsLayout activeTab="compte" onTabChange={vi.fn()} isOwner annuaireAutorise><div /></SettingsLayout>);
+      expect(screen.getByText("Comptes et boutiques")).toBeTruthy();
+    } finally {
+      profil.is_platform_admin = false;
+    }
+  });
 });
 
 describe("la sortie des Paramètres", () => {
