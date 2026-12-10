@@ -50,6 +50,8 @@ import type { DevisesBoutique } from "../hooks/useDevises";
 import { signalerErreur } from "../lib/messages";
 import { boutiqueEstVerrouillee } from "../lib/verrouillage";
 import { phaseGratuite } from "../lib/periodeDeLancement";
+import { AnnuaireAdmin } from "./settings/AnnuaireAdmin";
+import { sourceAnnuaire, useAnnuaireAutorise } from "./settings/sourceAnnuaire";
 
 interface ParametresViewProps {
   settings: StoreSettings;
@@ -577,6 +579,7 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
    * est membre ; rien n'est décidé ici.
    */
   const estAdminPlateforme = profile?.is_platform_admin === true;
+  const annuaireAutorise = useAnnuaireAutorise(user?.id ?? null, estAdminPlateforme);
 
   const genererLien = async (cibleId: string, userId: string) => {
     setGeneratingRecoveryFor(cibleId);
@@ -936,6 +939,7 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
     workspace.isOwner,
     estAdminPlateforme,
     boutiqueDeMarque,
+    annuaireAutorise,
   );
 
   return (
@@ -946,6 +950,7 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
       onTabChange={setActiveTab}
       isOwner={workspace.isOwner}
       sansAbonnement={boutiqueDeMarque}
+      annuaireAutorise={annuaireAutorise}
       onRetour={onQuitter}
     >
       {activeTab === "metier" && (
@@ -1097,6 +1102,7 @@ export const ParametresView: React.FC<ParametresViewProps> = ({
 
       {activeTab === "photos-sections" && estAdminPlateforme && <PhotosSectionsSection />}
       {activeTab === "ia" && estAdminPlateforme && <AdminIASection />}
+      {activeTab === "annuaire-admin" && annuaireAutorise && <AnnuaireAdmin key={user?.id} source={sourceAnnuaire} />}
 
       {activeTab === "equipe" && (
         <TeamSection
