@@ -23,6 +23,7 @@ import "./VitrineVentes.css";
 
 interface VitrineVentesProps {
   onNouvelleVente: () => void;
+  portraitSrc?: string;
   /** Absents quand la personne n'a pas accès à l'écran visé : le cercle pâlit. */
   onEncaisser?: () => void;
   onVoirFactures?: () => void;
@@ -42,6 +43,7 @@ const INDISPONIBLE = "Vous n'avez pas accès à cet écran";
 
 export const VitrineVentes: React.FC<VitrineVentesProps> = ({
   onNouvelleVente,
+  portraitSrc,
   onEncaisser,
   onVoirFactures,
   onSuivreCommandes,
@@ -138,8 +140,14 @@ export const VitrineVentes: React.FC<VitrineVentesProps> = ({
             derrière lui et les petits traits qui jaillissent de la
             tablette sont dessinés dans le repère de la photo, ils le
             suivent donc quelle que soit sa taille. */}
-          <div className="vv-personnage" aria-hidden="true">
-            <svg className="vv-decor" viewBox="0 0 455 694">
+          <div className={portraitSrc ? "vv-personnage vv-personnage--photo" : "vv-personnage"} aria-hidden="true">
+            {portraitSrc && (
+              <svg className="vv-decor vv-decor--portrait" viewBox="0 0 100 100" focusable="false">
+                <circle className="vv-disque" cx="50" cy="50" r="48" />
+                <circle className="vv-anneau" cx="50" cy="50" r="38" />
+              </svg>
+            )}
+            {!portraitSrc && <svg className="vv-decor" viewBox="0 0 455 694">
               <circle className="vv-disque" cx="227.5" cy="335" r="292" />
               <circle className="vv-anneau" cx="227.5" cy="335" r="232" />
               <g className="vv-eclats">
@@ -147,23 +155,23 @@ export const VitrineVentes: React.FC<VitrineVentesProps> = ({
                 <line x1="46.5" y1="252" x2="63.5" y2="270" />
                 <line x1="78.5" y1="239" x2="83.5" y2="262" />
               </g>
-            </svg>
+            </svg>}
             <img
-              src={vendeur}
+              src={portraitSrc || vendeur}
               alt=""
-              width={640}
-              height={976}
+              width={portraitSrc ? undefined : 640}
+              height={portraitSrc ? undefined : 976}
               draggable={false}
               className="vv-vendeur"
-              style={visuelTheme}
+              style={portraitSrc ? undefined : visuelTheme}
             />
           </div>
 
-          {cercles.map((c) => (
+          {cercles.filter((c) => !portraitSrc || c.cle !== "commandes").map((c) => (
             <button
               key={c.cle}
               type="button"
-              className={`vv-cercle vv-cercle--${c.cle}`}
+              className={`vv-cercle vv-cercle--${c.cle}${portraitSrc && c.cle === "encaisser" ? " vv-cercle--encaisser-deplace" : ""}`}
               aria-label={c.libelle}
               title={c.onClick ? c.titre : INDISPONIBLE}
               disabled={!c.onClick}
