@@ -32,6 +32,7 @@ import { VUES, VUE_PAR_CLE, vueDuRole, type CleVue } from "../roles";
 
 export interface DroitsDashboard {
   estProprietaire: boolean;
+  moduleAutorise: (module: string) => boolean;
   /** La vue affichée. */
   vue: CleVue;
   changerDeVue: (v: CleVue) => void;
@@ -154,6 +155,7 @@ export function useDashboardPermissions(): DroitsDashboard {
   );
 
   return {
+    moduleAutorise,
     estProprietaire,
     vue,
     changerDeVue,
