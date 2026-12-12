@@ -1,3 +1,4 @@
+import type { ActiveTab } from "../../../types";
 import React, { useMemo, useState, useEffect, useRef, useId } from "react";
 import {
   Activity,
@@ -48,6 +49,7 @@ export type ActionActivite = "creation" | "modification" | "suppression";
 
 export interface ActiviteAffichee {
   id: string | number;
+  cible?: { onglet: ActiveTab; module: string; reference: string; id?: string };
   /** Le jour local, « 2026-11-29 ». */
   jour: string;
   /** « 10:13 » */
@@ -68,6 +70,8 @@ interface FilActiviteProps {
   /** Combien de lignes au plus sur l'Accueil. */
   limite?: number;
   onToutVoir?: () => void;
+  onOuvrir?: (action: ActiviteAffichee) => void;
+  peutOuvrir?: (action: ActiviteAffichee) => boolean;
 }
 
 type Filtre = "tout" | "ventes" | "achats" | "stock" | "equipe" | "suppressions";
@@ -171,13 +175,14 @@ const IconeActivite: React.FC<{ a: ActiviteAffichee; ton: Ton }> = ({ a, ton }) 
 );
 
 /** Un geste seul : sa ligne, telle quelle. */
-const LigneActivite: React.FC<{ a: ActiviteAffichee; montantsVisibles: boolean }> = ({
-  a,
-  montantsVisibles,
-}) => {
+const LigneActivite: React.FC<{
+  a: ActiviteAffichee;
+  montantsVisibles: boolean;
+  onOuvrir?: () => void;
+}> = ({ a, montantsVisibles, onOuvrir }) => {
   const e = etat(a);
-  return (
-    <li className="acc-evenement">
+  const contenu = (
+    <>
       <IconeActivite a={a} ton={e.ton} />
       <span className="acc-evenement-texte">
         <span className="acc-evenement-titre">{a.texte}</span>
@@ -194,6 +199,18 @@ const LigneActivite: React.FC<{ a: ActiviteAffichee; montantsVisibles: boolean }
           )}
         </span>
       </span>
+    </>
+  );
+  return (
+    <li className="acc-evenement">
+      {onOuvrir ? (
+        <button type="button" className="acc-action-lien" onClick={onOuvrir}>
+          {contenu}
+          <ChevronRight aria-hidden="true" />
+        </button>
+      ) : (
+        contenu
+      )}
     </li>
   );
 };
@@ -203,7 +220,11 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
   montantsVisibles,
   limite = 6,
   onToutVoir,
+  onOuvrir,
+  peutOuvrir,
 }) => {
+  const ouvrir = (a: ActiviteAffichee) =>
+    onOuvrir && (!peutOuvrir || peutOuvrir(a)) ? () => onOuvrir(a) : undefined;
   const section = useRef<HTMLElement>(null);
   const listeId = useId();
   const [plus, setPlus] = useState(false);
@@ -313,6 +334,7 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
                         key={p.cle}
                         a={p.lignes[0]}
                         montantsVisibles={montantsVisibles}
+                        onOuvrir={ouvrir(p.lignes[0])}
                       />
                     );
                   }
@@ -350,16 +372,12 @@ export const FilActivite: React.FC<FilActiviteProps> = ({
                       {ouvert && (
                         <ul id={detail} className="acc-paquet-detail">
                           {p.lignes.map((l) => (
-                            <li key={l.id}>
-                              <span className="acc-paquet-texte">{l.texte}</span>
-                              {l.montant !== null && l.montant !== 0 && montantsVisibles && (
-                                <span className={`acc-paquet-montant ton-${e.ton}`}>
-                                  {signe(l)}
-                                  {formatCurrency(Math.abs(l.montant))}
-                                </span>
-                              )}
-                              <span className="acc-paquet-heure">{l.heure}</span>
-                            </li>
+                            <LigneActivite
+                              key={l.id}
+                              a={l}
+                              montantsVisibles={montantsVisibles}
+                              onOuvrir={ouvrir(l)}
+                            />
                           ))}
                         </ul>
                       )}

@@ -1,3 +1,4 @@
+import { signalerAvertissement } from "../../lib/messages";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./dashboard.css";
 import "./tantana.css";
@@ -42,7 +43,7 @@ import { AccueilEssentiel } from "./accueil/AccueilEssentiel";
 import { CarteMaJournee } from "./accueil/CarteMaJournee";
 import { CarteAFaire, type AlerteAFaire } from "./accueil/CarteAFaire";
 import { FilActivite, type ActiviteAffichee } from "./accueil/FilActivite";
-import { versActivite } from "./accueil/journalAccueil";
+import { versActivite, destinationActivite, type PaiementActivite } from "./accueil/journalAccueil";
 import { RaccourcisAccueil, type Raccourci } from "./accueil/RaccourcisAccueil";
 import {
   argentAEteBouge,
@@ -136,7 +137,7 @@ export interface DashboardV2PageProps {
   purchases: SourcesChiffres["purchases"];
   expenses: SourcesChiffres["expenses"];
   products: SourcesChiffres["products"];
-  payments: SourcesChiffres["payments"];
+  payments: (SourcesChiffres["payments"][number] & PaiementActivite)[];
   sellers: SourcesChiffres["sellers"];
   capital: SourcesChiffres["capital"];
   /** Avec leur identifiant et leur numéro, pour nommer les livraisons. */
@@ -852,6 +853,25 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
               activites={activites}
               montantsVisibles={montantsVentes}
               onToutVoir={vers("historique")}
+              peutOuvrir={(a) => !!aller && !!a.cible && droits.moduleAutorise(a.cible.module)}
+              onOuvrir={(a) => {
+                if (!aller || !a.cible || !droits.moduleAutorise(a.cible.module)) return;
+                const cible = destinationActivite(a, payments);
+                if (!cible) {
+                  signalerAvertissement(
+                    a.action === "suppression"
+                      ? "Cet élément a été supprimé. Sa fiche n’est plus disponible."
+                      : "Impossible de retrouver cet élément dans les données accessibles.",
+                  );
+                  return;
+                }
+                if (!droits.moduleAutorise(cible.onglet)) {
+                  signalerAvertissement("Vous n’avez pas accès à cet élément.");
+                  return;
+                }
+                viser(cible.onglet, cible.texte, cible.filtre, cible.id);
+                aller(cible.onglet);
+              }}
             />
           ) : null
         }

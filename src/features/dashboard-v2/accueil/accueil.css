@@ -914,3 +914,8 @@
 .acc-activite .acc-plus--local { min-height: 44px; margin-top: 8px; border-top: 1px solid var(--acc-trait); }
 .acc-activite .acc-paquet-detail li { flex-wrap: wrap; }
 .acc-activite .acc-paquet-montant { font-weight: 400; color: var(--muted-foreground, #5b6660); }
+
+.acc-activite .acc-action-lien { display:flex; align-items:center; gap:10px; width:100%; min-width:0; min-height:44px; padding:0; border:0; background:transparent; text-align:left; color:inherit; font:inherit; cursor:pointer; }
+.acc-action-lien > svg { width:16px; height:16px; flex:none; color:var(--muted-foreground); }
+.acc-action-lien:focus-visible { outline:2px solid var(--primary); outline-offset:4px; border-radius:4px; }
+.acc-action-lien:hover .acc-evenement-titre { text-decoration:underline; }

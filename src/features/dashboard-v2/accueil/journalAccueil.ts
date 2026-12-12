@@ -1,3 +1,6 @@
+import { destinationDe } from "../../../lib/routageNotifications";
+import type { Payment } from "../../../types";
+import { ENTITES } from "../../../lib/activite";
 import { dateDuJour } from "../../../lib/dates";
 import { heureMinute } from "../../../lib/formateurDate";
 import type { ActionActivite, ActiviteAffichee, FamilleActivite } from "./FilActivite";
@@ -36,6 +39,7 @@ export interface LigneJournalBrute {
   id: number;
   cree_le: string;
   entite: string;
+  entite_id?: string | null;
   action: string;
   etiquette: string | null;
   montant: number | null;
@@ -58,6 +62,14 @@ export function versActivite(
   const quoi = l.etiquette?.trim();
   return {
     id: l.id,
+    cible: ENTITES[l.entite]
+      ? {
+          onglet: ENTITES[l.entite].onglet,
+          module: ENTITES[l.entite].module,
+          reference: l.etiquette?.trim() ?? "",
+          id: l.entite_id ?? undefined,
+        }
+      : undefined,
     jour: dateDuJour(instant),
     heure: heureMinute(instant),
     texte: quoi ? `${NOM_DE[l.entite]} · ${quoi}` : NOM_DE[l.entite],
@@ -124,4 +136,21 @@ export function resumePaquet(lignes: ActiviteAffichee[]): string {
           ? `ajouté${accord}`
           : "";
   return `${lignes.length} ${nom}${participe ? ` ${participe}` : ""}`;
+}
+
+export type PaiementActivite = Partial<Pick<Payment, "id" | "numero" | "saleId" | "orderId">>;
+
+/** Un règlement n'a pas de fiche autonome. Sa vente ou commande est déjà dans la portée visible. */
+export function destinationActivite(a: ActiviteAffichee, paiements: PaiementActivite[]) {
+  const cible = a.cible;
+  if (!cible || (!cible.id && !cible.reference) || a.action === "suppression") return null;
+  if (cible.onglet !== "paiements") {
+    return destinationDe({ onglet: cible.onglet, cibleId: cible.id, reference: cible.reference });
+  }
+  const paiement = paiements.find((p) =>
+    cible.id ? p.id === cible.id : p.numero === cible.reference,
+  );
+  if (paiement?.saleId) return destinationDe({ onglet: "ventes", cibleId: paiement.saleId });
+  if (paiement?.orderId) return destinationDe({ onglet: "commandes", cibleId: paiement.orderId });
+  return null;
 }

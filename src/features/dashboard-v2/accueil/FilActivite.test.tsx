@@ -72,3 +72,32 @@ describe("activité compacte", () => {
     expect(container.querySelectorAll(".acc-evenement")).toHaveLength(3);
   });
 });
+
+it("ouvre la ligne exacte et respecte les destinations interdites", () => {
+  const ouvrir = vi.fn();
+  const { rerender } = render(
+    <FilActivite activites={lignes.slice(0, 1)} montantsVisibles onOuvrir={ouvrir} />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Vente 0/ }));
+  expect(ouvrir).toHaveBeenCalledWith(lignes[0]);
+  rerender(
+    <FilActivite
+      activites={lignes.slice(0, 1)}
+      montantsVisibles
+      onOuvrir={ouvrir}
+      peutOuvrir={() => false}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: /Vente 0/ })).toBeNull();
+});
+it("les lignes d'un groupe ouvrent chacune leur propre action", () => {
+  const ouvrir = vi.fn();
+  const groupe = lignes
+    .slice(0, 2)
+    .map((l) => ({ ...l, jour: "2026-12-20", action: "modification" as const }));
+  render(<FilActivite activites={groupe} montantsVisibles onOuvrir={ouvrir} />);
+  fireEvent.click(screen.getByRole("button", { name: /2 ventes modifiées/ }));
+  expect(ouvrir).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: /Vente 1/ }));
+  expect(ouvrir).toHaveBeenCalledWith(groupe[1]);
+});
