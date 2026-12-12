@@ -3,14 +3,13 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Sale, Product, Seller, LocaleSetting, StoreSettings } from "../types";
 import { aUneEquipe } from "../lib/vendeurs";
 import type { Database } from "../lib/database.types";
-import { BoutonScan } from "./shared/BoutonScan";
+import { CatalogueVente, DateVente, PrixLigne } from "./ventes/CatalogueVente";
 import { useMarque } from "../hooks/useMarque";
 import {
   DollarSign,
   Lock,
   Minus,
   Plus,
-  UserCheck,
   AlertCircle,
   Search,
   LayoutGrid,
@@ -43,8 +42,6 @@ import {
 } from "../utils/formulas";
 import { VariantBadge } from "./shared/VariantBadge";
 import { PageHeader } from "./shared/PageHeader";
-import { SelecteurPersonne } from "./shared/SelecteurPersonne";
-import { SelecteurProduit, versProduitAChoisir } from "./shared/SelecteurProduit";
 import { categorieEtSesEnfants, nomsDesCategories } from "../lib/detailsProduit";
 import {
   auPluriel,
@@ -52,7 +49,6 @@ import {
   prixVenteDe,
   quantiteDeLigne,
   stockEnConditionnements,
-  trouverParCode,
 } from "../lib/conditionnements";
 import type { Personne } from "../lib/personnes";
 import "./ventes/RegistreVentes.css";
@@ -169,11 +165,7 @@ interface VentesViewProps {
   personnes: Personne[];
   /** Le nom de qui tient la caisse : le vendeur proposé d'office. */
   moiNom?: string;
-  /**
-   * Le vendeur, quand celui qui tient la caisse n'a pas le droit d'en
-   * choisir un autre : un invité vend toujours à son propre nom. Seul
-   * le responsable du compte choisit.
-   */
+  /** Identité imposée par la boutique pour un collaborateur. */
   vendeurImpose?: string | null;
   locale: LocaleSetting;
   settings?: StoreSettings;
@@ -274,7 +266,6 @@ export const VentesView: React.FC<VentesViewProps> = ({
   productImages = [],
   clients,
   sellers,
-  personnes,
   moiNom,
   vendeurImpose = null,
   locale,
@@ -518,20 +509,13 @@ export const VentesView: React.FC<VentesViewProps> = ({
 
   // Form State for New Sale
   const [date, setDate] = useState(dateDuJour());
-  const [selectedProductId, setSelectedProductId] = useState(products[0]?.id || "");
-  const [prixVenteUnit, setPrixVenteUnit] = useState<number>(products[0]?.prixVenteDefaut || 0);
   const nomsCategories = useMemo(() => nomsDesCategories(categories), [categories]);
-  const [isCustomPrice, setIsCustomPrice] = useState(false);
-  /** Vendu à l'unité ("") ou dans l'un des conditionnements du produit. */
-  const [conditionnementVente, setConditionnementVente] = useState("");
-  const [vendeur, setVendeur] = useState(vendeurImpose || moiNom || sellers[0]?.nom || "");
+  const vendeur = (vendeurImpose ?? moiNom ?? "").trim();
   const [clientCredit, setClientCredit] = useState("");
   // La fiche choisie. Vide = client de passage, et le nom se saisit à
   // la main comme avant : on ne force personne à créer une fiche pour
   // encaisser au comptoir.
   const [clientChoisi, setClientChoisi] = useState("");
-  const [codeSaisi, setCodeSaisi] = useState("");
-  const [messageCode, setMessageCode] = useState<string | null>(null);
   const [panier, setPanier] = useState<LignePanier[]>([]);
   /** Le devis dont vient le panier en cours, s'il en vient un. */
   const [origineDuPanier, setOrigineDuPanier] = useState<string | null>(null);
@@ -562,40 +546,6 @@ export const VentesView: React.FC<VentesViewProps> = ({
    */
   const [montantSaisi, setMontantSaisi] = useState(false);
 
-  /**
-   * Retrouver un produit par son code-barres.
-   *
-   * Une douchette USB ou Bluetooth se comporte comme un clavier : elle
-   * tape le code puis Entrée. Le champ marche donc sans caméra, et sans
-   * douchette non plus — on peut taper le code à la main.
-   */
-  const chercherParCode = (code: string) => {
-    const propre = code.trim();
-    if (!propre) return;
-    // Le code du produit, ou celui de son carton : le second dit qu'on
-    // vend le carton entier.
-    const resultat = trouverParCode(products, propre);
-    if (!resultat) {
-      setMessageCode(`Aucun produit ne porte le code « ${propre} ».`);
-      return;
-    }
-    const { produit: trouve, conditionnement: cond } = resultat;
-    setSelectedProductId(trouve.id);
-    setConditionnementVente(cond?.id ?? "");
-    setIsCustomPrice(false);
-    setCodeSaisi("");
-    // Scanner, c'est vouloir vendre : l'article part directement dans le
-    // panier, et un second passage sur le même code l'y compte deux fois.
-    const prix = cond ? prixVenteDe(cond, trouve) : trouve.prixVenteDefaut;
-    if (ajouterAuPanier(trouve.id, 1, prix, cond?.id ?? "")) {
-      setMessageCode(
-        `${getProductLabel(trouve, products)}${cond ? ` (${cond.nom})` : ""} ajouté au panier.`,
-      );
-    } else {
-      setMessageCode(null);
-    }
-  };
-
   const clientsTries = useMemo(
     () => [...clients].sort((a, b) => a.nom.localeCompare(b.nom, "fr")),
     [clients],
@@ -614,27 +564,8 @@ export const VentesView: React.FC<VentesViewProps> = ({
     setClientCredit(fiche ? nomDeLaFiche(fiche) : "");
   };
 
-  // Auto pre-fill default price when product changes (Demand 2)
-  // — celui du conditionnement choisi, le carton n'ayant pas le prix
-  // de la pièce.
-  useEffect(() => {
-    const prod = products.find((p) => p.id === selectedProductId);
-    if (prod && !isCustomPrice) {
-      const cond = prod.conditionnements.find((c) => c.id === conditionnementVente);
-      setPrixVenteUnit(cond ? prixVenteDe(cond, prod) : prod.prixVenteDefaut);
-    }
-  }, [selectedProductId, products, isCustomPrice, conditionnementVente]);
-
-  // Keep montantPaye updated to Total Vente by default unless partial credit
-  const currentProduct = products.find((p) => p.id === selectedProductId);
-  const condChoisi =
-    currentProduct?.conditionnements.find((c) => c.id === conditionnementVente) ?? null;
   /** Une équipe vend avec le responsable : le nom du vendeur dit alors quelque chose. */
   const avecEquipe = aUneEquipe(sellers);
-  const produitsAChoisir = useMemo(
-    () => products.map((p) => versProduitAChoisir(p, products, { categories: nomsCategories })),
-    [products, nomsCategories],
-  );
   const produitDe = (id: string) => products.find((p) => p.id === id);
   /** Le conditionnement d'une ligne, ou rien pour l'unité de base. */
   const conditionnementDe = (l: { productId: string; conditionnementId?: string }) =>
@@ -776,8 +707,8 @@ export const VentesView: React.FC<VentesViewProps> = ({
       setFormError("Ajoutez au moins un produit au panier.");
       return;
     }
-    if (!(vendeurImpose || vendeur)) {
-      setFormError("Choisissez le vendeur.");
+    if (!vendeur) {
+      setFormError("Compte non identifié. Vérifiez votre profil avant de valider la vente.");
       return;
     }
 
@@ -802,7 +733,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
     setSaving(true);
     const result = await onAddSaleTicket({
       date,
-      vendeur: vendeurImpose || vendeur,
+      vendeur,
       clientCredit: clientCredit.trim() || null,
       clientId: clientChoisi || null,
       montantPaye: paye,
@@ -831,14 +762,13 @@ export const VentesView: React.FC<VentesViewProps> = ({
 
     const origine = origineDuPanier;
     setIsModalOpen(false);
-    setIsCustomPrice(false);
+    setDate(dateDuJour());
     setPanier([]);
     setOrigineDuPanier(null);
     setMontantSaisi(false);
     setClientCredit("");
     setClientChoisi("");
-    setCodeSaisi("");
-    setMessageCode(null);
+
     setFormError(null);
     // Le reçu porte sur tout le ticket : on garde les lignes renvoyées
     // par la base, la liste `sales` n'étant pas encore rechargée.
@@ -1457,377 +1387,192 @@ export const VentesView: React.FC<VentesViewProps> = ({
           setIsModalOpen(false);
           setFormError(null);
         }}
-        size="lg"
-        icon={<DollarSign className="h-4 w-4" />}
+
+        size="3xl"
         title="Nouvelle vente"
-        description="Le prix de vente est libre : il est prérempli, puis modifiable."
+        enTeteEnLigne
+        dismissible={!saving}
+        headerAside={<DateVente date={date} aujourdHui={dateDuJour()} modifier={setDate} />}
         footer={
           <>
-            <button
-              type="button"
-              onClick={() => {
-                setIsModalOpen(false);
-                setFormError(null);
-              }}
-              className="app-btn-secondary"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              form="sale-add-form"
-              disabled={saving}
-              className="app-btn-primary"
-            >
-              <Check className="h-4 w-4" />
-              {saving ? "Enregistrement…" : "Valider la vente"}
-            </button>
+            {" "}
+            {formError && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-xl border border-danger-border bg-danger-soft px-3 py-2.5 text-sm t-danger"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {formError}
+              </div>
+            )}
+            <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-4">
+                <span className="text-sm font-medium">Total</span>
+                <strong className="text-xl tabular-nums">{formatCurrency(totalPanier)}</strong>
+                {equivalentsPanier && (
+                  <small className="text-muted-foreground">≈ {equivalentsPanier}</small>
+                )}
+              </div>
+              <button
+                type="submit"
+                form="sale-add-form"
+                disabled={saving || !panier.length}
+                className="app-btn-primary w-full sm:w-auto"
+                style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
+              >
+                <Check size={18} />
+                {saving ? "Enregistrement…" : "Valider la vente"}
+              </button>
+            </div>
           </>
         }
       >
-        <form id="sale-add-form" onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-foreground">Date</label>
-              <input
-                type="date"
-                required
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="app-field font-mono"
-              />
-            </div>
-
-            {/* Seul le NOM s'écrit : la vente passe par
-                `create_sale_ticket`, qu'on ne modifie pas pour un
-                confort de saisie. */}
-            <SelecteurPersonne
-              label="Vendeur"
-              personnes={personnes}
-              valeur={vendeurImpose || vendeur}
-              requis
-              desactive={Boolean(vendeurImpose)}
-              aide={
-                vendeurImpose
-                  ? "La vente est à votre nom. Seul le responsable du compte choisit un autre vendeur."
-                  : undefined
-              }
-              onChange={(choix) => setVendeur(choix.nom)}
+        <form id="sale-add-form" onSubmit={handleSubmit}>
+          <fieldset disabled={saving} className="grid min-w-0 gap-3 md:grid-cols-2 md:gap-5">
+            <CatalogueVente
+              products={products}
+              sales={sales}
+              categories={nomsCategories}
+              vignettes={vignettes}
+              vide={!panier.length}
+              ajouter={ajouterAuPanier}
             />
-          </div>
-
-          <div>
-            <label
-              htmlFor="vente-code"
-              className="mb-1.5 block text-sm font-medium text-foreground"
-            >
-              Code-barres
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="vente-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="Scannez ou tapez le code, puis Entrée"
-                className="app-field font-mono"
-                value={codeSaisi}
-                onChange={(e) => {
-                  setCodeSaisi(e.target.value);
-                  setMessageCode(null);
-                }}
-                onKeyDown={(e) => {
-                  // Entrée cherche le produit au lieu d'envoyer le
-                  // formulaire : une douchette termine toujours par là,
-                  // et la vente partirait avant d'être remplie.
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    chercherParCode(codeSaisi);
-                  }
-                }}
-              />
-              <BoutonScan
-                onCode={chercherParCode}
-                libelle="Scanner le code-barres du produit à vendre"
-                titre="Scanner le produit"
-              />
-            </div>
-            {messageCode && (
-              <p
-                role="status"
-                className={`mt-1 text-xs ${
-                  messageCode.startsWith("Aucun") ? "t-danger" : "t-success"
-                }`}
-              >
-                {messageCode}
-              </p>
-            )}
-          </div>
-
-          {/* Pas de quantité ici : chaque ajout pose une unité, et le
-              nombre se règle dans le panier, où il se voit. */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
-            <SelecteurProduit
-              id="vente-produit"
-              label="Produit"
-              produits={produitsAChoisir}
-              valeur={selectedProductId}
-              onChange={(id) => {
-                setSelectedProductId(id);
-                setConditionnementVente("");
-                setIsCustomPrice(false);
-              }}
-              aide={
-                currentProduct && currentProduct.stockReserve > 0
-                  ? `${currentProduct.stockReserve} réservé(s) par des commandes, sur ${currentProduct.stockActuel} en stock.`
-                  : undefined
-              }
-            />
-
-            <div>
-              <label
-                htmlFor="vente-prix"
-                className="mb-1.5 block text-sm font-medium text-foreground"
-              >
-                {condChoisi ? `Prix du ${condChoisi.nom}` : "Prix unitaire"}
-              </label>
-              <input
-                id="vente-prix"
-                type="number"
-                required
-                min="0"
-                value={prixVenteUnit}
-                onChange={(e) => {
-                  setPrixVenteUnit(Number(e.target.value));
-                  setIsCustomPrice(true);
-                }}
-                className="app-field font-mono"
-              />
-              <Equivalents montant={prixVenteUnit} className="mt-1" saisie />
-              {isCustomPrice && currentProduct && (
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Référence :{" "}
-                  {formatCurrency(
-                    condChoisi
-                      ? prixVenteDe(condChoisi, currentProduct)
-                      : currentProduct.prixVenteDefaut,
-                  )}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Vendu à la pièce, ou au carton : seulement pour un produit
-              qui déclare des conditionnements. */}
-          {currentProduct && currentProduct.conditionnements.length > 0 && (
-            <div>
-              <p id="vente-par" className="mb-1.5 block text-sm font-medium text-foreground">
-                Vendu par
-              </p>
-              <div role="radiogroup" aria-labelledby="vente-par" className="flex flex-wrap gap-2">
-                {[
-                  {
-                    id: "",
-                    libelle: libelleUnite(currentProduct.unite, 1),
-                    prix: currentProduct.prixVenteDefaut,
-                    note: null as string | null,
-                  },
-                  ...currentProduct.conditionnements.map((c) => ({
-                    id: c.id,
-                    libelle: c.nom,
-                    prix: prixVenteDe(c, currentProduct),
-                    note: quantiteEnMots(c.quantite, currentProduct.unite),
-                  })),
-                ].map((o) => (
-                  <button
-                    key={o.id || "unite"}
-                    type="button"
-                    role="radio"
-                    aria-checked={conditionnementVente === o.id}
-                    onClick={() => {
-                      setConditionnementVente(o.id);
-                      setIsCustomPrice(false);
-                    }}
-                    className={`rounded-full border px-3.5 py-1.5 text-left text-xs font-semibold transition-colors ${
-                      conditionnementVente === o.id
-                        ? "border-success-border bg-success-soft t-success"
-                        : "border-border text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {o.libelle.charAt(0).toUpperCase() + o.libelle.slice(1)}
-                    {o.note && (
-                      <>
-                        {" "}
-                        <span className="font-normal opacity-80">de {o.note}</span>
-                      </>
-                    )}{" "}
-                    <span className="font-normal opacity-80">· {formatCurrency(o.prix)}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              if (
-                ajouterAuPanier(
-                  selectedProductId,
-                  1,
-                  Number(prixVenteUnit),
-                  condChoisi ? condChoisi.id : "",
-                )
-              ) {
-                setIsCustomPrice(false);
-              }
-            }}
-            disabled={!selectedProductId}
-            className="app-btn-secondary w-full"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Ajouter au panier
-          </button>
-
-          {/* ── Le panier ── */}
-          <div className="border-t border-border pt-4">
-            <h4 className="app-section-title mb-2">
-              Panier {panier.length > 0 ? `(${panier.length})` : ""}
-            </h4>
-            {panier.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
-                Scannez un code-barres, ou choisissez un produit ci-dessus et ajoutez-le.
-              </p>
-            ) : (
-              <div className="app-list rounded-xl border border-border">
-                {panier.map((ligne) => {
-                  const prod = produitDe(ligne.productId);
-                  const nom = prod ? getProductLabel(prod, products) : ligne.productId;
-                  const cle = cleDeLigne(ligne);
-                  const cond = conditionnementDe(ligne);
-                  // Les libellés d'accessibilité nomment le carton, pour
-                  // distinguer « 1 carton » de « 3 pièces » du même produit.
-                  const nomLigne = cond ? `${nom} (${cond.nom})` : nom;
-                  return (
-                    <div key={cle} className="app-list-row flex-col items-stretch gap-2">
-                      <div className="flex w-full items-center gap-2.5">
-                        <VignetteProduit
-                          nom={nom}
-                          chemin={vignettes.get(ligne.productId)}
-                          taille={32}
-                        />
-                        <span className="app-list-primary min-w-0 flex-1 truncate">{nom}</span>
-                        <span className="app-list-amount">
-                          {formatCurrency(ligne.quantite * ligne.prixVenteUnit)}
-                          <Equivalents montant={ligne.quantite * ligne.prixVenteUnit} />
-                        </span>
-                      </div>
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => changerQuantite(cle, ligne.quantite - 1)}
-                            className="app-btn-icon h-7 w-7"
-                            aria-label={`Une unité de moins de ${nomLigne}`}
-                          >
-                            <Minus className="h-3.5 w-3.5" />
-                          </button>
-                          {/* Se tape aussi : quarante cartons ne se
+            <div className="min-w-0 space-y-4 md:border-l md:border-border md:pl-5">
+              {panier.length > 0 && (
+                <div>
+                  <h4 className="font-semibold">Panier</h4>
+                  <div className="divide-y divide-border">
+                    {panier.map((ligne) => {
+                      const prod = produitDe(ligne.productId);
+                      const nom = prod ? getProductLabel(prod, products) : ligne.productId;
+                      const cle = cleDeLigne(ligne);
+                      const cond = conditionnementDe(ligne);
+                      // Les libellés d'accessibilité nomment le carton, pour
+                      // distinguer « 1 carton » de « 3 pièces » du même produit.
+                      const nomLigne = cond ? `${nom} (${cond.nom})` : nom;
+                      return (
+                        <div key={cle} className="flex min-w-0 flex-col py-2">
+                          <div className="flex w-full items-center gap-2.5">
+                            <VignetteProduit
+                              nom={nom}
+                              chemin={vignettes.get(ligne.productId)}
+                              taille={32}
+                            />
+                            <span className="min-w-0 flex-1 break-words text-sm font-semibold">
+                              {nom}
+                            </span>
+                            <span className="max-w-[55%] break-words text-right text-sm font-semibold tabular-nums">
+                              {formatCurrency(ligne.quantite * ligne.prixVenteUnit)}
+                              <Equivalents montant={ligne.quantite * ligne.prixVenteUnit} />
+                            </span>
+                          </div>
+                          <div className="flex w-full flex-wrap items-center justify-between gap-1">
+                            <span className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => changerQuantite(cle, ligne.quantite - 1)}
+                                className="app-btn-icon h-7 w-7"
+                                aria-label={`Une unité de moins de ${nomLigne}`}
+                              >
+                                <Minus className="h-3.5 w-3.5" />
+                              </button>
+                              {/* Se tape aussi : quarante cartons ne se
                               comptent pas au « + ». */}
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min="1"
-                            max={
-                              prod ? Math.floor(prod.stockDisponible / facteurDe(ligne)) : undefined
-                            }
-                            value={ligne.quantite}
-                            onFocus={(e) => e.target.select()}
-                            onChange={(e) => {
-                              const n = Number(e.target.value);
-                              if (e.target.value !== "" && Number.isFinite(n) && n > 0) {
-                                changerQuantite(cle, n);
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min="1"
+                                max={
+                                  prod
+                                    ? Math.floor(prod.stockDisponible / facteurDe(ligne))
+                                    : undefined
+                                }
+                                value={ligne.quantite}
+                                onFocus={(e) => e.target.select()}
+                                onChange={(e) => {
+                                  const n = Number(e.target.value);
+                                  if (e.target.value !== "" && Number.isFinite(n) && n > 0) {
+                                    changerQuantite(cle, n);
+                                  }
+                                }}
+                                aria-label={`Quantité de ${nomLigne}`}
+                                className="h-7 w-14 rounded-lg border border-border bg-transparent text-center font-mono text-sm tabular-nums [appearance:textfield] focus:outline-none focus:ring-2 focus:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  ajouterAuPanier(
+                                    ligne.productId,
+                                    1,
+                                    ligne.prixVenteUnit,
+                                    ligne.conditionnementId ?? "",
+                                  )
+                                }
+                                className="app-btn-icon h-7 w-7"
+                                aria-label={`Une unité de plus de ${nomLigne}`}
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </span>
+
+                            <PrixLigne
+                              nom={nomLigne}
+                              prix={ligne.prixVenteUnit}
+                              unite={cond?.nom || prod?.unite || "u"}
+                              modifier={(prix) =>
+                                setPanier((ls) =>
+                                  ls.map((l) =>
+                                    cleDeLigne(l) === cle ? { ...l, prixVenteUnit: prix } : l,
+                                  ),
+                                )
                               }
-                            }}
-                            aria-label={`Quantité de ${nomLigne}`}
-                            className="h-7 w-14 rounded-lg border border-border bg-transparent text-center font-mono text-sm tabular-nums [appearance:textfield] focus:outline-none focus:ring-2 focus:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              ajouterAuPanier(
-                                ligne.productId,
-                                1,
-                                ligne.prixVenteUnit,
-                                ligne.conditionnementId ?? "",
-                              )
-                            }
-                            className="app-btn-icon h-7 w-7"
-                            aria-label={`Une unité de plus de ${nomLigne}`}
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                        </span>
-                        <span className="app-list-secondary truncate">
-                          {formatCurrency(ligne.prixVenteUnit)} /{" "}
-                          {cond ? cond.nom : prod?.unite || "u"}
-                          {cond && (
-                            <> · {quantiteEnMots(ligne.quantite * cond.quantite, prod?.unite)}</>
-                          )}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => changerQuantite(cle, 0)}
-                          className="app-btn-icon h-7 w-7"
-                          aria-label={`Retirer ${nomLigne} du panier`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      {/* Passer la ligne de la pièce au carton, sans la refaire. */}
-                      {prod && prod.conditionnements.length > 0 && (
-                        <div
-                          role="radiogroup"
-                          aria-label={`Conditionnement de ${nom}`}
-                          className="flex flex-wrap gap-1.5"
-                        >
-                          {[
-                            { id: "", libelle: libelleUnite(prod.unite, 1) },
-                            ...prod.conditionnements.map((c) => ({ id: c.id, libelle: c.nom })),
-                          ].map((o) => (
+                            />
                             <button
-                              key={o.id || "unite"}
                               type="button"
-                              role="radio"
-                              aria-checked={(ligne.conditionnementId ?? "") === o.id}
-                              onClick={() => changerConditionnement(cle, o.id)}
-                              className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                                (ligne.conditionnementId ?? "") === o.id
-                                  ? "border-success-border bg-success-soft t-success"
-                                  : "border-border text-muted-foreground hover:text-foreground"
-                              }`}
+                              onClick={() => changerQuantite(cle, 0)}
+                              className="app-btn-icon h-7 w-7"
+                              aria-label={`Retirer ${nomLigne} du panier`}
                             >
-                              {o.libelle}
+                              <Trash2 className="h-3.5 w-3.5" />
                             </button>
-                          ))}
+                          </div>
+                          {/* Passer la ligne de la pièce au carton, sans la refaire. */}
+                          {prod && prod.conditionnements.length > 0 && (
+                            <div
+                              role="radiogroup"
+                              aria-label={`Conditionnement de ${nom}`}
+                              className="flex flex-wrap gap-1.5"
+                            >
+                              {[
+                                { id: "", libelle: libelleUnite(prod.unite, 1) },
+                                ...prod.conditionnements.map((c) => ({ id: c.id, libelle: c.nom })),
+                              ].map((o) => (
+                                <button
+                                  key={o.id || "unite"}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={(ligne.conditionnementId ?? "") === o.id}
+                                  onClick={() => changerConditionnement(cle, o.id)}
+                                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                    (ligne.conditionnementId ?? "") === o.id
+                                      ? "border-success-border bg-success-soft t-success"
+                                      : "border-border text-muted-foreground hover:text-foreground"
+                                  }`}
+                                >
+                                  {o.libelle}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-4 border-t border-border pt-4">
-            <h4 className="app-section-title">Client et règlement</h4>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="vente-client"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <div className="space-y-2 border-t border-border pt-3">
+                <h4 className="font-semibold">Client et règlement</h4>
+                <label className="sr-only" htmlFor="vente-client">
                   Client
                 </label>
                 <select
@@ -1845,64 +1590,76 @@ export const VentesView: React.FC<VentesViewProps> = ({
                   ))}
                 </select>
                 {clientChoisi === "" ? (
-                  <input
-                    type="text"
-                    value={clientCredit}
-                    onChange={(e) => setClientCredit(e.target.value)}
-                    placeholder="Nom du client, si vous voulez le noter"
-                    className="app-field mt-2"
-                    aria-label="Nom du client de passage"
-                  />
+                  <details>
+                    <summary className="cursor-pointer text-sm t-success">
+                      {clientCredit || "Préciser le nom du client"}
+                    </summary>
+                    <input
+                      type="text"
+                      value={clientCredit}
+                      onChange={(e) => setClientCredit(e.target.value)}
+                      placeholder="Nom du client, si vous voulez le noter"
+                      className="app-field mt-2"
+                      aria-label="Nom du client de passage"
+                    />
+                  </details>
                 ) : (
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     La vente apparaîtra dans la fiche de ce client.
                   </p>
                 )}
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-foreground">
-                  Montant payé comptant
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={montantPaye}
-                  onChange={(e) => {
-                    setMontantSaisi(true);
-                    setMontantPaye(Number(e.target.value));
-                  }}
-                  className="app-field font-mono"
-                  aria-label="Montant payé comptant"
-                />
+                <button
+                  type="button"
+                  aria-pressed={!montantSaisi}
+                  className={
+                    "flex w-full items-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium " +
+                    (!montantSaisi
+                      ? "border-success-border bg-success-soft t-success"
+                      : "border-border")
+                  }
+                  onClick={() => setMontantSaisi(false)}
+                >
+                  <CircleCheck size={18} /> Payé en totalité
+                </button>
+                {montantSaisi ? (
+                  <label className="block text-sm">
+                    Montant payé comptant{" "}
+                    <span className="text-xs text-muted-foreground">
+                      · 0 pour une vente à crédit
+                    </span>
+                    <input
+                      type="number"
+                      required
+                      inputMode="decimal"
+                      step="any"
+                      min={0}
+                      max={totalPanier}
+                      value={montantPaye}
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) => setMontantPaye(Number(e.target.value))}
+                      className="app-field mt-1"
+                      aria-label="Montant payé comptant"
+                    />
+                    {totalPanier > montantPaye && (
+                      <span className="mt-2 block">
+                        Reste à payer · {formatCurrency(totalPanier - montantPaye)}
+                      </span>
+                    )}
+                  </label>
+                ) : (
+                  <button
+                    type="button"
+                    className="block py-1 text-sm t-success"
+                    onClick={() => {
+                      setMontantSaisi(true);
+                    }}
+                  >
+                    Paiement partiel ou à crédit
+                  </button>
+                )}
               </div>
             </div>
-          </div>
-
-          {/* Récapitulatif */}
-          <div className="app-statbar grid-cols-2">
-            <StatCol
-              label="Total du panier"
-              value={formatCurrency(totalPanier)}
-              hint={equivalentsPanier ? `≈ ${equivalentsPanier}` : undefined}
-            />
-            <StatCol
-              label="Reste à payer"
-              value={formatCurrency(totalPanier - montantPaye)}
-              alert={totalPanier - montantPaye > 0}
-              hint={totalPanier - montantPaye > 0 ? "Vente à crédit" : undefined}
-            />
-          </div>
-
-          {formError && (
-            <div
-              role="alert"
-              className="flex items-center gap-2 rounded-xl border border-danger-border bg-danger-soft px-3 py-2.5 text-sm t-danger"
-            >
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              {formError}
-            </div>
-          )}
+          </fieldset>
         </form>
       </Modal>
 

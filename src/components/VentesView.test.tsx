@@ -98,6 +98,7 @@ function afficher(p: Partial<React.ComponentProps<typeof VentesView>> = {}) {
       products={[PRODUIT]}
       clients={[CLIENT]}
       sellers={[VENDEUR]}
+      moiNom="Mamy"
       personnes={[]}
       locale="FR"
       onAddSaleTicket={onAddSaleTicket}
@@ -133,8 +134,8 @@ describe("le registre des ventes", () => {
 
   it("ne montre pas les indicateurs financiers sans les droits correspondants", () => {
     afficher({ visibleFields: [] });
-    expect(screen.queryByRole("region", {name: "Ventes en un coup d’œil"})).toBeNull();
-    expect(screen.getByRole("button", {name: "Nouvelle vente"})).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Ventes en un coup d’œil" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Nouvelle vente" })).toBeTruthy();
   });
 });
 
@@ -201,9 +202,9 @@ describe("le montant payé à la caisse", () => {
     fireEvent.change(screen.getByLabelText("Client"), { target: { value: "c1" } });
     // … puis l'article.
     fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
-    expect((screen.getByLabelText("Montant payé comptant") as HTMLInputElement).value).toBe(
-      "30000",
-    );
+    expect(
+      screen.getByRole("button", { name: "Payé en totalité" }).getAttribute("aria-pressed"),
+    ).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: /Valider la vente/ }));
     await waitFor(() => expect(onAddSaleTicket).toHaveBeenCalledTimes(1));
     expect(onAddSaleTicket.mock.calls[0][0].montantPaye).toBe(30_000);
@@ -213,6 +214,7 @@ describe("le montant payé à la caisse", () => {
     afficher();
     fireEvent.click(screen.getByRole("button", { name: /Nouvelle vente/ }));
     fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
+    fireEvent.click(screen.getByText("Paiement partiel ou à crédit"));
     fireEvent.change(screen.getByLabelText("Montant payé comptant"), {
       target: { value: "10000" },
     });
@@ -229,7 +231,7 @@ describe("la quantité se règle dans le panier", () => {
     fireEvent.click(screen.getByRole("button", { name: /Nouvelle vente/ }));
     expect(screen.queryByLabelText("Quantité")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Une unité de plus/ }));
     expect((screen.getByLabelText("Quantité de Ciment") as HTMLInputElement).value).toBe("2");
   });
 
@@ -265,31 +267,21 @@ describe("le vendeur de la vente", () => {
       vendeurImpose: "Hanta",
     });
     fireEvent.click(screen.getByRole("button", { name: /Nouvelle vente/ }));
-    const champ = screen.getByRole("button", { name: /^Vendeur\s*\*/ }) as HTMLButtonElement;
-    expect(champ.disabled).toBe(true);
-    expect(champ.textContent).toContain("Hanta");
-    expect(screen.getByText(/Seul le responsable du compte/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Vendeur/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
     fireEvent.click(screen.getByRole("button", { name: /Valider la vente/ }));
     await waitFor(() => expect(onAddSaleTicket).toHaveBeenCalledTimes(1));
     expect(onAddSaleTicket.mock.calls[0][0].vendeur).toBe("Hanta");
   });
 
-  it("le responsable part de son nom, et choisit dans l'équipe", async () => {
+  it("le responsable vend automatiquement à son nom", async () => {
     const { onAddSaleTicket } = afficher({ personnes: [RESPONSABLE, HANTA], moiNom: "Mamy" });
     fireEvent.click(screen.getByRole("button", { name: /Nouvelle vente/ }));
-    const champ = screen.getByRole("button", { name: /^Vendeur\s*\*/ }) as HTMLButtonElement;
-    expect(champ.disabled).toBe(false);
-    expect(champ.textContent).toContain("Mamy");
-    fireEvent.click(champ);
-    // Une seule équipe : pas d'intertitre « Équipe » au-dessus des noms.
-    expect(screen.queryByText("Équipe")).toBeNull();
-    const option = within(screen.getByRole("listbox")).getByRole("option", { name: /Hanta/ });
-    fireEvent.click(within(option).getByRole("button"));
+    expect(screen.queryByRole("button", { name: /^Vendeur/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
     fireEvent.click(screen.getByRole("button", { name: /Valider la vente/ }));
     await waitFor(() => expect(onAddSaleTicket).toHaveBeenCalledTimes(1));
-    expect(onAddSaleTicket.mock.calls[0][0].vendeur).toBe("Hanta");
+    expect(onAddSaleTicket.mock.calls[0][0].vendeur).toBe("Mamy");
   });
 });
 
@@ -363,7 +355,7 @@ describe("vendre au carton", () => {
 
   it("le code du carton pose un carton, à son prix", async () => {
     const { onAddSaleTicket } = ouvrirLaCaisse();
-    const champ = screen.getByLabelText("Code-barres");
+    const champ = screen.getByLabelText("Produit ou code-barres");
     fireEvent.change(champ, { target: { value: "999" } });
     fireEvent.keyDown(champ, { key: "Enter" });
     expect(screen.getByLabelText("Quantité de Eau 1,5 L (carton)")).toBeTruthy();
@@ -383,9 +375,8 @@ describe("vendre au carton", () => {
 
   it("un carton et trois bouteilles puisent dans le même stock", () => {
     ouvrirLaCaisse();
-    fireEvent.click(screen.getByRole("radio", { name: /Carton de 12 bouteilles/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
-    fireEvent.click(screen.getByRole("radio", { name: /^Bouteille/ }));
+    fireEvent.click(screen.getByRole("button", { name: /carton de 12 bouteilles/i }));
+    fireEvent.click(screen.getByLabelText("Liste des produits"));
     fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
     fireEvent.change(screen.getByLabelText("Quantité de Eau 1,5 L"), { target: { value: "3" } });
     // 2 cartons = 24, plus 3 bouteilles : 27 sur 30, ça passe…
@@ -428,5 +419,64 @@ describe("vendre au carton", () => {
     expect(screen.getByText(/^1 carton ·/)).toBeTruthy();
     fireEvent.click(screen.getByText("Eau 1,5 L"));
     expect(screen.getByText("1 carton (12 bouteilles)")).toBeTruthy();
+  });
+});
+
+describe("Vente express", () => {
+  function ouvrir() {
+    fireEvent.click(screen.getByRole("button", { name: "Nouvelle vente" }));
+  }
+  it("classe quatre raccourcis par quantité et les rétablit après retrait", () => {
+    const products = Array.from({ length: 6 }, (_, i) => ({
+      ...PRODUIT,
+      id: "id" + i,
+      designation: "Article " + i,
+      displayName: "Article " + i,
+      stockDisponible: i === 5 ? 0 : 10,
+    }));
+    afficher({
+      products,
+      sales: products.map((p, i) => ({ ...VENTE, id: "s" + i, productId: p.id, quantite: i + 1 })),
+    });
+    ouvrir();
+    const favoris = () => screen.getAllByRole("button", { name: /Ajouter au panier/ });
+    expect(favoris()).toHaveLength(4);
+    expect(favoris()[0].textContent).toContain("Article 4");
+    fireEvent.click(favoris()[0]);
+    expect(screen.queryByText("Produits fréquents")).toBeNull();
+    fireEvent.click(screen.getByLabelText(/Retirer Article 4/));
+    expect(favoris()).toHaveLength(4);
+  });
+  it("ouvre sans focus de saisie, modifie le prix de cette vente uniquement", async () => {
+    const { onAddSaleTicket } = afficher();
+    ouvrir();
+    const fleche = screen.getByLabelText("Liste des produits");
+    fleche.focus();
+    fireEvent.click(fleche);
+    expect(document.activeElement).toBe(fleche);
+    expect(screen.getByText("Catalogue")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/Ajouter au panier : Ciment/));
+    fireEvent.click(screen.getByLabelText("Modifier le prix de Ciment"));
+    const prix = screen.getByLabelText("Prix de Ciment");
+    fireEvent.change(prix, { target: { value: "25000" } });
+    fireEvent.blur(prix);
+    fireEvent.click(screen.getByLabelText(/Une unité de plus/));
+    fireEvent.click(screen.getByRole("button", { name: "Valider la vente" }));
+    await waitFor(() => expect(onAddSaleTicket).toHaveBeenCalledTimes(1));
+    expect(onAddSaleTicket.mock.calls[0][0]).toMatchObject({
+      montantPaye: 50000,
+      lignes: [{ prixVenteUnit: 25000, quantite: 2 }],
+    });
+    expect(PRODUIT.prixVenteDefaut).toBe(30000);
+  });
+  it("ne remplace jamais un compte absent par le premier vendeur", () => {
+    const { onAddSaleTicket } = afficher({ moiNom: "" });
+    ouvrir();
+    const champ = screen.getByLabelText("Produit ou code-barres");
+    fireEvent.change(champ, { target: { value: "cimént" } });
+    fireEvent.click(screen.getByLabelText(/Ajouter au panier : Ciment/));
+    fireEvent.click(screen.getByRole("button", { name: "Valider la vente" }));
+    expect(screen.getByRole("alert").textContent).toContain("Compte non identifié");
+    expect(onAddSaleTicket).not.toHaveBeenCalled();
   });
 });
