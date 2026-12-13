@@ -3,8 +3,8 @@ import { Purchase, Sale, Expense, CapitalApport, LocaleSetting, Product } from "
 import {
   History,
   ShoppingCart,
-  DollarSign,
-  ArrowRightLeft,
+  ShoppingBag,
+  Wallet,
   PlusCircle,
   Receipt,
   ChevronDown,
@@ -15,6 +15,7 @@ import {
   formatDateLocale,
   getPurchaseLabel,
   getSaleLabel,
+  quantiteEnMots,
 } from "../utils/formulas";
 import { PageHeader } from "./shared/PageHeader";
 import { libelleDuJour, Picto } from "./shared/DataList";
@@ -60,14 +61,16 @@ interface Ecriture {
   ref: string | null;
   date: string;
   type: MovementType;
-  description: string;
+  titre: string;
+  nature?: string;
+  quantite?: string;
+  precision?: string;
   actor: string | null;
   montant: number;
   /** Faux pour une note pas encore remboursée : elle n'a rien sorti de la caisse. */
   decaisse: boolean;
-  icon: React.ReactNode;
   /** L'écran qui sait montrer cette écriture, et la fiche à y ouvrir. */
-  onglet: string;
+  onglet: keyof typeof DESTINATIONS;
 }
 
 type Raccourci = "mois" | "mois_dernier" | "annee" | "tout";
@@ -95,23 +98,132 @@ const RACCOURCIS: { cle: Raccourci; libelle: string }[] = [
 
 const TYPES: MovementType[] = ["VENTE", "ACHAT", "DÉPENSE", "NOTE", "APPORT"];
 
-const icone = "w-4 h-4 text-muted-foreground";
-
-/** L'icône et le ton de chaque type d'écriture : la puce du filtre et la ligne. */
 const ICONE_TYPE: Record<MovementType, React.ReactNode> = {
-  VENTE: <DollarSign />,
+  VENTE: <ShoppingBag />,
   ACHAT: <ShoppingCart />,
-  DÉPENSE: <ArrowRightLeft />,
+  DÉPENSE: <Wallet />,
   NOTE: <Receipt />,
   APPORT: <PlusCircle />,
 };
 const TON_TYPE: Record<MovementType, "vert" | "bleu" | "rouge" | "violet" | "orange"> = {
   VENTE: "vert",
   ACHAT: "bleu",
-  DÉPENSE: "rouge",
+  DÉPENSE: "orange",
   NOTE: "violet",
   APPORT: "orange",
 };
+const DESTINATIONS = {
+  achats: "Voir l’achat",
+  ventes: "Voir la vente",
+  commandes: "Voir la commande",
+  depenses: "Voir la dépense",
+  notes_frais: "Voir la note de frais",
+  capital: "Voir l’apport",
+};
+
+const ROLES = {
+  achats: "Fournisseur",
+  ventes: "Vendeur",
+  commandes: "Client",
+  depenses: "Enregistré par",
+  notes_frais: "Bénéficiaire",
+  capital: "Source",
+};
+
+function BilanDuJour({ mouvements, filtre }: { mouvements: Ecriture[]; filtre: boolean }) {
+  let entrees = 0;
+  let sorties = 0;
+  let net = 0;
+  for (const mouvement of mouvements) {
+    if (!mouvement.decaisse) continue;
+    net += mouvement.montant;
+    if (mouvement.montant > 0) entrees += mouvement.montant;
+    else sorties -= mouvement.montant;
+  }
+  return (
+    <div className="histo-bilan">
+      <div className="histo-solde">
+        <span>{filtre ? "Solde du jour filtré" : "Solde du jour"}</span>
+        <strong>{signe(net)}</strong>
+      </div>
+      <div className="histo-flux">
+        <span>Entrées {formatCurrency(entrees)}</span>
+        <span>Sorties {formatCurrency(sorties)}</span>
+      </div>
+    </div>
+  );
+}
+
+function LigneMouvement({ item, mouvements, filtre, groupe, onOuvrir }: {
+  item: Ecriture;
+  mouvements: Ecriture[];
+  filtre: boolean;
+  groupe: string;
+  onOuvrir: HistoriqueViewProps["onOuvrir"];
+}) {
+  const [ouverte, setOuverte] = useState<HTMLDetailsElement | null>(null);
+  React.useEffect(() => {
+    if (!ouverte) return;
+    const fermer = () => { ouverte.open = false; };
+    const quitter = () => { if (document.hidden) fermer(); };
+    // Observer toute la ligne, pour laisser le détail lisible quand le titre sort de l'écran.
+    const observateur = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(
+      (entries) => {
+        if (!entries[entries.length - 1]?.isIntersecting) fermer();
+      },
+    );
+    observateur?.observe(ouverte);
+    document.addEventListener("visibilitychange", quitter);
+    return () => {
+      observateur?.disconnect();
+      document.removeEventListener("visibilitychange", quitter);
+    };
+  }, [ouverte]);
+
+  const nature = item.nature || labelFor(item.type);
+  return (
+    <details
+      name={groupe}
+      className="histo-mouvement"
+      onToggle={({ currentTarget }) => setOuverte(currentTarget.open ? currentTarget : null)}
+    >
+      <summary>
+        <Picto ton={TON_TYPE[item.type]}>{ICONE_TYPE[item.type]}</Picto>
+        <span className="histo-texte">
+          <strong>{item.titre}</strong>
+          <span className="histo-meta">
+            <span>{nature}{item.quantite && <> · {item.quantite}</>}</span>
+            <span className="histo-montant">{signe(item.montant)}</span>
+            {!item.decaisse && <span>hors solde</span>}
+          </span>
+        </span>
+        <ChevronDown className="histo-chevron" aria-hidden="true" />
+      </summary>
+      <div className="histo-details">
+        <div className="histo-infos">
+          {item.ref && <strong>{item.ref}</strong>}
+          {item.actor && <span>{ROLES[item.onglet]} · {item.actor}</span>}
+          {item.precision && <span>{item.precision}</span>}
+        </div>
+        {ouverte && <BilanDuJour mouvements={mouvements} filtre={filtre} />}
+        {onOuvrir && (
+          <button
+            type="button"
+            onClick={() => {
+              if (ouverte) ouverte.open = false;
+              onOuvrir(item.onglet, item.id);
+            }}
+          >
+            {DESTINATIONS[item.onglet]} <ChevronRight aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </details>
+  );
+}
+
+const signe = (n: number) => `${n > 0 ? "+" : ""}${formatCurrency(n)}`;
+
 /** Le journal de compte : ventes, achats, dépenses, notes de frais et apports, par jour. */
 export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
   purchases,
@@ -124,6 +236,7 @@ export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
   products,
   onOuvrir,
 }) => {
+  const groupeMouvements = React.useId();
   const periodeSelect = React.useRef<HTMLSelectElement>(null);
   const typeDetails = React.useRef<HTMLDetailsElement>(null);
   const [raccourci, setRaccourci] = useState<Raccourci | "personnalisee">("tout");
@@ -131,6 +244,7 @@ export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
   const [types, setTypes] = useState<Set<MovementType>>(() => new Set());
 
   const timeline = useMemo<Ecriture[]>(() => {
+    const unites = new Map(products.map((p) => [p.id, p.unite]));
     const depensesDeNotes = new Set(notesDeFrais.map((n) => n.depense_id).filter(Boolean));
     return [
       ...purchases.map((p) => ({
@@ -138,24 +252,25 @@ export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
         ref: p.numero,
         date: p.date,
         type: "ACHAT" as const,
-        description: `Achat stock : ${getPurchaseLabel(p, products)} (${p.quantite} pcs)`,
+        titre: getPurchaseLabel(p, products),
+        quantite: quantiteEnMots(p.quantite, unites.get(p.productId)),
         actor: p.fournisseur?.trim() || "Fournisseur non précisé",
         montant: -p.totalAchat,
         decaisse: true,
-        icon: <ShoppingCart className={icone} />,
-        onglet: "achats",
+        onglet: "achats" as const,
       })),
       ...sales.map((s) => ({
         id: s.id,
         ref: s.numero,
         date: s.date,
         type: "VENTE" as const,
-        description: `Vente : ${getSaleLabel(s, products)} (${s.quantite} pcs à ${formatCurrency(s.prixVenteUnit)})`,
+        titre: getSaleLabel(s, products),
+        quantite: quantiteEnMots(s.quantite, unites.get(s.productId)),
+        precision: `Prix unitaire · ${formatCurrency(s.prixVenteUnit)}`,
         actor: s.vendeur,
         montant: s.montantPaye,
         decaisse: true,
-        icon: <DollarSign className={icone} />,
-        onglet: "ventes",
+        onglet: "ventes" as const,
       })),
       // Commandes livrées ET payées : équivalentes à une vente terminée.
       ...orders
@@ -176,12 +291,13 @@ export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
             ref: o.numero,
             date: o.date_livraison || o.created_at.slice(0, 10),
             type: "VENTE" as const,
-            description: `Commande livrée : ${articles} (${items.length} article(s))`,
+            titre: articles,
+            nature: "Commande livrée",
+            quantite: quantiteEnMots(items.length, "article"),
             actor: o.client?.nom || "Client comptoir",
             montant: o.montant_paye,
             decaisse: true,
-            icon: <DollarSign className={icone} />,
-            onglet: "commandes",
+            onglet: "commandes" as const,
           };
         }),
       ...expenses.map((e) => {
@@ -191,14 +307,13 @@ export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
           ref: e.numero,
           date: e.date,
           type: note ? ("NOTE" as const) : ("DÉPENSE" as const),
-          description: note
-            ? `Remboursement : ${e.note || e.type}`
-            : `Dépense : ${e.type} (${e.note || "Pas de motif"})`,
+          titre: note ? e.note || e.type : e.type,
+          nature: note ? "Remboursement" : undefined,
+          precision: !note && e.note ? e.note : undefined,
           actor: e.vendeur,
           montant: -e.montant,
           decaisse: true,
-          icon: note ? <Receipt className={icone} /> : <ArrowRightLeft className={icone} />,
-          onglet: "depenses",
+          onglet: "depenses" as const,
         };
       }),
       // Les notes remboursées sont déjà là par leur dépense ; les autres
@@ -210,24 +325,23 @@ export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
           ref: n.numero,
           date: n.date,
           type: "NOTE" as const,
-          description: `Note de frais ${n.statut === "validee" ? "validée" : "à valider"} : ${n.motif}`,
+          titre: n.motif,
+          nature: n.statut === "validee" ? "Note de frais validée" : "Note de frais à valider",
           actor: n.beneficiaire,
           montant: -Number(n.montant_converti),
           decaisse: false,
-          icon: <Receipt className={icone} />,
-          onglet: "notes_frais",
+          onglet: "notes_frais" as const,
         })),
       ...apports.map((a) => ({
         id: a.id,
         ref: `APP-${a.id.slice(0, 6)}`,
         date: a.date,
         type: "APPORT" as const,
-        description: `Apport Capital : ${a.note || a.source}`,
-        actor: a.source,
+        titre: a.note || a.source,
+        actor: a.note ? a.source : null,
         montant: a.montant,
         decaisse: true,
-        icon: <PlusCircle className={icone} />,
-        onglet: "capital",
+        onglet: "capital" as const,
       })),
     ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   }, [purchases, sales, expenses, apports, orders, notesDeFrais, products]);
@@ -265,8 +379,6 @@ export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
   const choixTypes =
     types.size === 0 ? "Tous les types" :
       types.size === 1 ? labelFor([...types][0]) : `${types.size} types sélectionnés`;
-
-  const signe = (n: number) => `${n >= 0 ? "+" : ""}${formatCurrency(n)}`;
 
   return (
     <div className="lecture-historique space-y-5 pb-10">
@@ -376,74 +488,24 @@ export const HistoriqueView: React.FC<HistoriqueViewProps> = ({
               : "Aucun mouvement sur cette période avec ces filtres."}
           </p>
         ) : (
-          <div className="app-releve">
+          <div className="histo-fil">
             {groupedByDay.map(([jour, evenements]) => {
-              const net = evenements.filter((e) => e.decaisse).reduce((acc, e) => acc + e.montant, 0);
+              const date = libelleDuJour(jour);
               return (
-                <section key={jour} className="app-releve-jour" aria-label={libelleDuJour(jour)}>
-                  <header className="app-releve-titre">
-                    <h4 className="lecture-histo-jour-date">
-                      {libelleDuJour(jour)}
-                      <small>{formatDateLocale(jour, locale)}</small>
-                    </h4>
-                    <span
-                      className={`app-releve-net ${net > 0 ? "est-entree" : net < 0 ? "est-sortie" : ""}`}
-                    >
-                      <span className="lecture-histo-solde-label">Solde du jour</span>
-                      {signe(net)}
-                    </span>
+                <section key={jour} aria-label={date}>
+                  <header className="histo-jour">
+                    <h4><time dateTime={jour} title={formatDateLocale(jour, locale)}>{date}</time></h4>
                   </header>
-
-                  {evenements.map((item) => {
-                    const contenu = (
-                      <>
-                        <Picto ton={TON_TYPE[item.type]}>{ICONE_TYPE[item.type]}</Picto>
-                        <span className="app-releve-texte">
-                          <span className="app-releve-libelle">{item.description}</span>
-                          <span className="app-releve-meta">
-                            {[
-                              labelFor(item.type),
-                              item.actor,
-                              item.ref,
-                              item.decaisse ? null : "hors solde",
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                        </span>
-                        <span
-                          className={`app-releve-montant ${
-                            !item.decaisse
-                              ? "est-attente"
-                              : item.montant >= 0
-                                ? "est-entree"
-                                : "est-sortie"
-                          }`}
-                        >
-                          {signe(item.montant)}
-                        </span>
-                        {onOuvrir && (
-                          <ChevronRight className="app-releve-chevron" aria-hidden="true" />
-                        )}
-                      </>
-                    );
-                    const cle = `${item.type}-${item.id}`;
-                    return onOuvrir ? (
-                      <button
-                        key={cle}
-                        type="button"
-                        className={`app-releve-ligne ton-${TON_TYPE[item.type]}`}
-                        onClick={() => onOuvrir(item.onglet, item.id)}
-                        aria-label={`${item.description}, ${signe(item.montant)}${item.decaisse ? "" : ", hors solde"} : ouvrir`}
-                      >
-                        {contenu}
-                      </button>
-                    ) : (
-                      <div key={cle} className={`app-releve-ligne ton-${TON_TYPE[item.type]}`}>
-                        {contenu}
-                      </div>
-                    );
-                  })}
+                  {evenements.map((item) => (
+                    <LigneMouvement
+                      key={`${item.onglet}-${item.id}`}
+                      item={item}
+                      mouvements={evenements}
+                      filtre={types.size > 0 && types.size < TYPES.length}
+                      groupe={groupeMouvements}
+                      onOuvrir={onOuvrir}
+                    />
+                  ))}
                 </section>
               );
             })}
