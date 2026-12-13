@@ -41,6 +41,7 @@ const ICONE_POSTE: Record<string, React.ReactNode> = {
 };
 
 interface CapitalViewProps {
+  onDetailTresorerie?: () => void;
   capital: CapitalSummary;
   apports: CapitalApport[];
   locale: LocaleSetting;
@@ -57,6 +58,7 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
   capital,
   apports,
   locale,
+  onDetailTresorerie,
   onUpdateCapitalInitial,
   onUpdateSeuil,
   onAddApport,
@@ -308,7 +310,14 @@ export const CapitalView: React.FC<CapitalViewProps> = ({
         >
           <div className="lecture-capital-repere-texte">
             <h3>Trésorerie disponible</h3>
-            <p className="lecture-capital-valeur">{formatCurrency(capital.tresorerieGlobaleActuelle)}</p>
+            {onDetailTresorerie ? (
+              <button type="button" onClick={onDetailTresorerie} className="block text-left hover:underline">
+                <span className="lecture-capital-valeur block">{formatCurrency(capital.tresorerieGlobaleActuelle)}</span>
+                <span className="mb-2 block text-sm font-medium text-primary">Voir le détail du solde →</span>
+              </button>
+            ) : (
+              <p className="lecture-capital-valeur">{formatCurrency(capital.tresorerieGlobaleActuelle)}</p>
+            )}
             <span className={`app-badge ${
               isNegative ? "app-badge-danger" : isLow ? "app-badge-warning" : "app-badge-success"
             }`}>

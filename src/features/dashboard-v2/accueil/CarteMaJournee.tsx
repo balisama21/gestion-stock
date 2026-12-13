@@ -2,14 +2,17 @@ import React, { useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowDownLeft,
-  ArrowLeftRight,
+  History,
   ArrowUpRight,
   BanknoteArrowUp,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ShoppingBag,
-  Sun,
+  CalendarDays,
+  Check,
+  Eye,
+  EyeOff,
   Truck,
   Wallet,
 } from "lucide-react";
@@ -58,6 +61,8 @@ export interface CarteMaJourneeProps {
   sorties?: { achats: number; depenses: number };
   /** Faux quand la personne ne doit pas voir les montants des ventes. */
   montantsVisibles: boolean;
+  tresorerie?: number;
+  onDetailTresorerie?: () => void;
   onNouvelleVente?: () => void;
   /** Le lien « Encaisser » du reste à payer. */
   onEncaisser?: () => void;
@@ -110,6 +115,8 @@ export const CarteMaJournee: React.FC<CarteMaJourneeProps> = ({
   resteDu,
   sorties,
   montantsVisibles,
+  tresorerie,
+  onDetailTresorerie,
   onNouvelleVente,
   onEncaisser,
   onNouvelleDepense,
@@ -117,7 +124,8 @@ export const CarteMaJournee: React.FC<CarteMaJourneeProps> = ({
   onFluxArgent,
 }) => {
   const calendrier = useRef<HTMLInputElement>(null);
-  const somme = (n: number) => (montantsVisibles ? formatCurrency(n) : masque);
+  const [discret, masquer] = useState(false);
+  const somme = (n: number) => (montantsVisibles && !discret ? formatCurrency(n) : masque);
   const avecSortie = Boolean(onNouvelleDepense || onNouvelAchat);
   const avecGestes = Boolean(onNouvelleVente) || avecSortie;
   /** Le petit menu « Dépense / Achat », quand les deux sont permis. */
@@ -125,6 +133,12 @@ export const CarteMaJournee: React.FC<CarteMaJourneeProps> = ({
   const zoneSortie = useRef<HTMLDivElement>(null);
   useClicExterieur(zoneSortie, menuSortie, () => setMenuSortie(false));
   const estAujourdhui = jour === aujourdhui;
+  const dateComplete = dateLocale(jour).toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
   // Ce qui est encaissé sur les ventes du jour : le vendu moins le reste.
   const encaisse = Math.max(0, vendu - resteDu);
   const totalSorties = sorties ? sorties.achats + sorties.depenses : 0;
@@ -153,29 +167,45 @@ export const CarteMaJournee: React.FC<CarteMaJourneeProps> = ({
   return (
     <section className="acc-carte acc-journee" aria-labelledby="acc-journee-titre">
       <header className="acc-tete">
-        <span className="acc-pastille" aria-hidden="true">
-          <Sun />
-        </span>
-        <h2 id="acc-journee-titre" className="acc-titre">
-          Ma journée
-        </h2>
+        <div className="acc-jour-identite">
+          <span className="acc-carnet" aria-hidden="true">
+            <span />
+            <Check />
+          </span>
+          <div>
+            <h2 id="acc-journee-titre" className="acc-titre">
+              Ma journée
+            </h2>
+            <time dateTime={jour} className="acc-libelle">
+              {dateComplete}
+            </time>
+          </div>
+        </div>
 
-        <div className="acc-jour-choix" role="group" aria-label="Jour affiché">
-          <button
-            type="button"
-            className="acc-jour-fleche"
-            aria-label="Jour précédent"
-            onClick={() => onChoisirJour(decalerJours(jour, -1))}
-          >
-            <ChevronLeft aria-hidden="true" />
-          </button>
+        <div
+          className={estAujourdhui ? "acc-jour-choix acc-jour-actuel" : "acc-jour-choix"}
+          role="group"
+          aria-label="Jour affiché"
+        >
+          {!estAujourdhui && (
+            <button
+              type="button"
+              className="acc-jour-fleche"
+              aria-label="Jour précédent"
+              onClick={() => onChoisirJour(decalerJours(jour, -1))}
+            >
+              <ChevronLeft aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             className="acc-jour-date"
             aria-label={`${nomDuJour(jour, aujourdhui)} : choisir un autre jour`}
             onClick={ouvrirCalendrier}
           >
+            <CalendarDays aria-hidden="true" size={16} />
             {nomDuJour(jour, aujourdhui)}
+            <ChevronDown aria-hidden="true" size={14} />
           </button>
           {/* Pas de jour suivant au-delà d'aujourd'hui : la flèche s'efface. */}
           {!estAujourdhui && (
@@ -186,6 +216,15 @@ export const CarteMaJournee: React.FC<CarteMaJourneeProps> = ({
               onClick={() => onChoisirJour(decalerJours(jour, 1))}
             >
               <ChevronRight aria-hidden="true" />
+            </button>
+          )}
+          {!estAujourdhui && (
+            <button
+              type="button"
+              className="acc-retour-jour"
+              onClick={() => onChoisirJour(aujourdhui)}
+            >
+              Aujourd'hui
             </button>
           )}
           <input
@@ -203,6 +242,35 @@ export const CarteMaJournee: React.FC<CarteMaJourneeProps> = ({
           />
         </div>
       </header>
+
+      {/* Le solde est celui de maintenant, même si les deux cartes montrent hier. */}
+      {tresorerie !== undefined && onDetailTresorerie && (
+        <div className="acc-solde">
+          <button type="button" className="acc-solde-ouvrir" onClick={onDetailTresorerie}>
+            <span className="acc-solde-nom">
+              <Wallet aria-hidden="true" size={17} />
+              Trésorerie actuelle
+            </span>
+            <strong className={tresorerie < 0 && !discret ? "t-danger" : ""}>
+              {discret ? masque : formatCurrency(tresorerie)}
+            </strong>
+            <span className="acc-solde-lien">
+              Voir le détail du solde <ChevronRight size={15} aria-hidden="true" />
+            </span>
+          </button>
+          <button
+            type="button"
+            className="acc-solde-oeil"
+            aria-pressed={discret}
+            aria-label={
+              discret ? "Afficher les montants de Ma journée" : "Masquer les montants de Ma journée"
+            }
+            onClick={() => masquer(!discret)}
+          >
+            {discret ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        </div>
+      )}
 
       <div className={`acc-journee-chiffres${sorties ? "" : " seul"}`}>
         <div className="acc-montant-repere acc-montant-repere--entree">
@@ -324,16 +392,10 @@ export const CarteMaJournee: React.FC<CarteMaJourneeProps> = ({
       )}
 
       {onFluxArgent && (
-        <button type="button" className="acc-lien-ligne" onClick={onFluxArgent}>
-          <ArrowLeftRight className="acc-lien-icone" aria-hidden="true" />
-          <span>
-            <span className="acc-lien-titre">Entrées et sorties d&apos;argent</span>
-            <span className="acc-libelle">jour, semaine, mois ou dates au choix</span>
-          </span>
-          <span className="acc-ouvrir">
-            Ouvrir
-            <ChevronRight aria-hidden="true" />
-          </span>
+        <button type="button" className="acc-historique" onClick={onFluxArgent}>
+          <History size={17} aria-hidden="true" />
+          Historique par période
+          <ChevronRight size={15} aria-hidden="true" />
         </button>
       )}
     </section>

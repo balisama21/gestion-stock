@@ -330,50 +330,29 @@
   transform: scale(0.98);
 }
 
-.acc-page .acc-lien-ligne {
+.acc-page .acc-historique {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: .45rem;
   width: 100%;
-  margin-top: 12px;
-  padding: 10px 0 0;
-  border: 0;
-  border-top: 1px solid var(--acc-trait);
-  background: none;
-  text-align: left;
+  min-height: 44px;
+  margin-top: .5rem;
+  padding: .25rem 0;
+  color: var(--primary);
+  font-size: .85rem;
+  font-weight: 550;
   cursor: pointer;
 }
-.acc-lien-icone {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  color: var(--acc-vert);
-}
-.acc-page .acc-lien-ligne > span {
+.acc-historique::before, .acc-historique::after {
+  content: "";
   flex: 1;
-  min-width: 0;
+  height: 1px;
+  background: var(--border);
 }
-.acc-lien-titre {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--foreground, #263a32);
-}
-.acc-page .acc-lien-ligne > .acc-ouvrir {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--acc-vert);
-}
-.acc-ouvrir svg {
-  width: 15px;
-  height: 15px;
-}
-.acc-page .acc-lien-ligne:hover .acc-lien-titre {
-  color: var(--acc-vert);
+.acc-page .acc-historique:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* « Nouvelle sortie » et son petit menu Dépense / Achat. */
@@ -882,7 +861,6 @@
 .acc-haut > .acc-journee .acc-gestes > .acc-geste { color: var(--primary); border-color: var(--success-border); }
 .acc-haut > .acc-journee .acc-sortie-menu { max-width: min(20rem, 100vw - 2rem); }
 .acc-haut > .acc-journee .acc-sortie-menu button { white-space: normal; }
-.acc-haut > .acc-journee .acc-lien-ligne { margin-top: .6rem; }
 .acc-haut > .acc-a-faire .acc-tete {
   min-height: 3.25rem; gap: .45rem; margin-bottom: .28rem; padding: .24rem .48rem;
   background: #f2eddf; color: #26342c; border-radius: 12px;
@@ -919,3 +897,111 @@
 .acc-action-lien > svg { width:16px; height:16px; flex:none; color:var(--muted-foreground); }
 .acc-action-lien:focus-visible { outline:2px solid var(--primary); outline-offset:4px; border-radius:4px; }
 .acc-action-lien:hover .acc-evenement-titre { text-decoration:underline; }
+
+/* Le solde courant porte sa propre date. Les deux cartes illustrées
+   restent consacrées aux opérations du jour choisi. */
+.acc-jour-identite, .acc-solde-nom, .acc-solde-lien, .acc-a-faire .acc-alerte-ligne {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+.acc-jour-identite { gap: .8rem; }
+.acc-jour-identite time { display: block; margin-top: .15rem; }
+.acc-jour-identite time::first-letter { text-transform: uppercase; }
+.acc-carnet {
+  position: relative; display: grid; place-items: center; flex: none;
+  width: 3.15rem; height: 3.15rem; border-radius: 1rem; background: var(--success-soft);
+}
+.acc-carnet span {
+  position: relative; width: 1.45rem; height: 1.87rem; transform: rotate(-10deg);
+  border-radius: 2px 5px 5px 2px; background: #fffcf1;
+  box-shadow: inset 0 0 0 1px #d9dfd1, -2px 2px #a3cebc, -3px 4px #116746;
+}
+.acc-carnet span::before, .acc-carnet span::after {
+  content: ""; position: absolute; top: 5px; height: 2px; border-radius: 4px;
+}
+.acc-carnet span::before {
+  left: -4px; width: 7px; background: #426254;
+  box-shadow: 0 6px #426254, 0 12px #426254, 0 18px #426254;
+}
+.acc-carnet span::after {
+  left: 6px; width: 12px; background: #147854;
+  box-shadow: 0 6px #afc6b8, 0 12px #afc6b8, 0 18px #afc6b8;
+}
+.acc-carnet svg {
+  position: absolute; right: 1px; bottom: 2px; width: 20px; height: 20px;
+  padding: 2px; background: #087852; color: white; border-radius: 50%;
+  border: 2px solid var(--card); stroke-width: 3;
+}
+.acc-haut > .acc-journee .acc-jour-choix {
+  border-radius: .85rem; border-color: var(--border); flex-wrap: wrap; max-width: 100%;
+}
+.acc-haut > .acc-journee .acc-jour-date, .acc-page .acc-retour-jour {
+  display: inline-flex; justify-content: center; align-items: center; gap: .35rem;
+  min-height: 2.5rem; border-radius: .65rem; padding: .3rem .6rem;
+  font-size: .82rem; font-weight: 600; color: var(--primary);
+}
+.acc-haut > .acc-journee .acc-jour-date { background: var(--success-soft); }
+.acc-haut > .acc-journee .acc-jour-actuel {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.acc-haut > .acc-journee .acc-jour-actuel .acc-jour-date {
+  min-height: 44px;
+  padding-inline: .85rem;
+  border: 1px solid var(--success-border);
+}
+.acc-haut > .acc-journee .acc-jour-fleche { width: 2.5rem; height: 2.5rem; }
+.acc-haut > .acc-journee .acc-jour-fleche:hover, .acc-page .acc-retour-jour:hover { background: var(--success-soft); }
+.acc-journee { container-type: inline-size; container-name: carte-jour; }
+.acc-solde {
+  margin: .9rem 0 .65rem; border-radius: 14px; border: 1px solid var(--border);
+  border-top: 3px solid var(--primary); background: var(--card); position: relative;
+}
+.acc-page .acc-solde-ouvrir {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .35rem .75rem;
+  width: 100%; text-align: left; padding: .9rem 1rem;
+  border-radius: inherit; align-items: center; white-space: normal;
+}
+.acc-solde-nom { grid-column: 1/-1; padding-right: 2rem; font-size: .88rem; font-weight: 600; }
+.acc-solde-nom, .acc-solde-lien { color: var(--primary); }
+.acc-solde-ouvrir strong {
+  font: 700 clamp(1.55rem,5.7cqw,2.15rem)/1.15 Georgia,serif;
+  letter-spacing: -.025em; overflow-wrap: anywhere;
+}
+.acc-solde-lien { font-size: .815rem; font-weight: 550; gap: .15rem; }
+.acc-page .acc-solde-oeil {
+  position: absolute; top: .1rem; right: .25rem; width: 44px; height: 44px;
+  display: grid; place-items: center; border-radius: 50%; color: var(--muted-foreground);
+}
+.acc-page .acc-solde-oeil:hover, .acc-solde-ouvrir:hover { background: var(--success-soft); }
+.acc-page .acc-solde-ouvrir:hover .acc-solde-lien { text-decoration: underline; text-underline-offset: 3px; }
+.acc-urgences { padding: .45rem .3rem; font-size: .8rem; color: var(--muted-foreground); }
+.acc-page .acc-alerte-ligne {
+  width: 100%; min-height: 44px; text-align: left; border-radius: 9px;
+  padding: .25rem; white-space: normal;
+}
+.acc-alerte-ligne:hover { background: var(--success-soft); }
+.acc-alerte-ligne .acc-libelle { display: block; margin-top: .18rem; }
+@container carte-jour (max-width: 510px) {
+  .acc-haut > .acc-journee .acc-jour-choix { width: 100%; }
+  .acc-haut > .acc-journee .acc-jour-date { flex: 1; }
+  .acc-page .acc-solde-ouvrir { grid-template-columns: 1fr; gap: .42rem; }
+  .acc-page .acc-retour-jour { flex: 1; }
+}
+@container carte-jour (max-width: 365px) {
+  .acc-page .acc-retour-jour { flex-basis: 100%; }
+}
+
+/* Les deux cartes conservent leurs illustrations et leur code couleur. */
+.dark .acc-haut .acc-journee-chiffres > .acc-montant-repere {
+  background: var(--success-soft); border-color: var(--border);
+}
+.dark .acc-haut .acc-journee-chiffres > .acc-montant-repere--sortie { background: var(--danger-soft); }
+.dark .acc-haut .acc-montant-repere :is(.acc-colonne, .acc-libelle, .acc-grand),
+.dark .acc-haut > .acc-a-faire .acc-titre { color: var(--foreground); }
+.dark .acc-haut > .acc-a-faire .acc-tete { background: var(--warning-soft); }
+.dark .acc-page .acc-alerte--attention .acc-alerte-action { color: var(--warning); background: var(--warning-soft); }
+.dark .acc-page .acc-alerte--danger .acc-alerte-action { color: var(--danger); background: var(--danger-soft); }
+.dark .acc-haut { --acc-vert: var(--primary); --acc-trait: var(--border); }

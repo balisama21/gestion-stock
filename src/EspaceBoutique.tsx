@@ -156,6 +156,7 @@ const OrganisationV2Page = lazy(() =>
     default: m.OrganisationV2Page,
   })),
 );
+const ReleveTresorerie = lazy(() => import("./components/ReleveTresorerie"));
 const CapitalView = lazy(() =>
   import("./components/CapitalView").then((m) => ({ default: m.CapitalView })),
 );
@@ -587,6 +588,13 @@ function AppInner() {
    * notification qui ne mènerait qu'à la liste entière ferait refaire à
    * la main le tri qu'elle vient d'énoncer.
    */
+  // Le détail recoupe les ventes, salaires et règlements de toute la boutique.
+  // Un accès limité au Capital ne donne pas accès aux pièces des autres modules.
+  const [releveBoutique, ouvrirReleve] = useState<string | null>(null);
+  const idBoutique = workspace.activeStore?.id;
+  const voirReleve = workspace.isOwner && idBoutique ? () => ouvrirReleve(idBoutique) : undefined;
+  useEffect(() => ouvrirReleve(null), [idBoutique, activeTab, workspace.isOwner]);
+
   const [bonDeCommandeOuvert, setBonDeCommandeOuvert] = useState(false);
   // Monté à la première ouverture, puis gardé : sa fermeture reste animée.
   const [bonDeCommandeMonte, setBonDeCommandeMonte] = useState(false);
@@ -2606,6 +2614,7 @@ function AppInner() {
                               // vendeurs restent globaux : ce sont des soldes de
                               // boutique, et leurs cartes ont leurs propres droits.
                               <DashboardV2Page
+                                onDetailTresorerie={voirReleve}
                                 storeId={workspace.activeStore?.id ?? null}
                                 capital={computedCapital}
                                 products={products}
@@ -2699,6 +2708,7 @@ function AppInner() {
                         {vue === "capital" &&
                           (hasCapitalAccess ? (
                             <CapitalView
+                              onDetailTresorerie={voirReleve}
                               capital={computedCapital}
                               apports={apports}
                               locale={locale}
@@ -3848,6 +3858,28 @@ function AppInner() {
             cloche l'ouvre, la carte Stock aussi. Il vit donc à la
             racine plutôt que dans l'un des deux écrans, et l'autre
             aurait dû aller le chercher. */}
+            {voirReleve && releveBoutique === idBoutique && hasCapitalAccess &&
+              (vue === "dashboard" || vue === "capital") && (
+                <LimiteChargement>
+                  <Suspense fallback={null}>
+                    <ReleveTresorerie
+                      key={idBoutique}
+                      fermer={() => ouvrirReleve(null)}
+                      capital={computedCapital}
+                      pieces={{
+                        ventes: sales,
+                        commandes: storeData.orders,
+                        achats: purchases,
+                        depenses: expenses,
+                        apports,
+                        salaires: storeData.paiementsSalaire,
+                        paiements: payments,
+                        fournisseurs: storeData.supplierPayments,
+                      }}
+                    />
+                  </Suspense>
+                </LimiteChargement>
+              )}
             {(bonDeCommandeOuvert || bonDeCommandeMonte) && (
               <LimiteChargement>
                 <Suspense fallback={null}>

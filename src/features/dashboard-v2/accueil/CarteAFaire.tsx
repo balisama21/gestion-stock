@@ -48,6 +48,7 @@ export const CarteAFaire: React.FC<CarteAFaireProps> = ({ alertes, toutEstAJour 
   const triees = [...alertes].sort(
     (a, b) => (a.ton === "danger" ? 0 : 1) - (b.ton === "danger" ? 0 : 1),
   );
+  const urgentes = triees.filter((a) => a.ton === "danger").length;
   const montrees = tout ? triees : triees.slice(0, VISIBLES);
   const cachees = triees.length - montrees.length;
 
@@ -61,26 +62,45 @@ export const CarteAFaire: React.FC<CarteAFaireProps> = ({ alertes, toutEstAJour 
           À faire maintenant
         </h2>
         <span className="acc-compteur">{alertes.length}</span>
-        <img className="acc-priorites-photo" src={photoPriorites} alt="" width="480" height="340" decoding="async" />
+        <img
+          className="acc-priorites-photo"
+          src={photoPriorites}
+          alt=""
+          width="480"
+          height="340"
+          decoding="async"
+        />
       </header>
 
+      {urgentes > 0 && urgentes < triees.length && (
+        <p className="acc-urgences">
+          {urgentes} urgence{urgentes > 1 ? "s" : ""} · {triees.length - urgentes} à prévoir
+        </p>
+      )}
       <ul className="acc-liste">
         {montrees.map((a) => (
           <li key={a.cle} className={`acc-alerte acc-alerte--${a.ton}`}>
-            <span className="acc-alerte-texte">
-              <span className="acc-alerte-titre">{a.titre}</span>
-              {a.detail && <span className="acc-libelle">{a.detail}</span>}
-            </span>
-            <button type="button" className="acc-alerte-action" onClick={a.onAction}>
-              {a.action}
-              <ChevronRight aria-hidden="true" />
+            <button type="button" className="acc-alerte-ligne" onClick={a.onAction}>
+              <span className="acc-alerte-texte">
+                <span className="acc-alerte-titre">{a.titre}</span>
+                {a.detail && <span className="acc-libelle">{a.detail}</span>}
+              </span>
+              <span className="acc-alerte-action">
+                {a.action}
+                <ChevronRight aria-hidden="true" />
+              </span>
             </button>
           </li>
         ))}
       </ul>
 
       {(cachees > 0 || tout) && triees.length > VISIBLES && (
-        <button type="button" className="acc-plus" aria-expanded={tout} onClick={() => setTout((t) => !t)}>
+        <button
+          type="button"
+          className="acc-plus"
+          aria-expanded={tout}
+          onClick={() => setTout((t) => !t)}
+        >
           {tout ? "Voir moins" : `Voir ${cachees} de plus`}
         </button>
       )}
