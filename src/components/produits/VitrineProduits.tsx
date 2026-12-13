@@ -188,28 +188,34 @@ export const VitrineProduits: React.FC<VitrineProduitsProps> = ({
           <h3 className="vitrine-resume-titre" id={titreResume}>Stock en un coup d’œil</h3>
           <div className={`vitrine-chiffres${montrerValeurStock ? "" : " sans-valeur"}`}>
             <div className="vitrine-chiffre">
-              <Layers className="vitrine-icone" aria-hidden="true" />
-              <p className="vitrine-titre">Références</p>
+              <p className="vitrine-titre">
+                <Layers className="vitrine-icone" aria-hidden="true" />
+                Références
+              </p>
               <p className="vitrine-valeur">{totalReferences}</p>
               <p className="vitrine-detail">produit{totalReferences > 1 ? "s" : ""} au catalogue</p>
             </div>
 
             {montrerValeurStock && (
               <div className="vitrine-chiffre">
-                <Database className="vitrine-icone" aria-hidden="true" />
-                <p className="vitrine-titre">Valeur du stock</p>
+                <p className="vitrine-titre">
+                  <Database className="vitrine-icone" aria-hidden="true" />
+                  Valeur du stock
+                </p>
                 <p className="vitrine-valeur">{formatCurrency(totalValeurStock)}</p>
-                <p className="vitrine-detail">au prix d'achat</p>
+                <p className="vitrine-detail">au prix d’achat</p>
               </div>
             )}
 
             <div className={`vitrine-chiffre${enAlerte ? " est-alerte" : ""}`}>
-              <AlertTriangle className="vitrine-icone" aria-hidden="true" />
-              <p className="vitrine-titre">Stock bas</p>
+              <p className="vitrine-titre">
+                <AlertTriangle className="vitrine-icone" aria-hidden="true" />
+                Stock bas
+              </p>
               <p className="vitrine-valeur">{totalAlertesStock}</p>
               <p className="vitrine-detail">
                 {enAlerte
-                  ? `produit${totalAlertesStock > 1 ? "s" : ""} sous le seuil ou en rupture`
+                  ? "sous le seuil ou en rupture"
                   : "tout est approvisionné"}
               </p>
             </div>
