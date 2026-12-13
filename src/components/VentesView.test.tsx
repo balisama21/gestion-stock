@@ -375,6 +375,7 @@ describe("vendre au carton", () => {
 
   it("un carton et trois bouteilles puisent dans le même stock", () => {
     ouvrirLaCaisse();
+    fireEvent.click(screen.getByLabelText("Liste des produits"));
     fireEvent.click(screen.getByRole("button", { name: /carton de 12 bouteilles/i }));
     fireEvent.click(screen.getByLabelText("Liste des produits"));
     fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
@@ -393,6 +394,7 @@ describe("vendre au carton", () => {
 
   it("une ligne passe de la bouteille au carton, et son prix suit", () => {
     ouvrirLaCaisse();
+    fireEvent.click(screen.getByLabelText("Liste des produits"));
     fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
     const choix = screen.getByRole("radiogroup", { name: "Conditionnement de Eau 1,5 L" });
     fireEvent.click(within(choix).getByRole("radio", { name: "carton" }));
@@ -455,6 +457,7 @@ describe("Vente express", () => {
     fireEvent.click(fleche);
     expect(document.activeElement).toBe(fleche);
     expect(screen.getByText("Catalogue")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Catalogue" }).closest("form")).toBeNull();
     fireEvent.click(screen.getByLabelText(/Ajouter au panier : Ciment/));
     fireEvent.click(screen.getByLabelText("Modifier le prix de Ciment"));
     const prix = screen.getByLabelText("Prix de Ciment");
@@ -490,4 +493,24 @@ it("conserve la vente et indique sa marge en attente", () => {
   expect(screen.getByText(/Marge en attente/)).toBeTruthy();
   fireEvent.click(screen.getByText("Ciment"));
   expect(screen.getByText("En attente du prix d’achat")).toBeTruthy();
+});
+
+it("ferme le catalogue flottant sans fermer la vente ni perdre les articles", async () => {
+  afficher();
+  fireEvent.click(screen.getByRole("button", { name: "Nouvelle vente" }));
+  const bouton = screen.getByLabelText("Liste des produits");
+  const catalogue = () => screen.queryByRole("dialog", { name: "Catalogue" });
+  expect(catalogue()).toBeNull();
+  fireEvent.click(bouton);
+  fireEvent.keyDown(bouton, { key: "Escape" });
+  expect(catalogue()).toBeNull();
+  expect(screen.getByLabelText("Liste des produits")).toBeTruthy();
+  fireEvent.click(bouton);
+  fireEvent.click(screen.getByLabelText(/Ajouter au panier : Ciment/));
+  expect(catalogue()).toBeNull();
+  fireEvent.click(bouton);
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  fireEvent.pointerDown(document.body);
+  await waitFor(() => expect(catalogue()).toBeNull());
+  expect(screen.getByLabelText("Quantité de Ciment")).toBeTruthy();
 });
