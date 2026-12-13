@@ -875,7 +875,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
         // Seul, le responsable lirait son propre nom sur chaque ligne.
         avecEquipe ? s.vendeur : null,
         showMontant ? prixAffiche : null,
-        showMargeLigne ? `marge +${formatCurrency(s.margeTotale)}` : null,
+        showMargeLigne ? s.margeEnAttente ? "Marge en attente" : `marge +${formatCurrency(s.margeTotale)}` : null,
         s.clientCredit || null,
       ],
       amount: showMontant ? formatCurrency(s.totalVente) : undefined,
@@ -907,7 +907,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
             <Deux haut={formatCurrency(s.prixVenteUnit)} />
           )
         ) : null,
-        marge: showMargeLigne ? <Marge marge={s.margeTotale} total={s.totalVente} /> : null,
+        marge: showMargeLigne ? s.margeEnAttente ? <span className="app-badge app-badge-warning">En attente</span> : <Marge marge={s.margeTotale} total={s.totalVente} /> : null,
         total: showMontant ? (
           <Montant
             valeur={s.totalVente}
@@ -957,7 +957,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
               {
                 group: "Paiement",
                 label: "Marge",
-                value: <span className="t-success">+{formatCurrency(s.margeTotale)}</span>,
+                value: s.margeEnAttente ? "En attente du prix d’achat" : <span className="t-success">+{formatCurrency(s.margeTotale)}</span>,
               },
             ]
           : []),
@@ -1076,6 +1076,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
       })
       .join(", ");
     const articles = lignes.reduce((n, v) => n + v.quantite, 0);
+    const incomplet = lignes.some(l=>l.margeEnAttente);
     const { total, paye, du, marge, statut } = totauxDesLignes(lignes);
 
     return {
@@ -1085,7 +1086,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
       meta: [
         avecEquipe ? premiere.vendeur : null,
         `${lignes.length} produits · ${articles} articles`,
-        showMargeLigne ? `marge +${formatCurrency(marge)}` : null,
+        showMargeLigne ? incomplet ? "Marge en attente" : `marge +${formatCurrency(marge)}` : null,
         premiere.clientCredit || null,
       ],
       amount: showMontant ? formatCurrency(total) : undefined,
@@ -1110,7 +1111,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
       cellules: {
         date: <DateJour iso={premiere.date} locale={locale} />,
         client: <Texte valeur={premiere.clientCredit || (avecEquipe && premiere.vendeur) || null} note={avecEquipe && premiere.clientCredit ? premiere.vendeur : undefined} />,
-        marge: showMargeLigne ? <Marge marge={marge} total={total} /> : null,
+        marge: showMargeLigne ? incomplet ? <span className="app-badge app-badge-warning">En attente</span> : <Marge marge={marge} total={total} /> : null,
         total: showMontant ? (
           <Montant
             valeur={total}
@@ -1206,7 +1207,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
               {
                 group: "Paiement",
                 label: "Marge",
-                value: <span className="t-success">+{formatCurrency(marge)}</span>,
+                value: incomplet ? "En attente du prix d’achat" : <span className="t-success">+{formatCurrency(marge)}</span>,
               },
             ]
           : []),
@@ -1295,6 +1296,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
         resteAEncaisser={showSolde ? totalSoldeDuCredit : undefined}
       />
 
+      {showMargeCumulee && [...sales,...commandesLivrees].some(v=>v.margeEnAttente) && <p className="text-sm text-muted-foreground">Chiffre d’affaires inclus en totalité. La marge reste partielle jusqu’à la saisie des prix d’achat manquants dans Produits.</p>}
       <section className="ventes-repertoire" aria-label="Liste des ventes">
         <div className="ventes-repertoire-barre">
           <div className="ventes-repertoire-recherche">
@@ -1442,6 +1444,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
                 <div>
                   <h4 className="font-semibold">Panier</h4>
                   <div className="divide-y divide-border">
+                    {showMargeLigne && panier.some(l=>produitDe(l.productId)?.prixAchatACompleter) && <p className="py-2 text-sm text-muted-foreground">La vente sera comptée. La marge des articles sans prix d’achat sera calculée plus tard.</p>}
                     {panier.map((ligne) => {
                       const prod = produitDe(ligne.productId);
                       const nom = prod ? getProductLabel(prod, products) : ligne.productId;

@@ -1344,6 +1344,7 @@ export type Database = {
       };
       order_items: {
         Row: {
+          marge_en_attente?: boolean;
           created_at: string;
           designation: string;
           id: string;
@@ -1357,6 +1358,7 @@ export type Database = {
           total_vente: number;
         };
         Insert: {
+          marge_en_attente?: boolean;
           created_at?: string;
           designation: string;
           id?: string;
@@ -1370,6 +1372,7 @@ export type Database = {
           total_vente?: number;
         };
         Update: {
+          marge_en_attente?: boolean;
           created_at?: string;
           designation?: string;
           id?: string;
@@ -1864,6 +1867,7 @@ export type Database = {
       };
       products: {
         Row: {
+          prix_achat_a_completer?: boolean;
           category_id: string | null;
           champs_perso: Json;
           code_barres: string | null;
@@ -1898,6 +1902,7 @@ export type Database = {
           variant_suffix: string;
         };
         Insert: {
+          prix_achat_a_completer?: boolean;
           category_id?: string | null;
           champs_perso?: Json;
           code_barres?: string | null;
@@ -1932,6 +1937,7 @@ export type Database = {
           variant_suffix?: string;
         };
         Update: {
+          prix_achat_a_completer?: boolean;
           category_id?: string | null;
           champs_perso?: Json;
           code_barres?: string | null;
@@ -2724,6 +2730,7 @@ export type Database = {
       };
       sales: {
         Row: {
+          marge_en_attente?: boolean;
           client_credit: string | null;
           client_id: string | null;
           commission: number;
@@ -2755,6 +2762,7 @@ export type Database = {
           vendeur: string;
         };
         Insert: {
+          marge_en_attente?: boolean;
           client_credit?: string | null;
           client_id?: string | null;
           commission?: number;
@@ -2786,6 +2794,7 @@ export type Database = {
           vendeur?: string;
         };
         Update: {
+          marge_en_attente?: boolean;
           client_credit?: string | null;
           client_id?: string | null;
           commission?: number;
@@ -3666,7 +3675,7 @@ export type Database = {
           p_display_name: string;
           p_fournisseur: string;
           p_idempotency_key: string;
-          p_prix_achat: number;
+          p_prix_achat: number | null;
           p_prix_vente_defaut: number;
           p_seuil_alerte: number;
           p_stock_initial: number;

@@ -1,6 +1,12 @@
 import React, { useState, useMemo } from "react";
 import { Product, LocaleSetting, type StoreSettings } from "../types";
 import {
+  Camera,
+  Check,
+  ChevronDown,
+  Truck,
+  SlidersHorizontal,
+  TrendingUp,
   Package,
   Plus,
   Search,
@@ -81,7 +87,7 @@ import { symboleDeSaisie } from "../lib/affichageDevise";
  * l'écran reste exactement celui d'avant.
  */
 const FILTRE_A_RECOMMANDER = "A recommander";
-type FiltreStock = "Tous" | "OK" | "Alerte" | typeof FILTRE_A_RECOMMANDER;
+type FiltreStock = "Prix" | "Tous" | "OK" | "Alerte" | typeof FILTRE_A_RECOMMANDER;
 
 interface ProduitsViewProps {
   /** Bouton d'import (fichier CSV, Excel, Word ; PDF et images avec l'IA). */
@@ -110,6 +116,7 @@ interface ProduitsViewProps {
   onAddProduct: (newProduct: {
     designation: string;
     prixAchat: number;
+    prixAchatACompleter?: boolean;
     prixVenteDefaut: number;
     fournisseur: string;
     stockInitial: number;
@@ -288,6 +295,10 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
    * identifiant auquel les rattacher. Voir `envoyerLesPhotos`.
    */
   const [addPhotos, setAddPhotos] = useState<File[]>([]);
+  const [choixCout, setChoixCout] = useState<"attente" | "gratuit" | null>(null);
+  const gratuit = choixCout === "gratuit" && addPrix.achat === 0;
+  const enAttente =
+    addPrix.achat === 0 && !gratuit && (stockInitial === 0 || choixCout === "attente");
   const [addErreur, setAddErreur] = useState<string | null>(null);
 
   /** Le niveau intermédiaire de l'héritage produit > catégorie > boutique. */
@@ -296,6 +307,7 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
 
   // Modale Modifier
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [confirmerGratuit, setConfirmerGratuit] = useState(false);
   const [editModePrix, setEditModePrix] = useState<"auto" | "manuel">("manuel");
   const [editTauxProduit, setEditTauxProduit] = useState<number | null>(null);
   const [editDesignation, setEditDesignation] = useState("");
@@ -388,6 +400,7 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
         stockEstSuivi(p) && estARecommander(p.stockActuel, p.seuilAlerte, reglagesAlertes);
       const matchStock =
         stockFilter === "Tous" ||
+        (stockFilter === "Prix" && showPrixAchat && p.prixAchatACompleter) ||
         (stockFilter === "OK" && !isLow) ||
         (stockFilter === "Alerte" && isLow) ||
         (stockFilter === FILTRE_A_RECOMMANDER && aRecommander);
@@ -400,6 +413,7 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
     products,
     searchTerm,
     stockFilter,
+    showPrixAchat,
     supplierFilter,
     reglagesAlertes,
     categoryFilter,
@@ -409,6 +423,7 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
 
   // Key KPI Computations
   const totalReferences = products.length;
+  const aCompleter = showPrixAchat ? products.filter((p) => p.prixAchatACompleter) : [];
   const totalValeurStock = products.reduce((acc, p) => acc + p.stockActuel * p.prixAchat, 0);
   const suivis = products.filter(stockEstSuivi);
   const totalAlertesStock = suivis.filter(
@@ -447,6 +462,27 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
     return null;
   };
 
+  const apercu = versFiche(addUnite, addPrix);
+  const achatManquant = stockInitial > 0 && !(apercu.prixAchat > 0) && !gratuit && !enAttente;
+  const messageAchat =
+    addPrix.achat > 0
+      ? "Le prix par unité est arrondi à zéro. Vérifiez le prix du lot."
+      : "Sans prix d’achat, choisissez comment continuer.";
+  const doublon = useMemo(() => {
+    if (!isAddModalOpen) return null;
+    const code = addDetails.code_barres.trim();
+    const nom = designation.trim().toLocaleLowerCase("fr");
+    if (
+      code &&
+      products.some(
+        (p) => p.codeBarres === code || p.conditionnements?.some((c) => c.codeBarres === code),
+      )
+    )
+      return "Ce code-barres est déjà utilisé. Vérifiez le produit avant de continuer.";
+    if (nom && products.some((p) => p.designation.trim().toLocaleLowerCase("fr") === nom))
+      return "Ce nom existe déjà. Vérifiez qu’il s’agit bien d’une variante.";
+    return null;
+  }, [isAddModalOpen, products, designation, addDetails.code_barres]);
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving || !designation.trim()) return;
@@ -458,7 +494,11 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
       setAddErreur(erreurCond);
       return;
     }
-    const fiche = versFiche(addUnite, addPrix);
+    if (achatManquant) {
+      document.getElementById("prod-add-prix-achat")?.scrollIntoView?.({ block: "center" });
+      return;
+    }
+    const fiche = apercu;
     const details: ValeursDetails = {
       ...addDetails,
       unite: fiche.unite,
@@ -476,6 +516,7 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
     const result = await onAddProduct({
       designation: designation.trim(),
       prixAchat: fiche.prixAchat,
+      prixAchatACompleter: enAttente,
       prixVenteDefaut: fiche.prixVenteDefaut,
       fournisseur: fournisseur.trim(),
       stockInitial: Number(stockInitial),
@@ -530,6 +571,7 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
    * des prix du précédent.
    */
   const remettreCreationAZero = () => {
+    setChoixCout(null);
     setDesignation("");
     setAddUnite(saisieUniteVide());
     setAddPrix(PRIX_VIDES);
@@ -555,6 +597,7 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
   };
 
   const openEditModal = (p: Product) => {
+    setConfirmerGratuit(false);
     setEditingProduct(p);
     setEditDesignation(p.designation);
     const relu = depuisFiche(p);
@@ -607,6 +650,10 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
       return;
     }
     const fiche = versFiche(editUnite, editPrix);
+    if (editingProduct.prixAchatACompleter && editPrix.achat > 0 && !fiche.prixAchat) {
+      setEditErreur("Le coût unitaire est arrondi à zéro. Vérifiez le prix du lot.");
+      return;
+    }
 
     setEditSaving(true);
     setEditErreur(null);
@@ -636,6 +683,12 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
           unite: fiche.unite,
           conditionnements: fiche.conditionnements,
         }),
+        ...(editingProduct.prixAchatACompleter &&
+        confirmerGratuit &&
+        editPrix.achat === 0 &&
+        showPrixAchat
+          ? { prix_achat_a_completer: false }
+          : {}),
         ...(prixAuto.actif ? { mode_prix: editModePrix, taux_marge: editTauxProduit } : {}),
       });
       if (details.error) {
@@ -698,7 +751,19 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
       // La case a cocher qui l'accompagnait est partie avec la
       // selection multiple : on supprime un produit depuis sa
       // propre ligne, ce qui laisse voir lequel on supprime.
-      leading: <VignetteProduit nom={getProductLabel(p, products)} chemin={vignettes.get(p.id)} />,
+      leading:
+        p.prixAchatACompleter && showPrixAchat && canEdit && onEditProduct ? (
+          <button
+            className="app-btn-icon"
+            type="button"
+            aria-label={"Compléter le prix de " + p.designation}
+            onClick={() => openEditModal(p)}
+          >
+            <Pencil size={17} />
+          </button>
+        ) : (
+          <VignetteProduit nom={getProductLabel(p, products)} chemin={vignettes.get(p.id)} />
+        ),
       primary: (
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate">{getProductLabel(p, products)}</span>
@@ -712,7 +777,11 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
         `Seuil ${p.seuilAlerte}`,
       ],
       amount: formatCurrency(p.prixVenteDefaut),
-      amountHint: showPrixAchat ? `Achat : ${formatCurrency(p.prixAchat)}` : undefined,
+      amountHint: showPrixAchat
+        ? p.prixAchatACompleter
+          ? "Prix à compléter"
+          : `Achat : ${formatCurrency(p.prixAchat)}`
+        : undefined,
       badge: (
         <span
           className={`app-badge ${
@@ -728,24 +797,29 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
         .join(" · "),
       cellules: {
         vente: <Deux haut={formatCurrency(p.prixVenteDefaut)} />,
-        achat: showPrixAchat ? (
-          <Deux
-            haut={formatCurrency(p.prixAchat)}
-            bas={
-              p.prixVenteDefaut > 0
-                ? `Marge ${Math.round(((p.prixVenteDefaut - p.prixAchat) / p.prixVenteDefaut) * 100)} %`
-                : undefined
-            }
-            tonBas={p.prixVenteDefaut >= p.prixAchat ? "succes" : "danger"}
-          />
-        ) : null,
+        achat:
+          showPrixAchat && p.prixAchatACompleter ? (
+            <span className="app-badge app-badge-warning">Prix à compléter</span>
+          ) : showPrixAchat ? (
+            <Deux
+              haut={formatCurrency(p.prixAchat)}
+              bas={
+                p.prixVenteDefaut > 0
+                  ? `Marge ${Math.round(((p.prixVenteDefaut - p.prixAchat) / p.prixVenteDefaut) * 100)} %`
+                  : undefined
+              }
+              tonBas={p.prixVenteDefaut >= p.prixAchat ? "succes" : "danger"}
+            />
+          ) : null,
         stock: suivi ? (
           <Deux
             haut={rupture ? "Rupture" : quantiteEnMots(p.stockActuel, p.unite)}
             tonHaut={rupture ? "danger" : bas ? "alerte" : "neutre"}
             bas={[enCartons, bas ? `Seuil : ${p.seuilAlerte}` : null].filter(Boolean).join(" · ")}
           />
-        ) : <span className="app-cellule-bas">Non suivi</span>,
+        ) : (
+          <span className="app-cellule-bas">Non suivi</span>
+        ),
         reserve:
           p.stockReserve > 0 ? (
             <Deux haut={p.stockDisponible} bas={`${p.stockReserve} réservé(s)`} />
@@ -801,7 +875,7 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
               {
                 group: "Prix et rentabilité",
                 label: "Prix d'achat",
-                value: formatCurrency(p.prixAchat),
+                value: p.prixAchatACompleter ? "Prix à compléter" : formatCurrency(p.prixAchat),
               },
             ]
           : []),
@@ -810,7 +884,7 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
           label: p.unite ? `Prix de vente (${p.unite})` : "Prix de vente",
           value: formatCurrency(p.prixVenteDefaut),
         },
-        ...(showPrixAchat && showField("prix_vente")
+        ...(showPrixAchat && !p.prixAchatACompleter && showField("prix_vente")
           ? [
               {
                 group: "Prix et rentabilité",
@@ -890,6 +964,32 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
 
       {!reapproVisible && (
         <section className="produits-repertoire" aria-label="Liste des produits">
+          {aCompleter.length > 0 && (
+            <div className="mb-3 rounded-xl border border-border p-3 text-sm">
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 text-left font-medium"
+                aria-pressed={stockFilter === "Prix"}
+                onClick={() => {
+                  setStockFilter(stockFilter === "Prix" ? "Tous" : "Prix");
+                  setSearchTerm("");
+                  setCategoryFilter("Tous");
+                  setSupplierFilter("Tous");
+                }}
+              >
+                <AlertTriangle size={17} />
+                {aCompleter.length} prix d’achat à compléter{" "}
+                <span className="ml-auto text-xs t-success">
+                  {stockFilter === "Prix" ? "Tous les produits" : "Voir la liste"}
+                </span>
+              </button>
+              {showValeurStock && aCompleter.some((p) => p.stockActuel > 0) && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  La valeur du stock est partielle.
+                </p>
+              )}
+            </div>
+          )}
           <div className="produits-repertoire-barre">
             <div className="produits-repertoire-recherche">
               <Search className="h-4 w-4" aria-hidden="true" />
@@ -932,14 +1032,48 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
 
           <div className="produits-repertoire-outils">
             <div className="produits-repertoire-statut" role="group" aria-label="État du stock">
-              {([
-                { key: "Tous", label: "Tous", count: products.length, Icon: LayoutGrid, ton: "neutre" },
-                { key: "OK", label: "En stock", count: products.length - totalAlertesStock, Icon: Package, ton: "stock" },
-                { key: "Alerte", label: "Alertes", count: totalAlertesStock, Icon: AlertTriangle, ton: "alerte" },
-                ...(reglagesAlertes.prealerteActive
-                  ? [{ key: FILTRE_A_RECOMMANDER as typeof FILTRE_A_RECOMMANDER, label: "À recommander", count: totalARecommander, Icon: ClipboardList, ton: "reappro" }]
-                  : []),
-              ] satisfies { key: FiltreStock; label: string; count: number; Icon: typeof Package; ton: string }[]).map((opt) => (
+              {(
+                [
+                  {
+                    key: "Tous",
+                    label: "Tous",
+                    count: products.length,
+                    Icon: LayoutGrid,
+                    ton: "neutre",
+                  },
+                  {
+                    key: "OK",
+                    label: "En stock",
+                    count: products.length - totalAlertesStock,
+                    Icon: Package,
+                    ton: "stock",
+                  },
+                  {
+                    key: "Alerte",
+                    label: "Alertes",
+                    count: totalAlertesStock,
+                    Icon: AlertTriangle,
+                    ton: "alerte",
+                  },
+                  ...(reglagesAlertes.prealerteActive
+                    ? [
+                        {
+                          key: FILTRE_A_RECOMMANDER as typeof FILTRE_A_RECOMMANDER,
+                          label: "À recommander",
+                          count: totalARecommander,
+                          Icon: ClipboardList,
+                          ton: "reappro",
+                        },
+                      ]
+                    : []),
+                ] satisfies {
+                  key: FiltreStock;
+                  label: string;
+                  count: number;
+                  Icon: typeof Package;
+                  ton: string;
+                }[]
+              ).map((opt) => (
                 <button
                   type="button"
                   key={opt.key}
@@ -957,7 +1091,10 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
               <span role="status">
                 {filteredProducts.length} produit{filteredProducts.length > 1 ? "s" : ""}
               </span>
-              {(stockFilter !== "Tous" || supplierFilter !== "Tous" || categoryFilter !== "Tous" || searchTerm) && (
+              {(stockFilter !== "Tous" ||
+                supplierFilter !== "Tous" ||
+                categoryFilter !== "Tous" ||
+                searchTerm) && (
                 <button
                   type="button"
                   onClick={() => {
@@ -995,138 +1132,32 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
       <Modal
         open={isAddModalOpen}
         onClose={fermerCreation}
-        size="md"
-        icon={<Package className="h-4 w-4" />}
+        size="3xl"
+        enTeteEnLigne
+        icon={<Package size={19} />}
         title="Nouveau produit"
-        description="Une variante se crée comme un produit à part entière, avec son propre prix."
         dismissible={!saving}
         footer={
-          <>
-            <button
-              type="button"
-              onClick={fermerCreation}
-              disabled={saving}
-              className="app-btn-secondary"
-            >
-              Annuler
-            </button>
+          <div className="flex w-full flex-wrap items-center justify-end gap-3">
+            {addErreur && (
+              <p role="alert" className="min-w-0 flex-1 text-sm t-danger">
+                {addErreur}
+              </p>
+            )}
             <button
               type="submit"
               form="product-add-form"
               disabled={saving}
-              className="app-btn-primary"
+              className="app-btn-primary w-full sm:w-auto"
+              style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
             >
-              <Save className="h-4 w-4" />
-              {saving ? "Enregistrement…" : "Enregistrer"}
+              <Check size={18} />
+              {saving ? "Enregistrement…" : "Créer le produit"}
             </button>
-          </>
+          </div>
         }
       >
-        <form id="product-add-form" onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="prod-add-designation"
-              className="mb-1.5 block text-sm font-medium text-foreground"
-            >
-              Désignation
-            </label>
-            <input
-              id="prod-add-designation"
-              type="text"
-              required
-              value={designation}
-              onChange={(e) => setDesignation(e.target.value)}
-              placeholder="ex : cahier"
-              className="app-field"
-            />
-          </div>
-
-          {/* Le nom, puis l'unité, puis les prix — dans l'ordre où on les
-              dit. Un paquet ou un carton demande ce qu'il contient ; une
-              pièce ou un kg, rien de plus. */}
-          <ChoixUnite id="prod-add" valeur={addUnite} onChange={setAddUnite} />
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <ChampPrixAchat
-              id="prod-add-prix-achat"
-              saisie={addUnite}
-              valeur={addPrix.achat}
-              onChange={(achat) => setAddPrix((p) => ({ ...p, achat }))}
-            />
-            <PrixDeVenteDuProduit
-              id="prod-add-prix-vente"
-              saisie={addUnite}
-              prix={addPrix}
-              onPrix={setAddPrix}
-              mode={modePrix}
-              onMode={setModePrix}
-              tauxProduit={tauxProduit}
-              onTauxProduit={setTauxProduit}
-              tauxCategorie={tauxDeLaCategorie(addDetails.category_id)}
-              reglages={prixAuto}
-            />
-          </div>
-
-          <SelecteurFournisseur
-            fournisseurs={fournisseurs}
-            valeur={addDetails.supplier_id || null}
-            onChange={(id, nom) => {
-              // L'identifiant pour le rattachement, le nom pour la
-              // colonne texte que la fonction de création écrit toujours.
-              setAddDetails((d) => ({ ...d, supplier_id: id ?? "" }));
-              setFournisseur(nom);
-            }}
-            onCreer={onAddFournisseur}
-            onCompleter={onUpdateFournisseur}
-          />
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="prod-add-stock"
-                className="mb-1.5 block text-sm font-medium text-foreground"
-              >
-                Stock initial ({libelleUnite(uniteDuStock(addUnite) || null, 2)})
-              </label>
-              <input
-                id="prod-add-stock"
-                type="number"
-                required
-                min="0"
-                value={stockInitial}
-                onChange={(e) => setStockInitial(Number(e.target.value))}
-                className="app-field font-mono"
-              />
-              {contenuDe(addUnite) && Number(stockInitial) > 0 && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {stockEnConditionnements(
-                    Number(stockInitial),
-                    uniteDuStock(addUnite),
-                    versFiche(addUnite, addPrix).conditionnements,
-                  ) ?? "Moins d'un " + addUnite.unite.trim()}
-                </p>
-              )}
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-foreground">
-                Seuil d'alerte ({libelleUnite(uniteDuStock(addUnite) || null, 2)})
-              </label>
-              <input
-                type="number"
-                required
-                min="0"
-                value={seuilAlerte}
-                onChange={(e) => setSeuilAlerte(Number(e.target.value))}
-                className="app-field font-mono"
-              />
-            </div>
-          </div>
-
-          {/* La même fiche qu'à la modification, et volontairement la
-              même : renseigner un code-barres ou une catégorie ne doit
-              pas demander de créer d'abord le produit puis de rouvrir sa
-              fiche. Aucun de ces champs n'est obligatoire — seuls ceux
-              marqués d'une astérisque au-dessus le sont. */}
+        <form id="product-add-form" onSubmit={handleSubmit}>
           <DetailsProduit
             valeurs={addDetails}
             onChange={setAddDetails}
@@ -1161,13 +1192,270 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
             onDeleteImage={
               onDeleteProductImage ?? (async () => ({ error: "Suppression indisponible." }))
             }
+            dispositionCreation={({ categorie, codes, avance, photos, vignette, ajouterPhoto }) => (
+              <fieldset disabled={saving} className="grid min-w-0 gap-4 md:grid-cols-2 md:gap-x-6">
+                <div className="min-w-0 space-y-3 md:col-start-1 md:row-start-1">
+                  <h4 className="hidden font-semibold md:block">Produit</h4>
+                  <div className="flex items-end gap-3">
+                    {ajouterPhoto && (
+                      <button
+                        type="button"
+                        onClick={ajouterPhoto}
+                        aria-label="Ajouter une photo"
+                        className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-success-border bg-success-soft t-success"
+                      >
+                        {vignette ? (
+                          <img alt="" src={vignette} className="h-full w-full object-cover" />
+                        ) : (
+                          <Camera size={21} />
+                        )}
+                      </button>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <label
+                        htmlFor="prod-add-designation"
+                        className="mb-1.5 block text-sm font-medium text-foreground"
+                      >
+                        Nom du produit
+                      </label>
+                      <input
+                        id="prod-add-designation"
+                        type="text"
+                        required
+                        value={designation}
+                        onChange={(e) => setDesignation(e.target.value)}
+                        placeholder="Ex. Cahier A5"
+                        className="app-field"
+                      />
+                    </div>
+                  </div>
+                  {photos}
+                  <ChoixUnite
+                    id="prod-add"
+                    categorie={categorie}
+                    valeur={addUnite}
+                    onChange={(u) => {
+                      setChoixCout(null);
+                      setAddUnite(u);
+                    }}
+                  />
+                  {codes}
+                  {doublon && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {doublon}
+                    </p>
+                  )}
+                </div>
+                <div className="min-w-0 space-y-4 md:col-start-2 md:row-start-1 md:row-span-2 md:border-l md:border-border md:pl-5">
+                  <h4 className="hidden font-semibold md:block">Prix et stock</h4>
+                  <div
+                    className={
+                      contenuDe(addUnite) || prixAuto.actif
+                        ? "grid gap-3"
+                        : "grid grid-cols-2 gap-3"
+                    }
+                  >
+                    <ChampPrixAchat
+                      id="prod-add-prix-achat"
+                      facultatif
+                      saisie={addUnite}
+                      valeur={addPrix.achat}
+                      onChange={(achat) => {
+                        setChoixCout(null);
+                        setAddPrix((p) => ({ ...p, achat }));
+                      }}
+                    />
+                    <PrixDeVenteDuProduit
+                      id="prod-add-prix-vente"
+                      afficherMarge={false}
+                      libelleCourt
+                      saisie={addUnite}
+                      prix={addPrix}
+                      onPrix={setAddPrix}
+                      mode={modePrix}
+                      onMode={setModePrix}
+                      tauxProduit={tauxProduit}
+                      onTauxProduit={setTauxProduit}
+                      tauxCategorie={tauxDeLaCategorie(addDetails.category_id)}
+                      reglages={prixAuto}
+                    />
+                  </div>
+                  {showPrixAchat &&
+                    showField("prix_vente") &&
+                    (apercu.prixAchat > 0 || gratuit) &&
+                    (apercu.prixVenteDefaut > 0 || apercu.prixAchat > 0) && (
+                      <div
+                        className={
+                          "flex flex-wrap items-center gap-2 rounded-xl p-3 text-sm " +
+                          (apercu.prixVenteDefaut < apercu.prixAchat
+                            ? "bg-danger-soft t-danger"
+                            : "bg-success-soft t-success")
+                        }
+                      >
+                        <TrendingUp size={16} />
+                        {apercu.prixVenteDefaut < apercu.prixAchat
+                          ? "Vente à perte"
+                          : "Marge"} par {apercu.unite || "unité"}
+                        <strong className="ml-auto">
+                          {formatCurrency(apercu.prixVenteDefaut - apercu.prixAchat)}
+                        </strong>
+                      </div>
+                    )}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        htmlFor="prod-add-stock"
+                        className="mb-1.5 block text-sm font-medium text-foreground"
+                      >
+                        Stock initial ({libelleUnite(uniteDuStock(addUnite) || null, 2)})
+                      </label>
+                      <input
+                        id="prod-add-stock"
+                        type="number"
+                        required
+                        min="0"
+                        value={stockInitial}
+                        onChange={(e) => {
+                          setStockInitial(Number(e.target.value));
+                          setChoixCout(null);
+                        }}
+                        className="app-field font-mono"
+                      />
+                      {contenuDe(addUnite) && Number(stockInitial) > 0 && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {stockEnConditionnements(
+                            Number(stockInitial),
+                            uniteDuStock(addUnite),
+                            versFiche(addUnite, addPrix).conditionnements,
+                          ) ?? "Moins d'un " + addUnite.unite.trim()}
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="prod-add-seuil"
+                        className="mb-1.5 block text-sm font-medium text-foreground"
+                      >
+                        Seuil d'alerte ({libelleUnite(uniteDuStock(addUnite) || null, 2)})
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min="0"
+                        id="prod-add-seuil"
+                        value={seuilAlerte}
+                        onChange={(e) => setSeuilAlerte(Number(e.target.value))}
+                        className="app-field font-mono"
+                      />
+                    </div>
+                  </div>
+                  {stockInitial === 0 && enAttente && (
+                    <p className="text-xs text-muted-foreground">
+                      Sans prix d’achat, la fiche sera marquée « Prix à compléter ».
+                    </p>
+                  )}
+                  {stockInitial > 0 && !(apercu.prixAchat > 0) && (
+                    <div className="space-y-2 rounded-xl border border-border p-3 text-sm">
+                      {achatManquant && (
+                        <p role="alert" className="flex items-start gap-2">
+                          <AlertTriangle size={17} className="mt-0.5 shrink-0" />
+                          {messageAchat}
+                        </p>
+                      )}
+                      {addPrix.achat === 0 && (
+                        <fieldset className="space-y-1">
+                          <legend className="sr-only">Prix d’achat non renseigné</legend>
+                          {(["attente", "gratuit"] as const).map((choix) => (
+                            <label
+                              key={choix}
+                              className="flex min-h-10 items-center gap-2 font-medium"
+                            >
+                              <input
+                                type="radio"
+                                name="cout-initial"
+                                className="h-5 w-5 accent-primary"
+                                checked={choixCout === choix}
+                                onChange={() => setChoixCout(choix)}
+                              />
+                              {choix === "attente"
+                                ? "Renseigner le prix plus tard"
+                                : "Produit reçu gratuitement"}
+                            </label>
+                          ))}
+                          {enAttente && (
+                            <p className="text-xs text-muted-foreground">
+                              La vente restera possible. Sa marge sera calculée dès que vous aurez
+                              renseigné le prix d’achat.
+                            </p>
+                          )}
+                        </fieldset>
+                      )}
+                    </div>
+                  )}
+                  <div className="hidden border-t border-border pt-4 md:block">
+                    <h4 className="mb-3 font-semibold">Aperçu dans le catalogue</h4>
+                    <div className="flex items-center gap-3 rounded-xl bg-muted p-4">
+                      {vignette ? (
+                        <img src={vignette} alt="" className="h-16 w-16 rounded-lg object-cover" />
+                      ) : (
+                        <Package className="shrink-0 t-success" size={34} />
+                      )}
+                      <div className="min-w-0 break-words">
+                        <div className="text-xs text-muted-foreground">
+                          {nomCategorie.get(addDetails.category_id) || "Sans catégorie"}
+                        </div>
+                        <strong>{designation.trim() || "Nom du produit"}</strong>
+                        {showField("prix_vente") && (
+                          <div className="text-sm t-success">
+                            {formatCurrency(apercu.prixVenteDefaut)} / {apercu.unite || "unité"}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="min-w-0 md:col-start-1 md:row-start-2 md:self-start">
+                  <details className="border-t border-border">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-sm font-medium">
+                      <Truck size={17} />
+                      Fournisseur{" "}
+                      <span className="min-w-0 truncate text-muted-foreground">{fournisseur}</span>
+                      <ChevronDown size={16} className="ml-auto shrink-0" />
+                    </summary>
+                    <div className="pb-3">
+                      {" "}
+                      <SelecteurFournisseur
+                        label="Choisir un fournisseur"
+                        fournisseurs={fournisseurs}
+                        valeur={addDetails.supplier_id || null}
+                        onChange={(id, nom) => {
+                          // L'identifiant pour le rattachement, le nom pour la
+                          // colonne texte que la fonction de création écrit toujours.
+                          setAddDetails((d) => ({ ...d, supplier_id: id ?? "" }));
+                          setFournisseur(nom);
+                        }}
+                        onCreer={onAddFournisseur}
+                        onCompleter={onUpdateFournisseur}
+                      />
+                    </div>
+                  </details>
+                  <details className="border-t border-border">
+                    <summary className="flex cursor-pointer list-none items-center gap-2 py-3 text-sm font-medium">
+                      <SlidersHorizontal size={17} />{" "}
+                      <span>
+                        Avancé
+                        <small className="block font-normal text-muted-foreground">
+                          Référence, TVA, description et autres détails
+                        </small>
+                      </span>
+                      <ChevronDown size={16} className="ml-auto" />
+                    </summary>
+                    {avance}
+                  </details>
+                </div>
+              </fieldset>
+            )}
           />
-
-          {addErreur && (
-            <p className="rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-sm font-medium t-danger">
-              {addErreur}
-            </p>
-          )}
         </form>
       </Modal>
 
@@ -1312,12 +1600,33 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
                 </p>
               )}
 
+            {editingProduct.prixAchatACompleter && showPrixAchat && (
+              <div className="space-y-2 text-sm">
+                <p>
+                  Le premier coût confirmé servira aussi à calculer les marges en attente de ce
+                  produit.
+                </p>
+                {editPrix.achat === 0 && onEditProductDetails && (
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={confirmerGratuit}
+                      onChange={(e) => setConfirmerGratuit(e.target.checked)}
+                    />
+                    Produit reçu gratuitement
+                  </label>
+                )}
+              </div>
+            )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <ChampPrixAchat
                 id="prod-edit-prix-achat"
                 saisie={editUnite}
                 valeur={editPrix.achat}
-                onChange={(achat) => setEditPrix((p) => ({ ...p, achat }))}
+                onChange={(achat) => {
+                  setConfirmerGratuit(false);
+                  setEditPrix((p) => ({ ...p, achat }));
+                }}
               />
               <PrixDeVenteDuProduit
                 id="prod-edit-prix-vente"

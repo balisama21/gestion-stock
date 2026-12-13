@@ -28,6 +28,7 @@ interface ChampPrixDeVenteProps {
   id?: string;
   /** « Prix de vente du paquet » ; sans unité, « Prix de vente ». */
   label?: string;
+  afficherMarge?: boolean;
 }
 
 /**
@@ -50,6 +51,7 @@ export const ChampPrixDeVente: React.FC<ChampPrixDeVenteProps> = ({
   reglages,
   id = "prix-vente",
   label = "Prix de vente",
+  afficherMarge = true,
 }) => {
   const applique = useMemo(
     () => tauxApplicable(tauxProduit, tauxCategorie, reglages.taux),
@@ -97,6 +99,7 @@ export const ChampPrixDeVente: React.FC<ChampPrixDeVenteProps> = ({
         type="number"
         required
         min="0"
+        step="any"
         inputMode="decimal"
         value={prixVente}
         onChange={(e) => {
@@ -175,7 +178,7 @@ export const ChampPrixDeVente: React.FC<ChampPrixDeVenteProps> = ({
         </div>
       )}
 
-      {prixAchat > 0 && prixVente > 0 && (
+      {afficherMarge && prixAchat > 0 && prixVente > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">
           Marge :{" "}
           <span className="font-medium text-foreground">{formatCurrency(marge.ariary)}</span>
@@ -185,7 +188,7 @@ export const ChampPrixDeVente: React.FC<ChampPrixDeVenteProps> = ({
         </p>
       )}
 
-      {marge.aPerte && (
+      {afficherMarge && marge.aPerte && (
         <p
           role="alert"
           className="mt-2 flex items-start gap-2 rounded-xl border border-danger-border bg-danger-soft px-3 py-2 text-xs t-danger"

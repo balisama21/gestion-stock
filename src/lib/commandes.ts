@@ -75,6 +75,7 @@ export interface CommandePourChiffres {
     prix_achat_unit: number;
     total_vente: number;
     total_achat_ref: number;
+    marge_en_attente?: boolean;
     marge_totale: number;
   }[];
 }
@@ -117,6 +118,7 @@ export function lignesDesCommandesLivrees(
         totalVente: it.total_vente,
         prixAchatUnitRef: it.prix_achat_unit ?? 0,
         totalAchatRef: it.total_achat_ref ?? 0,
+        margeEnAttente: it.marge_en_attente,
         margeTotale: it.marge_totale ?? 0,
         vendeur: "",
         clientId: o.client_id,

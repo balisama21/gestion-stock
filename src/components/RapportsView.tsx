@@ -385,6 +385,7 @@ export const RapportsView: React.FC<RapportsViewProps> = ({
 
   return (
     <div className="lecture-bilan pb-12">
+      {sales.some(v=>v.margeEnAttente) && <p className="text-sm text-muted-foreground">Certaines ventes attendent leur prix d’achat. Leur chiffre d’affaires est inclus, leur marge reste provisoire.</p>}
       <PageHeader
         icon={<CalendarRange className="h-5 w-5 text-muted-foreground" />}
         module="rapports"
