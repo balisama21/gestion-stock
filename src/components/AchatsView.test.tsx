@@ -113,7 +113,9 @@ describe("filtre direct des achats", () => {
 
   it("filtre la liste dès le choix du fournisseur et efface le filtre et la recherche ensemble", () => {
     const onAddPurchase = vi.fn();
-    render(<AchatsView purchases={achats} products={[]} locale="FR" onAddPurchase={onAddPurchase} />);
+    render(
+      <AchatsView purchases={achats} products={[]} locale="FR" onAddPurchase={onAddPurchase} />,
+    );
     const barre = within(screen.getByRole("search", { name: "Achats" }));
     const fournisseur = barre.getByRole("combobox", { name: "Fournisseur" }) as HTMLSelectElement;
     const recherche = barre.getByRole("searchbox") as HTMLInputElement;
@@ -211,11 +213,9 @@ describe("recharger un produit du catalogue", () => {
     recharger("Eau 1,5 L");
     fireEvent.click(screen.getByRole("radio", { name: /^Carton · 12 bouteilles/ }));
     // Le prix habituel du carton est proposé.
-    expect((screen.getByLabelText(/Prix d'achat par carton/) as HTMLInputElement).value).toBe(
-      "6000",
-    );
+    expect((screen.getByLabelText(/Prix \/ carton/) as HTMLInputElement).value).toBe("6000");
     saisir(/Nombre de cartons/, "2");
-    expect(screen.getByText(/= 24 bouteilles en stock/)).toBeTruthy();
+    expect(screen.getByText(/\+ 24 bouteilles/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Enregistrer l'achat/ }));
     await waitFor(() => expect(onAddPurchase).toHaveBeenCalledTimes(1));
     expect(onAddPurchase.mock.calls[0][0]).toMatchObject({
@@ -234,9 +234,9 @@ describe("acheter un produit qui n'existe pas encore", () => {
     saisir("Désignation", "eau 1,5 l");
     expect(screen.getByText("Ce produit existe déjà au catalogue")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Recharger celui-ci" }));
-    expect(
-      screen.getByRole("radio", { name: "Produit du catalogue" }).getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(screen.getByRole("radio", { name: "Catalogue" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
   });
 
   it("un doublon n'est créé que si on le demande", async () => {
@@ -257,14 +257,15 @@ describe("acheter un produit qui n'existe pas encore", () => {
     saisir("Désignation", "Jus de mangue");
     // À la pièce, rien de plus n'est demandé.
     expect(screen.queryByLabelText(/Combien de/)).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "Carton" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Unité$/ }));
+    fireEvent.click(within(screen.getByRole("listbox")).getByText(/^carton$/i));
     saisir(/Combien de pièces contient un carton/, "24");
     // Dire le contenu propose aussitôt d'acheter au carton.
     expect(screen.getByRole("radio", { name: /^Carton · 24/ }).getAttribute("aria-checked")).toBe(
       "true",
     );
     saisir(/Nombre de cartons/, "3");
-    saisir(/Prix d'achat par carton/, "24000");
+    saisir(/Prix \/ carton/, "24000");
     expect(screen.getByText(/Soit 1\s000.*par pièce/)).toBeTruthy();
     // Le prix de vente, saisi à la pièce : le carton s'en déduit.
     fireEvent.click(screen.getByRole("radio", { name: "De la pièce" }));
@@ -307,9 +308,9 @@ describe("acheter un produit qui n'existe pas encore", () => {
     fireEvent.click(screen.getByRole("button", { name: /Enregistrer l'achat/ }));
     await waitFor(() => expect(messageDuFormulaire()).toMatch(/pas recréé/));
     expect(onCreerProduit).toHaveBeenCalledTimes(1);
-    expect(
-      screen.getByRole("radio", { name: "Produit du catalogue" }).getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(screen.getByRole("radio", { name: "Catalogue" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
   });
 
   it("refuse de créer sans prix de vente", () => {
@@ -343,7 +344,7 @@ describe("un nouveau prix d'achat reporté sur un produit au carton", () => {
     recharger("Eau 1,5 L");
     fireEvent.click(screen.getByRole("radio", { name: /^Carton · 12 bouteilles/ }));
     saisir(/Nombre de cartons/, "1");
-    saisir(/Prix d'achat par carton/, "7200");
+    saisir(/Prix \/ carton/, "7200");
     fireEvent.click(screen.getByRole("checkbox", { name: /Mettre la fiche à jour/ }));
     fireEvent.click(screen.getByRole("button", { name: /Enregistrer l'achat/ }));
 
@@ -357,4 +358,52 @@ describe("un nouveau prix d'achat reporté sur un produit au carton", () => {
       prix_vente: 8640,
     });
   });
+});
+
+it("affiche le catalogue hors du formulaire et garde les ruptures sélectionnables", () => {
+  afficher([{ ...EAU, stockActuel: 0, stockDisponible: 0 }]);
+  const bouton = screen.getByRole("button", { name: /Produit à recharger/ });
+  fireEvent.click(bouton);
+  const liste = screen.getByRole("listbox");
+  expect(liste.closest("form")).toBeNull();
+  expect(within(liste).getByText("Rupture")).toBeTruthy();
+  fireEvent.keyDown(bouton, { key: "Escape" });
+  expect(screen.queryByRole("listbox")).toBeNull();
+  expect(screen.getByRole("dialog", { name: "Nouvel achat" })).toBeTruthy();
+  recharger("Eau 1,5 L");
+  expect(bouton.textContent).toContain("Eau 1,5 L");
+  expect(screen.queryByRole("listbox")).toBeNull();
+});
+
+it("recalcule le stock en unités et transmet la date et le crédit sans modifier le prix de la fiche", async () => {
+  const { onAddPurchase, onEditProductDetails } = afficher();
+  recharger("Eau 1,5 L");
+  saisir("Date d'achat", "2026-12-10");
+  fireEvent.click(screen.getByRole("radio", { name: /^Carton · 12/ }));
+  saisir(/Nombre de cartons/, "2");
+  expect(screen.getByText("54 bouteilles")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "À crédit" }));
+  saisir("Versé maintenant", "4000");
+  saisir("Échéance", "2026-12-27");
+  expect(screen.getByText(/8\s000 Ar/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Enregistrer l'achat/ }));
+  await waitFor(() => expect(onAddPurchase).toHaveBeenCalledTimes(1));
+  expect(onAddPurchase.mock.calls[0][0]).toMatchObject({
+    date: "2026-12-10",
+    quantite: 24,
+    prixAchatUnit: 500,
+    montantPaye: 4000,
+    dateEcheance: "2026-12-27",
+  });
+  expect(onEditProductDetails).not.toHaveBeenCalled();
+});
+it("garde la saisie et signale un échec d’enregistrement", async () => {
+  const { onAddPurchase } = afficher();
+  onAddPurchase.mockResolvedValueOnce({ error: "Achat refusé", productId: null });
+  recharger("Eau 1,5 L");
+  saisir(/^Quantité/, "4");
+  fireEvent.click(screen.getByRole("button", { name: /Enregistrer l'achat/ }));
+  await waitFor(() => expect(messageDuFormulaire()).toContain("Achat refusé"));
+  expect((screen.getByLabelText(/^Quantité/) as HTMLInputElement).value).toBe("4");
+  expect(screen.getByText("34 bouteilles")).toBeTruthy();
 });

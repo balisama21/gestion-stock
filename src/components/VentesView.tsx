@@ -3,7 +3,8 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Sale, Product, Seller, LocaleSetting, StoreSettings } from "../types";
 import { aUneEquipe } from "../lib/vendeurs";
 import type { Database } from "../lib/database.types";
-import { CatalogueVente, DateVente, PrixLigne } from "./ventes/CatalogueVente";
+import { DateFormulaire } from "./shared/DateFormulaire";
+import { CatalogueVente, PrixLigne } from "./ventes/CatalogueVente";
 import { useMarque } from "../hooks/useMarque";
 import {
   DollarSign,
@@ -1394,7 +1395,15 @@ export const VentesView: React.FC<VentesViewProps> = ({
         title="Nouvelle vente"
         enTeteEnLigne
         dismissible={!saving}
-        headerAside={<DateVente date={date} aujourdHui={dateDuJour()} modifier={setDate} />}
+        headerAside={
+          <DateFormulaire
+            form="sale-add-form"
+            label="Date de vente"
+            date={date}
+            aujourdHui={dateDuJour()}
+            modifier={setDate}
+          />
+        }
         footer={
           <>
             {" "}

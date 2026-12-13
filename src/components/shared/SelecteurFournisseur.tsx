@@ -24,6 +24,7 @@ interface SelecteurFournisseurProps {
   label?: string;
   libelleVide?: string;
   compact?: boolean;
+  flottant?: boolean;
   id?: string;
 }
 
@@ -41,6 +42,7 @@ export const SelecteurFournisseur: React.FC<SelecteurFournisseurProps> = ({
   label = "Fournisseur",
   libelleVide = "Aucun fournisseur",
   compact = false,
+  flottant,
   id,
 }) => {
   const [aCompleter, setACompleter] = useState<Fournisseur | null>(null);
@@ -116,6 +118,7 @@ export const SelecteurFournisseur: React.FC<SelecteurFournisseurProps> = ({
   return (
     <div className="space-y-2">
       <SelecteurListe
+        flottant={flottant}
         id={id}
         label={label}
         options={options}
@@ -126,9 +129,11 @@ export const SelecteurFournisseur: React.FC<SelecteurFournisseurProps> = ({
         placeholder="Chercher ou ajouter un fournisseur…"
         compact={compact}
         aide={
-          onCreer
-            ? "Tapez un nom : s'il n'existe pas, vous pourrez l'ajouter d'ici."
-            : "La liste se complète depuis l'écran Fournisseurs."
+          flottant
+            ? undefined
+            : onCreer
+              ? "Tapez un nom : s'il n'existe pas, vous pourrez l'ajouter d'ici."
+              : "La liste se complète depuis l'écran Fournisseurs."
         }
       />
 
