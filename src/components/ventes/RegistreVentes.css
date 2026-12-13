@@ -1,4 +1,4 @@
-/* Cette présentation ne concerne que la registre des Ventes. */
+/* Cette présentation ne concerne que le registre des Ventes. */
 .ventes-repertoire {
   min-width: 0;
   color: var(--foreground);
@@ -49,68 +49,31 @@
   gap: .4rem 1rem;
   margin-block: .6rem .75rem;
 }
-.ventes-repertoire-statut,
 .ventes-repertoire-resultat {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  flex-wrap: wrap;
   gap: .25rem;
+  color: var(--muted-foreground);
+  font-size: .8125rem;
 }
 .ventes-repertoire-outils button {
   display: inline-flex;
-  min-height: 2.25rem;
   align-items: center;
-  gap: .35rem;
+  gap: .4rem;
+  min-height: 44px;
+  padding-inline: .4rem;
   border-radius: .5rem;
-  padding: .25rem .55rem;
   font-size: .8125rem;
   font-weight: 600;
-  white-space: nowrap;
-  color: var(--muted-foreground);
+  color: inherit;
 }
-.ventes-repertoire-statut {
-  display: inline-grid;
-  grid-auto-columns: max-content;
-  grid-auto-flow: column;
-  align-items: stretch;
-  gap: .25rem;
-  padding: .25rem;
-  border: 1px solid var(--border);
-  border-radius: .875rem;
-  background: var(--card);
+.ventes-repertoire-outils .ventes-filtre-paiement {
+  color: var(--success);
+  margin-left: auto;
 }
-.ventes-repertoire-statut button {
-  display: grid;
-  grid-template-columns: .95rem minmax(0, 1fr);
-  gap: .45rem;
-  min-height: 2.5rem;
-  padding-inline: .65rem;
-  border: 1px solid transparent;
-  border-radius: .65rem;
-  text-align: left;
-  line-height: 1.25;
-}
-.ventes-repertoire-statut .ventes-statut-icone {
-  width: .95rem;
-  height: .95rem;
-}
-.ventes-repertoire-statut button[data-ton="stock"] .ventes-statut-icone { color: var(--success); }
-.ventes-repertoire-statut button[data-ton="alerte"] .ventes-statut-icone { color: var(--danger); }
-.ventes-repertoire-statut button[data-ton="partiel"] .ventes-statut-icone { color: var(--warning); }
-.ventes-repertoire-statut button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--primary) 11%, var(--card));
-  border-color: var(--primary);
-  color: var(--foreground);
-}
-.ventes-repertoire-statut button:not([aria-pressed="true"]):hover,
-.ventes-repertoire-resultat button:hover {
-  background: var(--muted);
-  color: var(--foreground);
-}
-.ventes-repertoire-resultat > span {
-  color: var(--muted-foreground);
-  font-size: .8125rem;
-}
+.ventes-filtre-paiement[data-state="open"] svg:last-child { transform: rotate(180deg); }
+.ventes-repertoire-outils button:hover { background: var(--muted); }
 .ventes-repertoire-recherche:focus-within,
 .ventes-repertoire select:focus-visible,
 .ventes-repertoire-outils button:focus-visible {
@@ -139,19 +102,13 @@
   .ventes-repertoire-recherche { grid-column: 1 / -1; }
   .ventes-repertoire-barre select { width: 100%; max-width: none; }
   .ventes-repertoire-outils { margin-block: .45rem .55rem; }
-  .ventes-repertoire-outils button { min-height: 2.5rem; padding-inline: .46rem; }
+  .ventes-repertoire-barre select:only-of-type { grid-column: 1 / -1; }
   .ventes-repertoire .app-ligne-prix::before,
   .ventes-repertoire .app-list-row::after { display: none; }
   .ventes-repertoire .app-list-row { border-bottom: 1px solid var(--border); }
 }
 
-@media (max-width: 34rem) {
-  .ventes-repertoire-statut {
-    width: 100%;
-    grid-auto-flow: row;
-    grid-auto-columns: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ventes-repertoire-statut button { min-height: 2.75rem; padding-inline: .48rem; }
-  .ventes-repertoire-statut .ventes-statut-libelle { white-space: normal; }
+@media (max-width: 23rem) {
+  .ventes-repertoire-barre { grid-template-columns: 1fr; }
+  .ventes-repertoire-outils { column-gap: .4rem; }
 }

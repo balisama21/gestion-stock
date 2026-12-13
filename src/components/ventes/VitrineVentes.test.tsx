@@ -27,3 +27,42 @@ describe("portrait de la vitrine Ventes", () => {
     expect(screen.getByRole("region", { name: "Ventes en un coup d’œil" })).toBeTruthy();
   });
 });
+
+describe("résumé compact des ventes", () => {
+  it("compare les deux montants de paiement indépendamment du chiffre d’affaires net", () => {
+    const { container } = render(
+      <VitrineVentes onNouvelleVente={() => {}} chiffreAffaires={1250}
+        marge={250} encaisse={700} resteAEncaisser={300} />,
+    );
+    expect(screen.getByText("1 250 Ar")).toBeTruthy();
+    expect(screen.getByText("+250 Ar")).toBeTruthy();
+    expect(screen.getByText("700 Ar")).toBeTruthy();
+    expect(screen.getByText("300 Ar")).toBeTruthy();
+    const parts = container.querySelectorAll<HTMLElement>(".vv-repartition span");
+    expect([...parts].map((part) => part.style.flexGrow)).toEqual(["700", "300"]);
+  });
+
+  it("ne révèle aucun montant masqué par la barre ou les légendes", () => {
+    const { container, rerender } = render(
+      <VitrineVentes onNouvelleVente={() => {}} chiffreAffaires={900} encaisse={600} />,
+    );
+    expect(container.querySelector(".vv-repartition")).toBeNull();
+    expect(screen.queryByText("Reste à encaisser")).toBeNull();
+    expect(screen.queryByText("Marge")).toBeNull();
+    rerender(<VitrineVentes onNouvelleVente={() => {}} resteAEncaisser={300} />);
+    expect(screen.queryByText("Encaissé")).toBeNull();
+    expect(container.querySelector(".vv-repartition")).toBeNull();
+    expect(screen.getByText("300 Ar")).toBeTruthy();
+  });
+
+  it("garde le signe de la marge et ne dessine pas de part pour un montant nul", () => {
+    const { container, rerender } = render(
+      <VitrineVentes onNouvelleVente={() => {}} marge={-500} encaisse={0} resteAEncaisser={0} />,
+    );
+    expect(screen.getByText("-500 Ar")).toBeTruthy();
+    expect(container.querySelector(".vv-repartition")).toBeNull();
+    rerender(<VitrineVentes onNouvelleVente={() => {}} encaisse={900} resteAEncaisser={0} />);
+    expect(container.querySelectorAll(".vv-repartition span")).toHaveLength(1);
+    expect(container.querySelector(".vv-repartition .vv-reste")).toBeNull();
+  });
+});
