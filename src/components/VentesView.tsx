@@ -1,3 +1,10 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 import { ProgressionPaiement } from "./shared/ProgressionPaiement";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Sale, Product, Seller, LocaleSetting, StoreSettings } from "../types";
@@ -13,6 +20,8 @@ import {
   Plus,
   AlertCircle,
   Search,
+  ListFilter,
+  ChevronDown,
   LayoutGrid,
   CircleCheck,
   Clock3,
@@ -134,6 +143,41 @@ interface LignePanier {
 
 const cleDeLigne = (l: { productId: string; conditionnementId?: string }) =>
   `${l.productId}|${l.conditionnementId ?? ""}`;
+
+const statutsPaiement = [
+  { value: "Tous", Icon: LayoutGrid, ton: "text-muted-foreground" },
+  { value: "Payé", Icon: CircleCheck, ton: "t-success" },
+  { value: "Partiel", Icon: Clock3, ton: "t-warning" },
+  { value: "Impayé", Icon: AlertCircle, ton: "t-danger" },
+] as const;
+
+// Calculé à l'ouverture du menu, sur le même périmètre que la liste avant le filtre de paiement.
+function ChoixPaiement({ ventes }: { ventes: Sale[] }) {
+  const tickets = {
+    Tous: new Set<string>(),
+    Payé: new Set<string>(),
+    Partiel: new Set<string>(),
+    Impayé: new Set<string>(),
+  };
+  for (const vente of ventes) {
+    const cle = vente.ticketId ? "ticket-" + vente.ticketId : vente.id;
+    tickets.Tous.add(cle);
+    tickets[vente.statutCredit]?.add(cle);
+  }
+  return statutsPaiement.map(({ value, Icon, ton }) => (
+    <DropdownMenuRadioItem
+      key={value}
+      value={value}
+      textValue={value}
+      aria-label={`${value}, ${tickets[value].size} vente${tickets[value].size > 1 ? "s" : ""}`}
+      className="min-h-11 cursor-pointer gap-2 rounded-lg pr-3 data-[state=checked]:bg-muted"
+    >
+      <Icon className={`size-4 ${ton}`} aria-hidden="true" />
+      {value}
+      <span className="ml-auto text-xs text-muted-foreground tabular-nums">{tickets[value].size}</span>
+    </DropdownMenuRadioItem>
+  ));
+}
 
 interface VentesViewProps {
   sales: Sale[];
@@ -794,8 +838,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
     );
   }, [categorieFiltre, categories, products]);
 
-  // Filtered sales logic
-  const filteredSales = useMemo(() => {
+  const ventesAvantPaiement = useMemo(() => {
     return sales.filter((s) => {
       const matchSearch =
         s.designation.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -806,14 +849,18 @@ export const VentesView: React.FC<VentesViewProps> = ({
 
       const matchSeller = selectedSellerFilter === "Tous" || s.vendeur === selectedSellerFilter;
 
-      const matchStatus =
-        selectedStatusFilter === "Tous" || s.statutCredit === selectedStatusFilter;
-
       const matchCategorie = !produitsDeLaCategorie || produitsDeLaCategorie.has(s.productId);
 
-      return matchSearch && matchSeller && matchStatus && matchCategorie;
+      return matchSearch && matchSeller && matchCategorie;
     });
-  }, [sales, searchQuery, selectedSellerFilter, selectedStatusFilter, produitsDeLaCategorie]);
+  }, [sales, searchQuery, selectedSellerFilter, produitsDeLaCategorie]);
+
+  const filteredSales = useMemo(
+    () => selectedStatusFilter === "Tous"
+      ? ventesAvantPaiement
+      : ventesAvantPaiement.filter((s) => s.statutCredit === selectedStatusFilter),
+    [ventesAvantPaiement, selectedStatusFilter],
+  );
 
   /**
    * Les lignes passées ensemble ne font qu'une entrée.
@@ -1325,25 +1372,6 @@ export const VentesView: React.FC<VentesViewProps> = ({
         </div>
 
         <div className="ventes-repertoire-outils">
-          <div className="ventes-repertoire-statut" role="group" aria-label="Statut du paiement">
-            {[
-              { value: "Tous", label: "Tous", Icon: LayoutGrid, ton: "neutre" },
-              { value: "Payé", label: "Payé", Icon: CircleCheck, ton: "stock" },
-              { value: "Partiel", label: "Partiel", Icon: Clock3, ton: "partiel" },
-              { value: "Impayé", label: "Impayé", Icon: AlertCircle, ton: "alerte" },
-            ].map(({ value, label, Icon, ton }) => (
-              <button
-                key={value}
-                type="button"
-                data-ton={ton}
-                aria-pressed={selectedStatusFilter === value}
-                onClick={() => setSelectedStatusFilter(value)}
-              >
-                <Icon className="ventes-statut-icone" aria-hidden="true" />
-                <span className="ventes-statut-libelle">{label}</span>
-              </button>
-            ))}
-          </div>
           <div className="ventes-repertoire-resultat">
             <span role="status">{ventesGroupees.length} vente{ventesGroupees.length > 1 ? "s" : ""}</span>
             {(searchQuery || selectedSellerFilter !== "Tous" || selectedStatusFilter !== "Tous" || categorieFiltre !== "Tous") && (
@@ -1360,6 +1388,28 @@ export const VentesView: React.FC<VentesViewProps> = ({
               </button>
             )}
           </div>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="ventes-filtre-paiement"
+                aria-label={selectedStatusFilter === "Tous" ? undefined : "Paiement · " + selectedStatusFilter}
+              >
+                <ListFilter size={17} aria-hidden="true" />
+                {selectedStatusFilter === "Tous" ? "Tous les paiements" : selectedStatusFilter}
+                <ChevronDown size={15} aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              collisionPadding={12}
+              className="w-52 rounded-xl"
+            >
+              <DropdownMenuRadioGroup value={selectedStatusFilter} onValueChange={setSelectedStatusFilter}>
+                <ChoixPaiement ventes={ventesAvantPaiement} />
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         <DataList

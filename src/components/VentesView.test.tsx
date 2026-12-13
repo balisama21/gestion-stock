@@ -119,17 +119,56 @@ function ouvrirLaModification() {
 }
 
 describe("le registre des ventes", () => {
-  it("filtre par paiement en un clic et réinitialise aussi la recherche", () => {
+  async function ouvrirPaiements() {
+    const bouton = screen.getByRole("button", { name: /^(Tous les paiements|Paiement · (Payé|Partiel|Impayé))$/ });
+    bouton.focus();
+    fireEvent.keyDown(bouton, { key: "ArrowDown" });
+    return within(await screen.findByRole("menu"));
+  }
+
+  it("filtre par paiement et réinitialise aussi la recherche", async () => {
     afficher();
     expect(screen.getByRole("status").textContent).toBe("1 vente");
-    fireEvent.click(screen.getByRole("button", { name: "Payé" }));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    fireEvent.click((await ouvrirPaiements()).getByRole("menuitemradio", { name: "Payé, 0 vente" }));
     expect(screen.getByRole("status").textContent).toBe("0 vente");
-    fireEvent.click(screen.getByRole("button", { name: "Partiel" }));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    fireEvent.click((await ouvrirPaiements()).getByRole("menuitemradio", { name: "Partiel, 1 vente" }));
     expect(screen.getByRole("status").textContent).toBe("1 vente");
+    await waitFor(() => expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Paiement · Partiel" }),
+    ));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "introuvable" } });
     expect(screen.getByRole("status").textContent).toBe("0 vente");
     fireEvent.click(screen.getByRole("button", { name: "Réinitialiser" }));
     expect(screen.getByRole("status").textContent).toBe("1 vente");
+    expect(screen.getByRole("button", { name: "Tous les paiements" })).toBeTruthy();
+  });
+
+  it("compte chaque ticket une fois et combine vendeur, catégorie, recherche et paiement", async () => {
+    const ligne = { ...VENTE, ticketId: "t1" };
+    afficher({
+      products: [{ ...PRODUIT, categoryId: "c1" }],
+      categories: [{ id: "c1", nom: "Matériaux", actif: true }] as React.ComponentProps<typeof VentesView>["categories"],
+      sales: [
+        ligne,
+        { ...ligne, id: "s2", numero: "V002" },
+        { ...VENTE, id: "s3", vendeur: "Aina" },
+        { ...VENTE, id: "s4", productId: "p2" },
+        { ...VENTE, id: "s5", designation: "Brique" },
+        { ...VENTE, id: "s6", statutCredit: "Impayé", montantPaye: 0, soldeDu: VENTE.totalVente },
+      ],
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Vendeur" }), { target: { value: "Hanta" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Catégorie" }), { target: { value: "c1" } });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Ciment" } });
+    const menu = await ouvrirPaiements();
+    expect(menu.getByRole("menuitemradio", { name: "Tous, 2 ventes" }).getAttribute("aria-checked")).toBe("true");
+    expect(menu.getByRole("menuitemradio", { name: "Partiel, 1 vente" })).toBeTruthy();
+    fireEvent.click(menu.getByRole("menuitemradio", { name: "Impayé, 1 vente" }));
+    expect(screen.getByRole("status").textContent).toBe("1 vente");
+    fireEvent.click(screen.getByRole("button", { name: "Réinitialiser" }));
+    expect(screen.getByRole("status").textContent).toBe("5 ventes");
   });
 
   it("ne montre pas les indicateurs financiers sans les droits correspondants", () => {

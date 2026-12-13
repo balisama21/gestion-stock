@@ -1,16 +1,4 @@
-/*
- * En-tête illustré de la page Ventes (voir VitrineVentes.tsx).
- *
- * Deux dispositions :
- *  - téléphone et tablette : la maquette, le vendeur entouré de ses
- *    quatre cercles et les trois cartes dessous, sur 560 px au plus ;
- *  - ordinateur (zone de plus de 860 px) : une bande sur toute la
- *    largeur, la scène à gauche, les trois cartes empilées à droite, avec
- *    des textes à la taille du reste de la page.
- *
- * Les cotes de la disposition téléphone viennent de la maquette, large
- * de 940 px et haute de 690 px pour la scène.
- */
+/* Photo et raccourcis au-dessus du résumé, ou à gauche sur ordinateur. */
 
 .vitrine-ventes {
   --vv-vert-fonce: var(--primary);
@@ -33,7 +21,7 @@
 .vv-scene {
   position: relative;
   aspect-ratio: 940 / 690;
-  /* Le bas du vendeur s'arrête net au-dessus des cartes ; les côtés et
+  /* Le bas du vendeur s'arrête net au-dessus du résumé ; les côtés et
      le haut restent libres pour l'ombre des cercles. */
   clip-path: inset(-40px -40px 0 -40px);
 }
@@ -158,96 +146,76 @@
   filter: grayscale(0.6);
 }
 
-/* Une même synthèse, au lieu de trois cartes ou d’un contour en vague. */
+/* Le résumé conserve les mêmes repères sur téléphone et sur ordinateur. */
 .vv-bandeau {
-  position: relative;
   min-width: 0;
-  margin-top: 0;
-  padding: clamp(.85rem, 3cqw, 1.2rem);
-  border: 1px solid var(--border);
-  border-radius: 1.2rem;
+  padding: clamp(.8rem, 3cqw, 1.15rem);
+  border-radius: 1rem;
   background: var(--card);
+  border: 1px solid var(--border);
   color: var(--foreground);
-}
-
-.vv-resume-titre {
-  margin: 0 0 .75rem;
-  font-size: .8125rem;
-  font-weight: 700;
-  color: var(--muted-foreground);
-}
-
-.vv-chiffres {
-  display: grid;
-  grid-template-columns: repeat(var(--vv-colonnes, 3), minmax(0, 1fr));
-}
-.vv-chiffre {
-  display: grid;
-  min-width: 0;
-  grid-template-areas: "icone" "titre" "valeur" "detail";
-  grid-template-rows: auto auto auto 1fr;
-  align-items: start;
-  justify-items: start;
-  gap: .22rem;
-  padding-inline: clamp(.45rem, 2.4cqw, .9rem);
-}
-.vv-chiffre:first-child { padding-inline-start: 0; }
-.vv-chiffre:last-child { padding-inline-end: 0; }
-.vv-chiffre + .vv-chiffre { border-inline-start: 1px solid var(--border); }
-.vv-icone {
-  box-sizing: border-box;
-  grid-area: icone;
-  width: 2rem;
-  height: 2rem;
-  padding: .39rem;
-  border-radius: .55rem;
-  background: color-mix(in srgb, var(--primary) 10%, var(--card));
-  color: var(--primary);
-  stroke-width: 2;
-}
-.vv-titre {
-  grid-area: titre;
-  font-size: .84rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.vv-valeur {
-  grid-area: valeur;
-  min-width: 0;
-  font-size: clamp(1.05rem, 4.3cqw, 1.45rem);
-  font-weight: 780;
-  letter-spacing: -.025em;
-  line-height: 1.12;
-  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
 }
-.vv-detail {
-  grid-area: detail;
-  font-size: .75rem;
-  line-height: 1.3;
+.vv-resultats, .vv-paiements {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem .75rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.vv-resultats > div, .vv-paiements > div { min-width: 0; }
+.vv-resultats span, .vv-paiements span {
+  font-size: .8125rem;
   color: var(--muted-foreground);
+  font-weight: 500;
 }
-.vv-chiffre.est-du .vv-icone {
-  background: color-mix(in srgb, var(--warning) 10%, var(--card));
-  color: var(--warning);
+.vv-resultats strong {
+  display: block;
+  margin-top: .12rem;
+  font-size: .94rem;
+  font-weight: 650;
 }
-.vv-chiffre.est-du .vv-valeur { color: var(--warning); }
-
-@container ventes (max-width: 465px) {
-  .vv-chiffres { grid-template-columns: minmax(0, 1fr); }
-  .vv-chiffre {
-    grid-template-areas: "icone titre valeur" "icone detail valeur";
-    grid-template-columns: auto minmax(0, 1fr) minmax(2ch, 41%);
-    grid-template-rows: auto auto;
-    align-items: center;
-    gap: .18rem .55rem;
-    padding: .55rem 0;
-  }
-  .vv-chiffre + .vv-chiffre { border-inline-start: 0; border-top: 1px solid var(--border); }
-  .vv-icone { align-self: center; }
-  .vv-valeur { justify-self: end; text-align: end; }
-  .vv-chiffre:first-child { padding-top: 0; }
-  .vv-chiffre:last-child { padding-bottom: 0; }
+.vv-ca strong {
+  font: 700 clamp(1.35rem, 5.8cqi, 1.75rem)/1.16 Georgia, "Times New Roman", serif;
+  letter-spacing: -.025em;
+}
+.vv-ca + .vv-marge { text-align: end; margin-left: auto; }
+.vv-encaisse { --vv-ton: var(--primary); }
+.vv-reste { --vv-ton: var(--warning); }
+.vv-repartition {
+  display: flex;
+  gap: 3px;
+  height: .36rem;
+  margin-bottom: .55rem;
+}
+.vv-repartition span {
+  border-radius: 1rem;
+  background: var(--vv-ton);
+  flex-basis: 0;
+}
+.vv-resultats + .vv-repartition, .vv-resultats + .vv-paiements { margin-top: .8rem; }
+.vv-paiements > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .1rem .4rem;
+}
+.vv-paiements span { display: inline-flex; align-items: center; gap: .35rem; }
+.vv-paiements span::before {
+  content: "";
+  width: .45rem;
+  height: .45rem;
+  flex-shrink: 0;
+  background: var(--vv-ton);
+  border-radius: 50%;
+}
+.vv-paiements strong { font-weight: 650; font-size: .93rem; }
+.vv-encaisse + .vv-reste { margin-left: auto; justify-content: flex-end; text-align: end; }
+@container (max-width: 29rem) {
+  .vv-paiements > div { flex-direction: column; }
+  .vv-encaisse + .vv-reste { align-items: flex-end; }
 }
 
 @container ventes (min-width: 860px) {
@@ -262,7 +230,8 @@
 
   .vv-scene {
     aspect-ratio: 560 / 300;
-    align-self: end;
+    width: 100%;
+    align-self: stretch;
   }
   .vv-personnage {
     top: 4%;
@@ -294,20 +263,24 @@
   }
 
   .vv-bandeau {
-    align-self: center;
-    margin-block: 14px 20px;
-    padding: clamp(.9rem, 2cqw, 1.5rem);
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(1rem, 2cqw, 2rem);
+    padding: clamp(1rem, 2.5cqw, 2.5rem);
   }
-  .vv-resume-titre { margin-bottom: .55rem; }
-  .vv-chiffres { grid-template-columns: minmax(0, 1fr); }
-  .vv-chiffre {
-    grid-template-areas: "icone titre valeur" "icone detail valeur";
-    grid-template-columns: auto minmax(0, 1fr) minmax(2ch, 42%);
-    grid-template-rows: auto auto;
-    align-items: center;
-    gap: .2rem .75rem;
-    padding: clamp(.65rem, 1.4cqw, 1.15rem) 0;
+  .vv-resultats, .vv-paiements {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .vv-chiffre + .vv-chiffre { border-inline-start: 0; border-top: 1px solid var(--border); }
-  .vv-valeur { justify-self: end; text-align: end; }
+  .vv-resultats > :only-child, .vv-paiements > :only-child { grid-column: 1 / -1; }
+  .vv-bandeau .vv-repartition, .vv-bandeau .vv-paiements { margin-block: 0; }
+  .vv-repartition { height: .45rem; }
+  .vv-paiements > div { flex-direction: column; gap: .28rem; }
+  .vv-encaisse + .vv-reste { align-items: flex-end; }
+  .vv-resultats span, .vv-paiements span { font-size: .9rem; }
+  .vv-resultats strong { margin-top: .28rem; }
+  .vv-ca strong { font-size: clamp(1.55rem, 6cqi, 2.15rem); }
+  .vv-marge strong, .vv-paiements strong { font-size: clamp(1rem, 3.6cqi, 1.3rem); }
 }

@@ -1,5 +1,4 @@
 import React, { useId } from "react";
-import { CheckCircle2, Clock, TrendingUp } from "lucide-react";
 import { formatCurrency } from "../../utils/formulas";
 import vendeur from "../../assets/ventes/vendeur.webp";
 import imageNouvelleVente from "../../assets/ventes/nouvelle-vente.webp";
@@ -89,23 +88,14 @@ export const VitrineVentes: React.FC<VitrineVentesProps> = ({
     },
   ];
 
-  const titreResume = useId();
   const filtreVert = useId();
   const visuelTheme = { filter: `url("#${filtreVert}")` };
-  const indicateurs = [
-    ...(chiffreAffaires !== undefined
-      ? [{ cle: "ca", titre: "Chiffre d’affaires", valeur: formatCurrency(chiffreAffaires),
-          detail: marge !== undefined ? `Marge : +${formatCurrency(marge)}` : undefined, Icon: TrendingUp }]
-      : marge !== undefined
-        ? [{ cle: "marge", titre: "Marge", valeur: `+${formatCurrency(marge)}`, detail: "Bénéfice brut cumulé", Icon: TrendingUp }]
-        : []),
-    ...(encaisse !== undefined
-      ? [{ cle: "encaisse", titre: "Encaissé", valeur: formatCurrency(encaisse), Icon: CheckCircle2 }]
-      : []),
-    ...(resteAEncaisser !== undefined
-      ? [{ cle: "reste", titre: "Reste à encaisser", valeur: formatCurrency(resteAEncaisser), Icon: Clock, du: resteAEncaisser > 0 }]
-      : []),
-  ] satisfies { cle: string; titre: string; valeur: string; detail?: string; Icon: typeof TrendingUp; du?: boolean }[];
+  const avecResultats = chiffreAffaires !== undefined || marge !== undefined;
+  const avecPaiements = encaisse !== undefined || resteAEncaisser !== undefined;
+  // Le CA net peut inclure des commandes et des avoirs. La barre compare
+  // uniquement les deux montants de paiement visibles par cette personne.
+  const repartition = encaisse !== undefined && resteAEncaisser !== undefined &&
+    encaisse >= 0 && resteAEncaisser >= 0 && encaisse + resteAEncaisser > 0;
 
   return (
     <section className="vitrine-ventes" aria-label="Raccourcis et chiffres des ventes">
@@ -182,19 +172,50 @@ export const VitrineVentes: React.FC<VitrineVentesProps> = ({
           ))}
         </div>
 
-        {indicateurs.length > 0 && (
-          <section className="vv-bandeau" aria-labelledby={titreResume}>
-            <h3 className="vv-resume-titre" id={titreResume}>Ventes en un coup d’œil</h3>
-            <div className="vv-chiffres" style={{ "--vv-colonnes": indicateurs.length } as React.CSSProperties}>
-              {indicateurs.map(({ cle, titre, valeur, Icon, ...info }) => (
-                <div key={cle} className={`vv-chiffre${"du" in info && info.du ? " est-du" : ""}`}>
-                  <Icon className="vv-icone" aria-hidden="true" />
-                  <p className="vv-titre">{titre}</p>
-                  <p className="vv-valeur">{valeur}</p>
-                  {"detail" in info && info.detail && <p className="vv-detail">{info.detail}</p>}
-                </div>
-              ))}
-            </div>
+        {(avecResultats || avecPaiements) && (
+          <section className="vv-bandeau" aria-label="Ventes en un coup d’œil">
+            {avecResultats && (
+              <div className="vv-resultats">
+                {chiffreAffaires !== undefined && (
+                  <div className="vv-ca">
+                    <span>Chiffre d’affaires</span>
+                    <strong>{formatCurrency(chiffreAffaires)}</strong>
+                  </div>
+                )}
+                {marge !== undefined && (
+                  <div className="vv-marge">
+                    <span>Marge</span>
+                    <strong className={marge < 0 ? "t-danger" : "t-success"}>
+                      {marge > 0 ? "+" : ""}{formatCurrency(marge)}
+                    </strong>
+                  </div>
+                )}
+              </div>
+            )}
+            {repartition && (
+              <div className="vv-repartition" aria-hidden="true">
+                {encaisse > 0 && <span className="vv-encaisse" style={{ flexGrow: encaisse }} />}
+                {resteAEncaisser > 0 && <span className="vv-reste" style={{ flexGrow: resteAEncaisser }} />}
+              </div>
+            )}
+            {avecPaiements && (
+              <div className="vv-paiements">
+                {encaisse !== undefined && (
+                  <div className="vv-encaisse">
+                    <span>Encaissé</span>
+                    <strong>{formatCurrency(encaisse)}</strong>
+                  </div>
+                )}
+                {resteAEncaisser !== undefined && (
+                  <div className="vv-reste">
+                    <span>Reste à encaisser</span>
+                    <strong className={resteAEncaisser > 0 ? "t-warning" : undefined}>
+                      {formatCurrency(resteAEncaisser)}
+                    </strong>
+                  </div>
+                )}
+              </div>
+            )}
           </section>
         )}
       </div>
