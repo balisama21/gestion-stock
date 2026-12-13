@@ -480,3 +480,14 @@ describe("Vente express", () => {
     expect(onAddSaleTicket).not.toHaveBeenCalled();
   });
 });
+
+it("conserve la vente et indique sa marge en attente", () => {
+  afficher({
+    sales: [
+      { ...VENTE, margeEnAttente: true, margeTotale: 0, totalAchatRef: 0, prixAchatUnitRef: 0 },
+    ],
+  });
+  expect(screen.getByText(/Marge en attente/)).toBeTruthy();
+  fireEvent.click(screen.getByText("Ciment"));
+  expect(screen.getByText("En attente du prix d’achat")).toBeTruthy();
+});

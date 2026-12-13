@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { ProduitsView } from "./ProduitsView";
 import { REGLAGES_PAR_DEFAUT } from "../lib/prealerteStock";
 import type { Database } from "../lib/database.types";
@@ -120,7 +120,9 @@ describe("le catalogue", () => {
 
   it("combine les filtres, donne le nombre de résultats et remet tout à zéro", () => {
     afficher();
-    fireEvent.change(screen.getByLabelText("Fournisseur"), { target: { value: "Épicerie du Centre" } });
+    fireEvent.change(screen.getByLabelText("Fournisseur"), {
+      target: { value: "Épicerie du Centre" },
+    });
     expect(screen.getByRole("status").textContent).toBe("1 produit");
     expect(screen.getByText("Riz")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Alertes/ }));
@@ -147,7 +149,7 @@ describe("le catalogue", () => {
  * Une pièce n'ouvre rien ; un paquet demande ce qu'il contient, son
  * prix d'achat, et un prix de vente saisi au paquet OU à la pièce.
  */
-function creer() {
+function creer(auto = false) {
   const onAddProduct = vi.fn().mockResolvedValue({ error: null, id: "n" });
   const onEditProductDetails = vi.fn().mockResolvedValue({ error: null });
   render(
@@ -155,6 +157,7 @@ function creer() {
       products={[base, RIZ]}
       locale="FR"
       reglagesAlertes={REGLAGES_PAR_DEFAUT}
+      prixAuto={auto ? { actif: true, taux: 10, tauxRapides: [10], arrondi: 0 } : undefined}
       onAddProduct={onAddProduct}
       onEditProduct={vi.fn().mockResolvedValue({ error: null })}
       onEditProductDetails={onEditProductDetails}
@@ -167,13 +170,18 @@ function creer() {
 const ecrire = (label: RegExp | string, valeur: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value: valeur } });
 
+const choisirUnite = (nom: string) => {
+  fireEvent.click(screen.getByLabelText("Unité"));
+  const option = screen.getByRole("option", { name: new RegExp("^" + nom + "$", "i") });
+  fireEvent.click(within(option).getByRole("button"));
+};
 describe("l'unité d'un nouveau produit", () => {
   it("à la pièce ou au kg, aucun champ de plus", () => {
     creer();
     fireEvent.click(screen.getByRole("button", { name: /Nouveau produit/ }));
-    expect(screen.getByRole("radio", { name: "Pièce" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByLabelText("Unité").textContent).toMatch(/pièce/i);
     expect(screen.queryByLabelText(/Combien de/)).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "Kg" }));
+    choisirUnite("kg");
     expect(screen.queryByLabelText(/Combien de/)).toBeNull();
     expect(screen.getByLabelText(/Prix d'achat \(par kg\)/)).toBeTruthy();
   });
@@ -181,8 +189,8 @@ describe("l'unité d'un nouveau produit", () => {
   it("un paquet de 12 acheté 12 000 et vendu 15 000 : 1 000 et 1 250 la pièce, et inversement", async () => {
     const { onAddProduct, onEditProductDetails } = creer();
     fireEvent.click(screen.getByRole("button", { name: /Nouveau produit/ }));
-    ecrire(/Désignation/, "Cahier");
-    fireEvent.click(screen.getByRole("radio", { name: "Paquet" }));
+    ecrire("Nom du produit", "Cahier");
+    choisirUnite("paquet");
     ecrire(/Combien de pièces contient un paquet/, "12");
     ecrire(/Prix d'achat du paquet/, "12000");
     expect(screen.getByText(/Soit 1\s000.*par pièce/)).toBeTruthy();
@@ -237,5 +245,105 @@ describe("modifier un produit au carton", () => {
     // Vider le contenu : le carton se vendrait entier, et 30 bouteilles se liraient 30 cartons.
     ecrire(/Combien de bouteilles contient un carton/, "");
     expect(screen.getByText(/n'est pas converti/).textContent).toMatch(/30 cartons/);
+  });
+});
+
+describe("Création express", () => {
+  function ouvrir(auto = false) {
+    const appels = creer(auto);
+    fireEvent.click(screen.getByRole("button", { name: /Nouveau produit/ }));
+    ecrire("Nom du produit", "Cahier test");
+    return appels;
+  }
+  const envoyer = () => fireEvent.submit(document.getElementById("product-add-form")!);
+  it("accepte une fiche sans stock ni prix d'achat", async () => {
+    const { onAddProduct } = ouvrir();
+    expect((screen.getByLabelText(/Prix d'achat/) as HTMLInputElement).required).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Créer le produit" }));
+    await waitFor(() =>
+      expect(onAddProduct).toHaveBeenCalledWith(
+        expect.objectContaining({ stockInitial: 0, prixAchat: 0, prixAchatACompleter: true }),
+      ),
+    );
+  });
+  it("bloque avant toute écriture et accepte la confirmation explicite de gratuité", async () => {
+    const { onAddProduct, onEditProductDetails } = ouvrir();
+    ecrire(/Stock initial/, "12");
+    envoyer();
+    expect(screen.getByRole("alert").textContent).toContain("prix d’achat");
+    expect(onAddProduct).not.toHaveBeenCalled();
+    expect(onEditProductDetails).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText("Produit reçu gratuitement"));
+    envoyer();
+    await waitFor(() =>
+      expect(onAddProduct).toHaveBeenCalledWith(
+        expect.objectContaining({ stockInitial: 12, prixAchat: 0, prixAchatACompleter: false }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByLabelText("Nom du produit")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: /Nouveau produit/ }));
+    ecrire(/Stock initial/, "2");
+    expect((screen.getByLabelText("Produit reçu gratuitement") as HTMLInputElement).checked).toBe(
+      false,
+    );
+  });
+  it("enregistre le coût différé même avec un stock initial", async () => {
+    const { onAddProduct } = ouvrir();
+    ecrire(/Stock initial/, "10");
+    ecrire(/Prix de vente/, "3000");
+    fireEvent.click(screen.getByLabelText("Renseigner le prix plus tard"));
+    expect(screen.queryByText(/Marge par/)).toBeNull();
+    envoyer();
+    await waitFor(() =>
+      expect(onAddProduct).toHaveBeenCalledWith(
+        expect.objectContaining({
+          stockInitial: 10,
+          prixVenteDefaut: 3000,
+          prixAchatACompleter: true,
+        }),
+      ),
+    );
+  });
+  it("retire la confirmation si le prix est renseigné puis effacé", () => {
+    const { onAddProduct } = ouvrir();
+    ecrire(/Stock initial/, "2");
+    fireEvent.click(screen.getByLabelText("Produit reçu gratuitement"));
+    ecrire(/Prix d'achat/, "2000");
+    ecrire(/Prix d'achat/, "");
+    envoyer();
+    expect(onAddProduct).not.toHaveBeenCalled();
+  });
+  it("ne valide pas un achat de lot arrondi à zéro par pièce", () => {
+    const { onAddProduct } = ouvrir();
+    choisirUnite("carton");
+    ecrire(/Combien de pièces/, "1000");
+    ecrire(/Stock initial/, "10");
+    ecrire(/Prix d'achat/, "1");
+    envoyer();
+    expect(onAddProduct).not.toHaveBeenCalled();
+    expect(screen.getByText(/arrondi à zéro/)).toBeTruthy();
+  });
+  it("signale un nom existant et un code de carton sans bloquer une variante", () => {
+    ouvrir();
+    ecrire("Nom du produit", "Eau 1,5 L");
+    expect(screen.getByText(/Ce nom existe déjà/)).toBeTruthy();
+    ecrire("Code-barres", "999");
+    expect(screen.getByText(/Ce code-barres est déjà utilisé/)).toBeTruthy();
+    ecrire("Code-barres", "808");
+    ecrire("Nom du produit", "Thé");
+    expect(screen.queryByText(/Ce code-barres est déjà utilisé/)).toBeNull();
+    expect(screen.queryByText(/Ce nom existe déjà/)).toBeNull();
+  });
+  it("conserve le calcul automatique et le prix envoyé", async () => {
+    const { onAddProduct } = ouvrir(true);
+    ecrire(/Prix d'achat/, "2000");
+    fireEvent.click(screen.getByRole("button", { name: /10\s*%/ }));
+    ecrire(/Stock initial/, "2");
+    envoyer();
+    await waitFor(() =>
+      expect(onAddProduct).toHaveBeenCalledWith(
+        expect.objectContaining({ prixAchat: 2000, prixVenteDefaut: 2200 }),
+      ),
+    );
   });
 });

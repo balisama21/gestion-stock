@@ -8,6 +8,7 @@ export interface Product {
   designation: string; // Base name e.g. "cahier"
   variantSuffix: string; // Subscript price e.g. "₁₀₀₀" or "[Fournisseur A]"
   displayName: string; // e.g. "cahier₁₀₀₀"
+  prixAchatACompleter?: boolean;
   prixAchat: number;
   prixVenteDefaut: number; // Default selling price
   fournisseur: string;
@@ -77,6 +78,7 @@ export interface Sale {
   totalVente: number;
   prixAchatUnitRef: number;
   totalAchatRef: number;
+  margeEnAttente?: boolean;
   margeTotale: number;
   vendeur: string; // Selected seller
   clientCredit?: string; // Optional credit client (nom libre)

@@ -42,8 +42,9 @@ const pastille = (actif: boolean) =>
 export const ChoixUnite: React.FC<{
   id: string;
   valeur: SaisieUnite;
+  categorie?: React.ReactNode;
   onChange: (s: SaisieUnite) => void;
-}> = ({ id, valeur, onChange }) => {
+}> = ({ id, valeur, onChange, categorie }) => {
   const contenant = estUnContenant(valeur.unite);
   const n = contenuDe(valeur);
   const erreur = erreurUnite(valeur);
@@ -66,52 +67,67 @@ export const ChoixUnite: React.FC<{
 
   return (
     <div className="space-y-3">
-      <div>
-        <p id={`${id}-unite-titre`} className="mb-1.5 block text-sm font-medium text-foreground">
-          Unité
-        </p>
-        <div
-          role="radiogroup"
-          aria-labelledby={`${id}-unite-titre`}
-          className="flex flex-wrap gap-2"
-        >
-          {UNITES_RAPIDES.map((u) => (
-            <button
-              key={u}
-              type="button"
-              role="radio"
-              aria-checked={!autre && rapide === u}
-              onClick={() => {
-                setAutre(false);
-                onChange(choisirUnite(valeur, u));
-              }}
-              className={pastille(!autre && rapide === u)}
-            >
-              {majuscule(u)}
-            </button>
-          ))}
-          <button
-            type="button"
-            role="radio"
-            aria-checked={autre}
-            onClick={() => setAutre(true)}
-            className={pastille(autre)}
-          >
-            Autre…
-          </button>
-        </div>
-        {autre && (
-          <div className="mt-2">
+      {categorie ? (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="min-w-0">{categorie}</div>
+          <div className="min-w-0">
             <SelecteurUnite
-              id={`${id}-unite`}
-              label="Autre unité"
+              id={id + "-unite"}
+              label="Unité"
               valeur={valeur.unite}
               onChange={(u) => onChange(choisirUnite(valeur, u))}
-              aide="Bouteille, sachet, mètre, boîte, douzaine… ou tapez la vôtre."
+              aide=""
             />
           </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div>
+          <p id={`${id}-unite-titre`} className="mb-1.5 block text-sm font-medium text-foreground">
+            Unité
+          </p>
+          <div
+            role="radiogroup"
+            aria-labelledby={`${id}-unite-titre`}
+            className="flex flex-wrap gap-2"
+          >
+            {UNITES_RAPIDES.map((u) => (
+              <button
+                key={u}
+                type="button"
+                role="radio"
+                aria-checked={!autre && rapide === u}
+                onClick={() => {
+                  setAutre(false);
+                  onChange(choisirUnite(valeur, u));
+                }}
+                className={pastille(!autre && rapide === u)}
+              >
+                {majuscule(u)}
+              </button>
+            ))}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={autre}
+              onClick={() => setAutre(true)}
+              className={pastille(autre)}
+            >
+              Autre…
+            </button>
+          </div>
+          {autre && (
+            <div className="mt-2">
+              <SelecteurUnite
+                id={`${id}-unite`}
+                label="Autre unité"
+                valeur={valeur.unite}
+                onChange={(u) => onChange(choisirUnite(valeur, u))}
+                aide="Bouteille, sachet, mètre, boîte, douzaine… ou tapez la vôtre."
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       {contenant && (
         <div className="space-y-2 rounded-xl border border-border p-3">
@@ -173,14 +189,17 @@ export const ChampPrixAchat: React.FC<{
   id: string;
   saisie: SaisieUnite;
   valeur: number;
+  facultatif?: boolean;
   onChange: (n: number) => void;
-}> = ({ id, saisie, valeur, onChange }) => {
+}> = ({ id, saisie, valeur, onChange, facultatif }) => {
   const n = contenuDe(saisie);
   const unite = saisie.unite.trim();
   const libelle = n
     ? `Prix d'achat ${duOuDeLa(unite)}`
     : unite
-      ? `Prix d'achat (par ${unite})`
+      ? facultatif && unite === "pièce"
+        ? "Prix d'achat"
+        : `Prix d'achat (par ${unite})`
       : "Prix d'achat";
   return (
     <div>
@@ -190,11 +209,12 @@ export const ChampPrixAchat: React.FC<{
       <input
         id={id}
         type="number"
-        required
+        required={!facultatif}
         min="0"
         step="any"
         inputMode="decimal"
-        value={valeur}
+        value={facultatif && !valeur ? "" : valeur}
+        placeholder="0"
         onChange={(e) => onChange(Number(e.target.value))}
         className="app-field font-mono"
       />
@@ -222,11 +242,12 @@ export const PrixDeVenteDuProduit: React.FC<
   Omit<ChampPrixDeVenteProps, "prixAchat" | "prixVente" | "onPrixVente" | "label" | "id"> & {
     id: string;
     saisie: SaisieUnite;
+    libelleCourt?: boolean;
     /** `achat` : le prix d'achat de l'unité choisie — le paquet, s'il en est un. */
     prix: PrixSaisis;
     onPrix: (p: PrixSaisis) => void;
   }
-> = ({ id, saisie, prix, onPrix, ...champ }) => {
+> = ({ id, saisie, prix, onPrix, libelleCourt, ...champ }) => {
   const d = prixDetailles(saisie, prix);
   const unite = saisie.unite.trim();
   const interne = saisie.uniteInterne.trim() || "pièce";
@@ -236,7 +257,9 @@ export const PrixDeVenteDuProduit: React.FC<
       <ChampPrixDeVente
         {...champ}
         id={id}
-        label={unite ? `Prix de vente (par ${unite})` : undefined}
+        label={
+          unite && !(libelleCourt && unite === "pièce") ? `Prix de vente (par ${unite})` : undefined
+        }
         prixAchat={prix.achat}
         prixVente={prix.vente}
         onPrixVente={(vente) => onPrix({ ...prix, vente })}

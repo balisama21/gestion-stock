@@ -71,6 +71,7 @@ const versVente = (row: SaleRow): AppSale => ({
   commission: row.commission ?? 0,
   prixAchatUnitRef: row.prix_achat_unit_ref,
   totalAchatRef: row.total_achat_ref,
+  margeEnAttente: row.marge_en_attente,
   margeTotale: row.marge_totale,
   vendeur: row.vendeur,
   clientCredit: row.client_credit ?? undefined,
@@ -1339,7 +1340,7 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
       const { data: cree, error } = await supabase.rpc("create_product", {
         p_store_id: storeId,
         p_designation: data.designation,
-        p_prix_achat: data.prix_achat,
+        p_prix_achat: data.prix_achat_a_completer ? null : data.prix_achat,
         p_prix_vente_defaut: data.prix_vente_defaut,
         p_fournisseur: data.fournisseur ?? "",
         p_stock_initial: data.stock_initial ?? data.stock_actuel ?? 0,
