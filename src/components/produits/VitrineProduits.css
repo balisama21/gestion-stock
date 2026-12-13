@@ -132,97 +132,80 @@
   color: #fff;
 }
 
-/* Une même synthèse, au lieu de trois cartes ou d’un contour en vague. */
 .vitrine-bandeau {
-  position: relative;
   min-width: 0;
-  margin-top: clamp(-16px, -2.5cqw, -6px);
-  padding: clamp(.85rem, 3cqw, 1.2rem);
-  border: 1px solid var(--border);
-  border-radius: 1.2rem;
-  background: var(--card);
+  container-type: inline-size;
   color: var(--foreground);
 }
-
 .vitrine-resume-titre {
-  margin: 0 0 .75rem;
-  font-size: .8125rem;
-  font-weight: 700;
-  color: var(--muted-foreground);
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  margin-block: .65rem;
+  font: 700 clamp(1.12rem, 4cqi, 1.45rem)/1.2 Georgia, "Times New Roman", serif;
+  letter-spacing: -.025em;
 }
-
+.vitrine-resume-titre::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
 .vitrine-chiffres {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 30fr 39fr 31fr;
+  padding-block: clamp(.65rem, 2.6cqi, .95rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
 }
 .vitrine-chiffres.sans-valeur { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .vitrine-chiffre {
   display: grid;
   min-width: 0;
-  grid-template-areas: "icone" "titre" "valeur" "detail";
-  grid-template-rows: auto auto auto 1fr;
-  align-items: start;
-  justify-items: start;
-  gap: .22rem;
-  padding-inline: clamp(.45rem, 2.4cqw, .9rem);
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-items: baseline;
+  row-gap: .26rem;
+  padding-inline: clamp(.38rem, 2.55cqi, 1rem);
 }
-.vitrine-chiffre:first-child { padding-inline-start: 0; }
-.vitrine-chiffre:last-child { padding-inline-end: 0; }
 .vitrine-chiffre + .vitrine-chiffre { border-inline-start: 1px solid var(--border); }
-.vitrine-icone {
-  box-sizing: border-box;
-  grid-area: icone;
-  width: 2rem;
-  height: 2rem;
-  padding: .39rem;
-  border-radius: .55rem;
-  background: color-mix(in srgb, var(--primary) 10%, var(--card));
-  color: var(--primary);
-  stroke-width: 2;
-}
 .vitrine-titre {
-  grid-area: titre;
-  font-size: .84rem;
-  font-weight: 700;
-  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  gap: clamp(.22rem, 1cqi, .45rem);
+  font-size: clamp(.79rem, 2.75cqi, .95rem);
+  font-weight: 550;
+  line-height: 1.25;
+}
+.vitrine-icone {
+  width: 1.12em;
+  height: 1.12em;
+  flex: none;
+  color: var(--primary);
 }
 .vitrine-valeur {
-  grid-area: valeur;
-  min-width: 0;
-  font-size: clamp(1.05rem, 4.3cqw, 1.45rem);
-  font-weight: 780;
+  font: 700 clamp(1.08rem, 4.6cqi, 1.65rem)/1.15 Georgia, "Times New Roman", serif;
   letter-spacing: -.025em;
-  line-height: 1.12;
-  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .vitrine-detail {
-  grid-area: detail;
-  font-size: .75rem;
+  font-size: clamp(.75rem, 2.25cqi, .84rem);
   line-height: 1.3;
   color: var(--muted-foreground);
+  text-wrap: pretty;
 }
-.vitrine-chiffre.est-alerte .vitrine-icone {
-  background: color-mix(in srgb, var(--danger) 10%, var(--card));
-  color: var(--danger);
+.vitrine-chiffre.est-alerte :is(.vitrine-valeur, .vitrine-icone) { color: var(--danger); }
+@container (max-width: 365px) {
+  .vitrine-chiffre { padding-inline: .36rem; }
+  .vitrine-titre { font-size: .75rem; letter-spacing: -.02em; }
+  .vitrine-detail { font-size: .735rem; }
 }
-.vitrine-chiffre.est-alerte .vitrine-valeur { color: var(--danger); }
-
-@container vitrine (max-width: 465px) {
-  .vitrine-chiffres, .vitrine-chiffres.sans-valeur { grid-template-columns: minmax(0, 1fr); }
-  .vitrine-chiffre {
-    grid-template-areas: "icone titre valeur" "icone detail valeur";
-    grid-template-columns: auto minmax(0, 1fr) minmax(2ch, 41%);
-    grid-template-rows: auto auto;
-    align-items: center;
-    gap: .18rem .55rem;
-    padding: .55rem 0;
-  }
-  .vitrine-chiffre + .vitrine-chiffre { border-inline-start: 0; border-top: 1px solid var(--border); }
-  .vitrine-icone { align-self: center; }
-  .vitrine-valeur { justify-self: end; text-align: end; }
-  .vitrine-chiffre:first-child { padding-top: 0; }
-  .vitrine-chiffre:last-child { padding-bottom: 0; }
+@container (max-width: 310px) {
+  .vitrine-chiffres { grid-template-columns: 31fr 40fr 29fr; }
+  .vitrine-titre { font-size: .735rem; }
+  .vitrine-valeur { font-size: 1rem; }
 }
 
 /* L’illustration et les quatre actions gardent leur disposition. */
@@ -261,21 +244,6 @@
     font-size: 12px;
   }
 
-  .vitrine-bandeau {
-    align-self: center;
-    margin-block: 14px 20px;
-    padding: clamp(.9rem, 2cqw, 1.5rem);
-  }
-  .vitrine-resume-titre { margin-bottom: .55rem; }
-  .vitrine-chiffres, .vitrine-chiffres.sans-valeur { grid-template-columns: minmax(0, 1fr); }
-  .vitrine-chiffre {
-    grid-template-areas: "icone titre valeur" "icone detail valeur";
-    grid-template-columns: auto minmax(0, 1fr) minmax(2ch, 42%);
-    grid-template-rows: auto auto;
-    align-items: center;
-    gap: .2rem .75rem;
-    padding: clamp(.65rem, 1.4cqw, 1.15rem) 0;
-  }
-  .vitrine-chiffre + .vitrine-chiffre { border-inline-start: 0; border-top: 1px solid var(--border); }
-  .vitrine-valeur { justify-self: end; text-align: end; }
+  .vitrine-bandeau { align-self: center; }
+  .vitrine-resume-titre { margin-top: 0; }
 }

@@ -12,6 +12,7 @@ import {
   Search,
   X,
   AlertTriangle,
+  ListFilter,
   LayoutGrid,
   ClipboardList,
   Save,
@@ -74,6 +75,13 @@ import {
 import { lignesDeReappro, niveauCibleParRegle } from "../lib/reapprovisionnement";
 import type { ProduitARecommander } from "../lib/bonDeCommande";
 import { ReapproVue } from "./produits/ReapproVue";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 import { VitrineProduits } from "./produits/VitrineProduits";
 import { symboleDeSaisie } from "../lib/affichageDevise";
 
@@ -364,9 +372,10 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
   );
 
   // Dynamic Filtering
-  const filteredProducts = useMemo(() => {
+  const { filteredProducts, compteurs } = useMemo(() => {
+    const compteurs = { tous: 0, alertes: 0, reappro: 0 };
     const cherche = searchTerm.trim().toLowerCase();
-    return products.filter((p) => {
+    const filteredProducts = products.filter((p) => {
       // Le nom, la référence, le fournisseur, mais aussi ce qu'on a
       // sous la main au rayon : le code-barres — du produit ou de son
       // carton — et la catégorie.
@@ -389,6 +398,9 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
           ? !p.categoryId || !nomCategorie.has(p.categoryId)
           : Boolean(p.categoryId && categoriesVisees?.has(p.categoryId)));
 
+      const matchSupplier = supplierFilter === "Tous" || p.fournisseur === supplierFilter;
+      if (!matchSearch || !matchSupplier || !matchCategorie) return false;
+
       const isLow =
         stockEstSuivi(p) &&
         (estSousLeSeuil(p.stockActuel, p.seuilAlerte) || estEnRupture(p.stockActuel));
@@ -398,17 +410,19 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
       // relit — les deux listes doivent être la même.
       const aRecommander =
         stockEstSuivi(p) && estARecommander(p.stockActuel, p.seuilAlerte, reglagesAlertes);
-      const matchStock =
+      compteurs.tous++;
+      if (isLow) compteurs.alertes++;
+      if (aRecommander) compteurs.reappro++;
+
+      return (
         stockFilter === "Tous" ||
         (stockFilter === "Prix" && showPrixAchat && p.prixAchatACompleter) ||
         (stockFilter === "OK" && !isLow) ||
         (stockFilter === "Alerte" && isLow) ||
-        (stockFilter === FILTRE_A_RECOMMANDER && aRecommander);
-
-      const matchSupplier = supplierFilter === "Tous" || p.fournisseur === supplierFilter;
-
-      return matchSearch && matchStock && matchSupplier && matchCategorie;
+        (stockFilter === FILTRE_A_RECOMMANDER && aRecommander)
+      );
     });
+    return { filteredProducts, compteurs };
   }, [
     products,
     searchTerm,
@@ -429,11 +443,17 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
   const totalAlertesStock = suivis.filter(
     (p) => estSousLeSeuil(p.stockActuel, p.seuilAlerte) || estEnRupture(p.stockActuel),
   ).length;
-  // Sous le seuil ET dans la bande : la liste complète à commander, la
-  // même que le bon de commande et que le tableau de bord.
-  const totalARecommander = suivis.filter((p) =>
-    estARecommander(p.stockActuel, p.seuilAlerte, reglagesAlertes),
-  ).length;
+  const etats = [
+    { key: "Tous", label: "Tous", count: compteurs.tous, Icon: LayoutGrid, ton: "text-muted-foreground" },
+    { key: "OK", label: "En stock", count: compteurs.tous - compteurs.alertes, Icon: Package, ton: "t-success" },
+    { key: "Alerte", label: "Alertes", count: compteurs.alertes, Icon: AlertTriangle, ton: "t-danger" },
+    ...(reglagesAlertes.prealerteActive
+      ? [{ key: FILTRE_A_RECOMMANDER, label: "À recommander", count: compteurs.reappro, Icon: ClipboardList, ton: "text-primary" }] as const
+      : []),
+  ] satisfies { key: FiltreStock; label: string; count: number; Icon: typeof Package; ton: string }[];
+  const libelleEtat = stockFilter === "Prix" ? "Prix à compléter"
+    : stockFilter === "Tous" ? "Tous les états"
+    : etats.find((etat) => etat.key === stockFilter)?.label ?? "Tous les états";
 
   /**
    * Envoie les photos gardées pendant la saisie, une fois le produit né.
@@ -1031,62 +1051,6 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
           </div>
 
           <div className="produits-repertoire-outils">
-            <div className="produits-repertoire-statut" role="group" aria-label="État du stock">
-              {(
-                [
-                  {
-                    key: "Tous",
-                    label: "Tous",
-                    count: products.length,
-                    Icon: LayoutGrid,
-                    ton: "neutre",
-                  },
-                  {
-                    key: "OK",
-                    label: "En stock",
-                    count: products.length - totalAlertesStock,
-                    Icon: Package,
-                    ton: "stock",
-                  },
-                  {
-                    key: "Alerte",
-                    label: "Alertes",
-                    count: totalAlertesStock,
-                    Icon: AlertTriangle,
-                    ton: "alerte",
-                  },
-                  ...(reglagesAlertes.prealerteActive
-                    ? [
-                        {
-                          key: FILTRE_A_RECOMMANDER as typeof FILTRE_A_RECOMMANDER,
-                          label: "À recommander",
-                          count: totalARecommander,
-                          Icon: ClipboardList,
-                          ton: "reappro",
-                        },
-                      ]
-                    : []),
-                ] satisfies {
-                  key: FiltreStock;
-                  label: string;
-                  count: number;
-                  Icon: typeof Package;
-                  ton: string;
-                }[]
-              ).map((opt) => (
-                <button
-                  type="button"
-                  key={opt.key}
-                  data-ton={opt.ton}
-                  aria-pressed={stockFilter === opt.key}
-                  onClick={() => setStockFilter(opt.key)}
-                >
-                  <opt.Icon className="produits-statut-icone" aria-hidden="true" />
-                  <span className="produits-statut-libelle">{opt.label}</span>{" "}
-                  <span className="produits-statut-compte">{opt.count}</span>
-                </button>
-              ))}
-            </div>
             <div className="produits-repertoire-resultat">
               <span role="status">
                 {filteredProducts.length} produit{filteredProducts.length > 1 ? "s" : ""}
@@ -1108,6 +1072,32 @@ export const ProduitsView: React.FC<ProduitsViewProps> = ({
                 </button>
               )}
             </div>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className="produits-filtre-etat">
+                  <ListFilter size={17} aria-hidden="true" />
+                  {libelleEtat}
+                  <ChevronDown size={15} aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" collisionPadding={12} className="w-56 rounded-xl">
+                <DropdownMenuRadioGroup value={stockFilter} onValueChange={(value) => setStockFilter(value as FiltreStock)}>
+                  {etats.map(({ key, label, count, Icon, ton }) => (
+                    <DropdownMenuRadioItem
+                      key={key}
+                      value={key}
+                      textValue={label}
+                      aria-label={`${label}, ${count} produit${count > 1 ? "s" : ""}`}
+                      className="min-h-11 cursor-pointer gap-2 rounded-lg pr-3 data-[state=checked]:bg-muted"
+                    >
+                      <Icon className={`size-4 ${ton}`} aria-hidden="true" />
+                      {label}
+                      <span className="ml-auto text-xs text-muted-foreground tabular-nums">{count}</span>
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           <DataList

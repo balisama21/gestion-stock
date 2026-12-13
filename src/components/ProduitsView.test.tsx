@@ -118,14 +118,20 @@ describe("le catalogue", () => {
     expect(screen.queryByText("Eau 1,5 L")).toBeNull();
   });
 
-  it("combine les filtres, donne le nombre de résultats et remet tout à zéro", () => {
+  it("combine les filtres, donne le nombre de résultats et remet tout à zéro", async () => {
     afficher();
     fireEvent.change(screen.getByLabelText("Fournisseur"), {
       target: { value: "Épicerie du Centre" },
     });
     expect(screen.getByRole("status").textContent).toBe("1 produit");
     expect(screen.getByText("Riz")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Alertes/ }));
+    const bouton = screen.getByRole("button", { name: "Tous les états" });
+    bouton.focus();
+    fireEvent.keyDown(bouton, { key: "ArrowDown" });
+    const menu = within(await screen.findByRole("menu"));
+    expect(menu.getByRole("menuitemradio", { name: "En stock, 1 produit" })).toBeTruthy();
+    expect(menu.queryByRole("menuitemradio", { name: /À recommander/ })).toBeNull();
+    fireEvent.click(menu.getByRole("menuitemradio", { name: "Alertes, 0 produit" }));
     expect(screen.getByRole("status").textContent).toBe("0 produit");
     expect(screen.getByText("Aucun produit ne correspond à ces filtres.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Réinitialiser" }));
