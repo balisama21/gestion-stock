@@ -1,3 +1,4 @@
+import * as Popover from "@radix-ui/react-popover";
 import { canAutoFocusInput, focusInputIfAppropriate } from "../../lib/inputFocus";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Plus, Search, X } from "lucide-react";
@@ -40,6 +41,9 @@ const Pastille: React.FC<{ p: NonNullable<OptionDeSelecteur["pastille"]> }> = ({
 const ecranTactile = () => !canAutoFocusInput();
 
 interface SelecteurListeProps {
+  /** Détache la liste du conteneur défilant de la modale. */
+  flottant?: boolean;
+  renduSelection?: React.ReactNode;
   /**
    * L'intitulé du champ. Rendu en `<label>` lié au bouton d'ouverture.
    * Absent, l'appelant pose le sien avec `htmlFor={id}`.
@@ -90,6 +94,8 @@ export const SelecteurListe: React.FC<SelecteurListeProps> = ({
   requis = false,
   desactive = false,
   compact = false,
+  flottant = false,
+  renduSelection,
   id,
   messageVide = "Rien ne correspond. Cette liste se complète dans Paramètres → Listes.",
 }) => {
@@ -115,7 +121,7 @@ export const SelecteurListe: React.FC<SelecteurListeProps> = ({
   /** Un double clic, ou Entrée frappée deux fois, ne crée qu'une valeur. */
   const creationEnCours = useRef(false);
 
-  useClicExterieur(zone, ouvert, () => setOuvert(false));
+  useClicExterieur(zone, ouvert && !flottant, () => setOuvert(false));
 
   /** Les options, plus la valeur ajoutée d'ici tant que le parent ne l'a pas encore. */
   const toutes = useMemo(
@@ -164,10 +170,10 @@ export const SelecteurListe: React.FC<SelecteurListeProps> = ({
     setAnnoncer(false);
     setSurvol(0);
     // Au tour suivant : le champ n'est pas encore dans le document.
-    if (ecranTactile()) return;
+    if (flottant || ecranTactile()) return;
     const t = window.setTimeout(() => focusInputIfAppropriate(champRecherche.current), 0);
     return () => window.clearTimeout(t);
-  }, [ouvert]);
+  }, [ouvert, flottant]);
 
   useEffect(() => {
     setSurvol((s) => (s >= lignes.length ? Math.max(0, lignes.length - 1) : s));
@@ -255,30 +261,46 @@ export const SelecteurListe: React.FC<SelecteurListeProps> = ({
 
   const champ = compact ? "app-field-sm" : "app-field";
 
-  return (
+  const bouton = (
+    <button
+      type="button"
+      id={idChamp}
+      disabled={desactive}
+      onClick={flottant ? undefined : () => setOuvert((o) => !o)}
+      aria-haspopup="listbox"
+      aria-expanded={ouvert}
+      className={`${renduSelection ? "w-full rounded-xl border border-border bg-card p-2.5" : champ} flex items-center justify-between gap-2 text-left disabled:opacity-50`}
+    >
+      {renduSelection ?? (
+        <>
+          <span className={`min-w-0 flex-1 truncate ${choisie ? "" : "text-muted-foreground"}`}>
+            {choisie ? choisie.nom : (libelleVide ?? placeholder)}
+          </span>
+          {choisie?.pastille && <Pastille p={choisie.pastille} />}
+        </>
+      )}
+      <ChevronDown
+        className={`h-4 w-4 shrink-0 text-muted-foreground ${flottant && ouvert ? "rotate-180" : ""}`}
+        aria-hidden="true"
+      />
+    </button>
+  );
+
+  const contenu = (
     <div ref={zone} className="relative" onKeyDown={surToucheZone}>
       {label && (
-        <label htmlFor={idChamp} className="mb-1.5 block text-sm font-medium text-foreground">
+        <label
+          htmlFor={idChamp}
+          className={
+            renduSelection ? "sr-only" : "mb-1.5 block text-sm font-medium text-foreground"
+          }
+        >
           {label}
           {requis && <span className="t-danger"> *</span>}
         </label>
       )}
 
-      <button
-        type="button"
-        id={idChamp}
-        disabled={desactive}
-        onClick={() => setOuvert((o) => !o)}
-        aria-haspopup="listbox"
-        aria-expanded={ouvert}
-        className={`${champ} flex items-center justify-between gap-2 text-left disabled:opacity-50`}
-      >
-        <span className={`min-w-0 flex-1 truncate ${choisie ? "" : "text-muted-foreground"}`}>
-          {choisie ? choisie.nom : (libelleVide ?? placeholder)}
-        </span>
-        {choisie?.pastille && <Pastille p={choisie.pastille} />}
-        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      </button>
+      {flottant ? <Popover.Trigger asChild>{bouton}</Popover.Trigger> : bouton}
 
       {choisie?.archive && (
         <p className="mt-1 text-[11px] text-muted-foreground">
@@ -296,7 +318,7 @@ export const SelecteurListe: React.FC<SelecteurListeProps> = ({
       )}
 
       {ouvert && (
-        <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+        <PanneauOptions flottant={flottant} label={label} recherche={champRecherche}>
           <div className="flex items-center gap-2 border-b border-border px-3 py-2">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <input
@@ -335,7 +357,11 @@ export const SelecteurListe: React.FC<SelecteurListeProps> = ({
             ref={liste}
             id={`${idChamp}-liste`}
             role="listbox"
-            className="max-h-64 overflow-y-auto py-1"
+            className={
+              flottant
+                ? "min-h-0 divide-y divide-border overflow-y-auto overscroll-contain py-1"
+                : "max-h-64 overflow-y-auto py-1"
+            }
           >
             {lignes.map((ligne, i) => {
               const actif = i === survol;
@@ -431,8 +457,57 @@ export const SelecteurListe: React.FC<SelecteurListeProps> = ({
               « {dejaLa.nom} » existe déjà : c'est la même valeur, écrite autrement.
             </p>
           )}
-        </div>
+        </PanneauOptions>
       )}
     </div>
   );
+  return flottant ? (
+    <Popover.Root open={ouvert} onOpenChange={setOuvert}>
+      {contenu}
+    </Popover.Root>
+  ) : (
+    contenu
+  );
 };
+
+function PanneauOptions({
+  flottant,
+  label,
+  recherche,
+  children,
+}: {
+  flottant: boolean;
+  label?: string;
+  recherche: React.RefObject<HTMLInputElement | null>;
+  children: React.ReactNode;
+}) {
+  if (!flottant) {
+    return (
+      <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+        {children}
+      </div>
+    );
+  }
+  return (
+    <Popover.Portal>
+      <Popover.Content
+        aria-label={label}
+        align="start"
+        sideOffset={6}
+        collisionPadding={10}
+        hideWhenDetached
+        className="z-[85] flex flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-xl"
+        style={{
+          width: "var(--radix-popover-trigger-width)",
+          maxHeight: "min(24rem, var(--radix-popover-content-available-height))",
+        }}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          if (!ecranTactile()) focusInputIfAppropriate(recherche.current);
+        }}
+      >
+        {children}
+      </Popover.Content>
+    </Popover.Portal>
+  );
+}

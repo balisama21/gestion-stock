@@ -4,8 +4,11 @@ import { Purchase, Product, LocaleSetting, StoreSettings } from "../types";
 import { useMarque, useMarqueDuDomaine } from "../hooks/useMarque";
 import { estHoteParDefaut, normaliserHote } from "../lib/marque";
 import {
-  ShoppingCart,
-  Save,
+  Package,
+  Camera,
+  Check,
+  CircleCheck,
+  Clock,
   Search,
   FileText,
   Image as ImageIcon,
@@ -74,7 +77,7 @@ import {
 } from "../lib/prixAuto";
 import { VignetteProduit, vignettesParProduit } from "./shared/VignetteProduit";
 import { DateJour, Deux, Montant, Texte } from "./shared/Cellules";
-import { StatCol } from "./shared/StatBar";
+import { DateFormulaire } from "./shared/DateFormulaire";
 import { Modal } from "./shared/Modal";
 import { exporterPdf, exporterImage, imprimerDocument, nomDeFichier } from "../lib/documentExport";
 import { reprendreApresDeploiement, messageDErreurExport } from "../lib/chunkRecovery";
@@ -461,7 +464,10 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
   const produitsAChoisir = useMemo(() => {
     const noms = nomsDesCategories(categories);
     return products.map((p) =>
-      versProduitAChoisir(p, products, { prix: showPrix ? "achat" : null, categories: noms }),
+      versProduitAChoisir(p, products, {
+        prix: showPrix && !p.prixAchatACompleter ? "achat" : null,
+        categories: noms,
+      }),
     );
   }, [products, categories, showPrix]);
   // Vides au départ : un achat de « 10 × 1 000 » proposé d'office finissait
@@ -584,6 +590,10 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
   const facteur = conditionnement?.quantite ?? 1;
   /** Ce qui entre réellement en stock, en unités de base. */
   const quantiteBase = Math.max(0, Math.trunc(quantite)) * facteur;
+  const stockApresAchat = (produitChoisi?.stockActuel ?? 0) + quantiteBase;
+  const stockEnLots =
+    produitChoisi &&
+    stockEnConditionnements(stockApresAchat, uniteAchat, produitChoisi.conditionnements);
   /** Le prix d'achat d'UNE unité de base, celui de la fiche produit. */
   const prixParUnite = facteur > 1 ? prixUnitaireDepuis(prixAchatUnit, facteur) : prixAchatUnit;
 
@@ -1759,525 +1769,574 @@ export const AchatsView: React.FC<AchatsViewProps> = ({
       <Modal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        size="md"
-        icon={<ShoppingCart className="h-4 w-4" />}
+        size="3xl"
         title="Nouvel achat"
-        description="Un approvisionnement de stock, avec sa sortie de trésorerie."
+        enTeteEnLigne
+        dismissible={!saving}
+        headerAside={
+          <DateFormulaire
+            id="achat-date"
+            form="purchase-add-form"
+            label="Date d'achat"
+            date={date}
+            aujourdHui={dateDuJour()}
+            modifier={setDate}
+          />
+        }
         footer={
           <>
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(false)}
-              className="app-btn-secondary"
-            >
-              Annuler
-            </button>
-            <button type="submit" form="purchase-add-form" className="app-btn-primary">
-              <Save className="h-4 w-4" />
-              Enregistrer l'achat
-            </button>
+            {erreurAchat && (
+              <p
+                role="alert"
+                className="w-full max-h-24 overflow-y-auto rounded-xl border border-danger-border bg-danger-soft px-3.5 py-3 text-sm t-danger"
+              >
+                {erreurAchat}
+              </p>
+            )}
+            <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-x-4">
+                  <span className="text-sm font-medium">Total</span>
+                  <strong className="text-xl tabular-nums">{formatCurrency(totalSaisi)}</strong>
+                  {totalSaisi > 0 && <Equivalents montant={totalSaisi} />}
+                </div>
+                {reglement === "credit" && (
+                  <div className="flex flex-wrap justify-between gap-x-4 text-xs text-muted-foreground">
+                    Reste à payer{" "}
+                    <strong>{formatCurrency(Math.max(0, totalSaisi - montantRegle))}</strong>
+                  </div>
+                )}
+              </div>
+              <button
+                type="submit"
+                form="purchase-add-form"
+                disabled={saving}
+                className="app-btn-primary w-full sm:w-auto"
+                style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
+              >
+                <Check size={18} /> {saving ? "Enregistrement…" : "Enregistrer l'achat"}
+              </button>
+            </div>
           </>
         }
       >
-        <form id="purchase-add-form" onSubmit={handleSubmit} className="space-y-4">
-          {/* ── Quel produit ── */}
-          <div
-            role="radiogroup"
-            aria-label="Produit acheté"
-            className="flex w-full items-center gap-1 rounded-xl border border-border bg-muted p-1"
-          >
-            {(
-              [
-                ["catalogue", "Produit du catalogue"],
-                ["nouveau", "Nouveau produit"],
-              ] as const
-            ).map(([valeur, libelle]) => (
-              <button
-                key={valeur}
-                type="button"
-                role="radio"
-                aria-checked={modeProduit === valeur}
-                onClick={() => {
-                  setModeProduit(valeur);
-                  setConditionnementId("");
-                  setErreurAchat(null);
-                }}
-                className={`min-h-9 flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  modeProduit === valeur
-                    ? "bg-card font-semibold text-primary shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+        <form id="purchase-add-form" onSubmit={handleSubmit}>
+          <fieldset disabled={saving} className="grid min-w-0 gap-3 md:grid-cols-2 md:gap-5">
+            <div className="min-w-0 space-y-3 md:space-y-4">
+              <h4 className="hidden font-semibold md:block">Produit</h4>
+              <div
+                role="radiogroup"
+                aria-label="Produit acheté"
+                className="flex w-full items-center gap-1 rounded-xl border border-border bg-muted p-1"
               >
-                {libelle}
-              </button>
-            ))}
-          </div>
-
-          {modeProduit === "catalogue" ? (
-            <div>
-              <SelecteurProduit
-                id="achat-recharge"
-                label="Produit à recharger"
-                produits={produitsAChoisir}
-                valeur={produitRecharge}
-                libelleVide="Choisir un produit…"
-                onChange={(id) => {
-                  setProduitRecharge(id);
-                  handleSelectExistingProduct(id);
-                }}
-              />
-              {produitChoisi ? (
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  En stock :{" "}
-                  <strong className="font-semibold text-foreground">
-                    {quantiteEnMots(produitChoisi.stockActuel, produitChoisi.unite)}
-                  </strong>
-                  {(() => {
-                    const enCartons = stockEnConditionnements(
-                      produitChoisi.stockActuel,
-                      produitChoisi.unite,
-                      produitChoisi.conditionnements,
-                    );
-                    return enCartons ? ` (${enCartons})` : "";
-                  })()}
-                  {showPrix && <> · achat {formatCurrency(produitChoisi.prixAchat)}</>} · vente{" "}
-                  {formatCurrency(produitChoisi.prixVenteDefaut)}
-                </p>
-              ) : (
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  Introuvable ? Passez sur « Nouveau produit » pour le créer avec sa fiche.
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div>
-                <label
-                  htmlFor="achat-designation"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Désignation
-                </label>
-                <input
-                  id="achat-designation"
-                  type="text"
-                  required
-                  value={designation}
-                  onChange={(e) => {
-                    setDesignation(e.target.value);
-                    setVarianteVoulue(false);
-                  }}
-                  placeholder="ex : eau minérale 1,5 L"
-                  className="app-field"
-                />
+                {(
+                  [
+                    ["catalogue", "Catalogue"],
+                    ["nouveau", "Nouveau produit"],
+                  ] as const
+                ).map(([valeur, libelle]) => (
+                  <button
+                    key={valeur}
+                    type="button"
+                    role="radio"
+                    aria-checked={modeProduit === valeur}
+                    onClick={() => {
+                      setModeProduit(valeur);
+                      setConditionnementId("");
+                      setErreurAchat(null);
+                    }}
+                    className={`min-h-10 flex-1 rounded-lg px-1.5 py-1.5 text-xs font-medium transition-colors ${
+                      modeProduit === valeur
+                        ? "bg-card font-semibold text-primary shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {valeur === "nouveau" && <span aria-hidden="true">＋ </span>}
+                    {libelle}
+                  </button>
+                ))}
               </div>
-
-              {homonymes.length > 0 && (
-                <div
-                  role="status"
-                  className="rounded-xl border border-warning-border bg-warning-soft p-3 text-sm"
-                >
-                  <p className="font-medium text-foreground">
-                    {homonymes.length > 1
-                      ? `${homonymes.length} produits portent déjà ce nom ou ce code-barres`
-                      : "Ce produit existe déjà au catalogue"}
-                  </p>
-                  <ul className="mt-2 space-y-1.5">
-                    {homonymes.slice(0, 4).map((h) => (
-                      <li key={h.id} className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="min-w-0 text-xs text-foreground">
-                          <strong className="font-semibold">{h.displayName}</strong>{" "}
-                          <span className="text-muted-foreground">
-                            · {h.numero} · {quantiteEnMots(h.stockActuel, h.unite)}
+              {modeProduit === "catalogue" ? (
+                <div className="space-y-3">
+                  <SelecteurProduit
+                    id="achat-recharge"
+                    flottant
+                    label="Produit à recharger"
+                    renduSelection={
+                      produitChoisi && (
+                        <>
+                          <VignetteProduit
+                            nom={produitChoisi.designation}
+                            chemin={vignettes.get(produitChoisi.id)}
+                            taille={44}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <strong className="block break-words font-semibold">
+                              {produitChoisi.displayName}
+                            </strong>
+                            <span className="block text-xs text-muted-foreground">
+                              {produitChoisi.numero} ·{" "}
+                              {quantiteEnMots(produitChoisi.stockActuel, produitChoisi.unite)} en
+                              stock
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                              {showPrix && (
+                                <>
+                                  {produitChoisi.prixAchatACompleter
+                                    ? "Prix d’achat à compléter"
+                                    : "Achat " + formatCurrency(produitChoisi.prixAchat)}{" "}
+                                  ·{" "}
+                                </>
+                              )}
+                              Vente {formatCurrency(produitChoisi.prixVenteDefaut)}
+                            </span>
                           </span>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => rechargerHomonyme(h)}
-                          className="app-btn-secondary px-3 py-1.5 text-xs"
+                        </>
+                      )
+                    }
+                    produits={produitsAChoisir}
+                    valeur={produitRecharge}
+                    libelleVide="Choisir un produit…"
+                    onChange={(id) => {
+                      setProduitRecharge(id);
+                      handleSelectExistingProduct(id);
+                    }}
+                  />
+                </div>
+              ) : (
+                <DetailsProduit
+                  valeurs={detailsProduit}
+                  onChange={setDetailsProduit}
+                  categories={categories}
+                  onCreerCategorie={onCreerCategorie}
+                  images={[]}
+                  storeId={storeId}
+                  productId={null}
+                  codeBarresLot={
+                    contenuNouveau
+                      ? {
+                          nom: uniteNouveau.unite.trim(),
+                          valeur: uniteNouveau.codeBarresLot,
+                          onChange: (code) =>
+                            setUniteNouveau((u) => ({ ...u, codeBarresLot: code })),
+                        }
+                      : undefined
+                  }
+                  photosEnAttente={onAddProductImage ? photosProduit : undefined}
+                  onPhotosEnAttenteChange={onAddProductImage ? setPhotosProduit : undefined}
+                  onAddImage={async () => ({ error: "Envoi indisponible." })}
+                  onDeleteImage={async () => ({ error: "Suppression indisponible." })}
+                  dispositionCreation={({
+                    categorie,
+                    codes,
+                    avance,
+                    photos,
+                    vignette,
+                    ajouterPhoto,
+                  }) => (
+                    <div className="space-y-4">
+                      <div className="flex items-end gap-3">
+                        {ajouterPhoto && (
+                          <button
+                            type="button"
+                            onClick={ajouterPhoto}
+                            aria-label="Ajouter une photo"
+                            className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-success-border bg-success-soft t-success"
+                          >
+                            {vignette ? (
+                              <img alt="" src={vignette} className="h-full w-full object-cover" />
+                            ) : (
+                              <Camera size={21} />
+                            )}
+                          </button>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <label
+                            htmlFor="achat-designation"
+                            className="mb-1.5 block text-sm font-medium text-foreground"
+                          >
+                            Désignation
+                          </label>
+                          <input
+                            id="achat-designation"
+                            type="text"
+                            required
+                            value={designation}
+                            onChange={(e) => {
+                              setDesignation(e.target.value);
+                              setVarianteVoulue(false);
+                            }}
+                            placeholder="ex : eau minérale 1,5 L"
+                            className="app-field"
+                          />
+                        </div>
+                      </div>
+                      {photos}
+                      {homonymes.length > 0 && (
+                        <div
+                          role="status"
+                          className="rounded-xl border border-warning-border bg-warning-soft p-3 text-sm"
                         >
-                          Recharger celui-ci
-                        </button>
-                      </li>
+                          <p className="font-medium text-foreground">
+                            {homonymes.length > 1
+                              ? `${homonymes.length} produits portent déjà ce nom ou ce code-barres`
+                              : "Ce produit existe déjà au catalogue"}
+                          </p>
+                          <ul className="mt-2 space-y-1.5">
+                            {homonymes.slice(0, 4).map((h) => (
+                              <li
+                                key={h.id}
+                                className="flex flex-wrap items-center justify-between gap-2"
+                              >
+                                <span className="min-w-0 text-xs text-foreground">
+                                  <strong className="font-semibold">{h.displayName}</strong>{" "}
+                                  <span className="text-muted-foreground">
+                                    · {h.numero} · {quantiteEnMots(h.stockActuel, h.unite)}
+                                  </span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => rechargerHomonyme(h)}
+                                  className="app-btn-secondary px-3 py-1.5 text-xs"
+                                >
+                                  Recharger celui-ci
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                          <label className="mt-3 flex cursor-pointer items-start gap-2">
+                            <input
+                              type="checkbox"
+                              checked={varianteVoulue}
+                              onChange={(e) => setVarianteVoulue(e.target.checked)}
+                              className="mt-0.5"
+                            />
+                            <span className="text-xs text-foreground">
+                              Créer quand même un produit distinct (une variante, avec son propre
+                              stock et son propre prix)
+                            </span>
+                          </label>
+                        </div>
+                      )}
+                      <ChoixUnite
+                        id="achat"
+                        categorie={categorie}
+                        valeur={uniteNouveau}
+                        onChange={changerUniteNouveau}
+                      />
+                      {codes}
+                      <details className="space-y-3">
+                        <summary className="cursor-pointer text-sm font-medium text-primary">
+                          Avancé
+                        </summary>
+                        {avance}
+                      </details>
+                    </div>
+                  )}
+                />
+              )}
+
+              {/* ── Acheté à l'unité, ou au carton ── */}
+              {conditionnementsProposes.length > 0 && (
+                <div>
+                  <p id="achat-par" className="sr-only">
+                    Acheté par
+                  </p>
+                  <div
+                    role="radiogroup"
+                    aria-labelledby="achat-par"
+                    className="flex flex-wrap gap-2"
+                  >
+                    {[
+                      { id: "", libelle: libelleUnite(uniteAchat, 1), note: null as string | null },
+                      ...conditionnementsProposes.map((c) => ({
+                        id: c.id,
+                        libelle: c.nom,
+                        note: `${c.quantite} ${libelleUnite(uniteAchat, c.quantite)}`,
+                      })),
+                    ].map((o) => (
+                      <button
+                        key={o.id || "unite"}
+                        type="button"
+                        role="radio"
+                        aria-checked={conditionnementId === o.id}
+                        onClick={() => choisirConditionnement(o.id)}
+                        className={`min-h-10 max-w-full break-words rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                          conditionnementId === o.id
+                            ? "border-success-border bg-success-soft t-success"
+                            : "border-border text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {o.libelle.charAt(0).toUpperCase() + o.libelle.slice(1)}
+                        {o.note && (
+                          <>
+                            {" "}
+                            <span className="font-normal opacity-80">· {o.note}</span>
+                          </>
+                        )}
+                      </button>
                     ))}
-                  </ul>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-x-3 [&>div]:row-span-2 [&>div]:grid [&>div]:min-w-0 [&>div]:grid-rows-subgrid [&>div]:content-start [&_label]:self-end [&_label]:break-words">
+                <div>
+                  <label
+                    htmlFor="achat-quantite"
+                    className="mb-1.5 block text-sm font-medium text-foreground"
+                  >
+                    {conditionnement
+                      ? `Nombre de ${auPluriel(conditionnement.nom, 2)}`
+                      : uniteAchat
+                        ? `Quantité (${libelleUnite(uniteAchat, 2)})`
+                        : "Quantité"}
+                  </label>
+                  <div className="min-w-0">
+                    <input
+                      id="achat-quantite"
+                      inputMode="numeric"
+                      type="number"
+                      required
+                      min="1"
+                      step="1"
+                      placeholder="0"
+                      value={quantite || ""}
+                      onChange={(e) => setQuantite(Number(e.target.value))}
+                      className="app-field font-mono"
+                    />
+                    {conditionnement && quantite > 0 && (
+                      <span className="mt-1 block text-xs font-medium t-success">
+                        + {quantiteEnMots(quantiteBase, uniteAchat)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor="achat-prix"
+                    className="mb-1.5 block text-sm font-medium text-foreground"
+                  >
+                    {conditionnement
+                      ? `Prix / ${conditionnement.nom} (${symboleDeSaisie()})`
+                      : `Prix d'achat unitaire (${symboleDeSaisie()})`}
+                  </label>
+                  <div className="min-w-0">
+                    <input
+                      id="achat-prix"
+                      inputMode="decimal"
+                      type="number"
+                      required
+                      min="1"
+                      step="any"
+                      placeholder="0"
+                      value={prixAchatUnit || ""}
+                      onChange={(e) => setPrixAchatUnit(Number(e.target.value))}
+                      className="app-field font-mono"
+                    />
+                    <Equivalents montant={prixAchatUnit} className="mt-1" saisie />
+                    {conditionnement && prixAchatUnit > 0 && (
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        Soit {formatCurrency(prixParUnite)} par {libelleUnite(uniteAchat, 1)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              {(creeUnProduit || produitChoisi) &&
+                quantiteBase > 0 &&
+                Number.isInteger(quantite) && (
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-success-soft px-3 py-2.5 text-xs t-success">
+                    <Package size={16} aria-hidden="true" />
+                    Stock après achat
+                    <strong
+                      title={stockEnLots || undefined}
+                      className="ml-auto break-words tabular-nums"
+                    >
+                      {quantiteEnMots(stockApresAchat, uniteAchat)}
+                    </strong>
+                  </div>
+                )}
+
+              {creeUnProduit && (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+                  <PrixDeVenteDuProduit
+                    id="achat-prix-vente"
+                    libelleCourt
+                    saisie={uniteNouveau}
+                    prix={prixNouveau}
+                    onPrix={(p) => {
+                      setPrixVenteNouveau(p.vente);
+                      setReferenceNouveau(p.reference);
+                    }}
+                    mode={modePrixNouveau}
+                    onMode={setModePrixNouveau}
+                    tauxProduit={tauxNouveau}
+                    onTauxProduit={setTauxNouveau}
+                    tauxCategorie={
+                      categories.find((c) => c.id === detailsProduit.category_id)?.taux_marge ??
+                      null
+                    }
+                    reglages={prixAuto}
+                  />
+                  <div>
+                    <label
+                      htmlFor="achat-seuil"
+                      className="mb-1.5 block text-sm font-medium text-foreground"
+                    >
+                      Seuil d&apos;alerte{uniteAchat ? ` (${libelleUnite(uniteAchat, 2)})` : ""}
+                    </label>
+                    <input
+                      id="achat-seuil"
+                      inputMode="numeric"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={seuilNouveau || ""}
+                      placeholder="0"
+                      onChange={(e) => setSeuilNouveau(Number(e.target.value))}
+                      className="app-field font-mono"
+                    />
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      En dessous, le produit passe en alerte de stock.
+                    </p>
+                  </div>
+                </div>
+              )}
+              {ecartDePrix && (
+                <div className="rounded-xl border border-border p-3 sm:col-span-2">
+                  <p className="text-sm font-medium text-foreground">
+                    {produitChoisi?.prixAchatACompleter
+                      ? "Prix d’achat à compléter sur la fiche"
+                      : "Le prix d’achat a changé"}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {!produitChoisi?.prixAchatACompleter && (
+                      <>Ancien prix de la fiche {formatCurrency(ecartDePrix.ancienAchat)}. </>
+                    )}
+                    Cet achat revient à {formatCurrency(ecartDePrix.nouvelAchat)} par{" "}
+                    {libelleUnite(uniteAchat, 1)}.
+                  </p>
                   <label className="mt-3 flex cursor-pointer items-start gap-2">
                     <input
                       type="checkbox"
-                      checked={varianteVoulue}
-                      onChange={(e) => setVarianteVoulue(e.target.checked)}
-                      className="mt-0.5"
+                      checked={reporterPrix}
+                      onChange={(e) => setReporterPrix(e.target.checked)}
+                      className="mt-1"
                     />
-                    <span className="text-xs text-foreground">
-                      Créer quand même un produit distinct (une variante, avec son propre stock et
-                      son propre prix)
+                    <span className="min-w-0 text-sm text-foreground">
+                      Mettre la fiche à jour avec ce prix d&apos;achat
+                      {ecartDePrix.nouveauVente !== null && (
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          Son prix de vente passerait de {formatCurrency(ecartDePrix.ancienVente)} à{" "}
+                          {formatCurrency(ecartDePrix.nouveauVente)} —{" "}
+                          {formaterTaux(ecartDePrix.taux)} sur le prix d&apos;achat.
+                        </span>
+                      )}
+                      {ecartDePrix.nouveauVente === null && (
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          Son prix de vente ne bougera pas : il est fixé à la main.
+                        </span>
+                      )}
                     </span>
                   </label>
                 </div>
               )}
-
-              {/* L'unité et les conditionnements AVANT la quantité : on
-                  achète « 2 cartons » d'un produit dont on vient de dire
-                  qu'un carton en contient 12. */}
-              <div className="space-y-4 rounded-xl border border-border p-3">
-                <ChoixUnite id="achat" valeur={uniteNouveau} onChange={changerUniteNouveau} />
-              </div>
             </div>
-          )}
-
-          <div className="space-y-4 border-t border-border pt-4">
-            <div>
-              <label
-                htmlFor="achat-date"
-                className="mb-1.5 block text-sm font-medium text-foreground"
-              >
-                Date d'achat
-              </label>
-              <input
-                id="achat-date"
-                type="date"
-                required
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="app-field font-mono"
+            <div className="min-w-0 space-y-3 border-t border-border pt-3 md:space-y-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
+              <h4 className="hidden font-semibold md:block">Fournisseur et règlement</h4>
+              <SelecteurFournisseur
+                flottant
+                fournisseurs={fournisseurs}
+                valeur={supplierId}
+                onChange={(id, nom) => {
+                  setSupplierId(id);
+                  setFournisseur(nom);
+                }}
+                onCreer={onAddFournisseur}
+                onCompleter={onUpdateFournisseur}
               />
-            </div>
-
-            {/* ── Acheté à l'unité, ou au carton ── */}
-            {conditionnementsProposes.length > 0 && (
-              <div>
-                <p id="achat-par" className="mb-1.5 block text-sm font-medium text-foreground">
-                  Acheté par
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-foreground" id="ach-reglement">
+                  Règlement
                 </p>
-                <div role="radiogroup" aria-labelledby="achat-par" className="flex flex-wrap gap-2">
-                  {[
-                    { id: "", libelle: libelleUnite(uniteAchat, 1), note: null as string | null },
-                    ...conditionnementsProposes.map((c) => ({
-                      id: c.id,
-                      libelle: c.nom,
-                      note: `${c.quantite} ${libelleUnite(uniteAchat, c.quantite)}`,
-                    })),
-                  ].map((o) => (
+                <div className="flex flex-wrap gap-2" role="group" aria-labelledby="ach-reglement">
+                  {(
+                    [
+                      ["comptant", "Comptant"],
+                      ["credit", "À crédit"],
+                    ] as const
+                  ).map(([valeur, libelle]) => (
                     <button
-                      key={o.id || "unite"}
+                      key={valeur}
                       type="button"
-                      role="radio"
-                      aria-checked={conditionnementId === o.id}
-                      onClick={() => choisirConditionnement(o.id)}
-                      className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                        conditionnementId === o.id
+                      onClick={() => setReglement(valeur)}
+                      aria-pressed={reglement === valeur}
+                      className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-sm font-semibold transition-colors ${
+                        reglement === valeur
                           ? "border-success-border bg-success-soft t-success"
                           : "border-border text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      {o.libelle.charAt(0).toUpperCase() + o.libelle.slice(1)}
-                      {o.note && (
-                        <>
-                          {" "}
-                          <span className="font-normal opacity-80">· {o.note}</span>
-                        </>
-                      )}
+                      {valeur === "comptant" ? <CircleCheck size={16} /> : <Clock size={16} />}
+                      {libelle}
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="achat-quantite"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  {conditionnement
-                    ? `Nombre de ${auPluriel(conditionnement.nom, 2)}`
-                    : uniteAchat
-                      ? `Quantité (${libelleUnite(uniteAchat, 2)})`
-                      : "Quantité"}
-                </label>
-                <input
-                  id="achat-quantite"
-                  type="number"
-                  required
-                  min="1"
-                  step="1"
-                  placeholder="0"
-                  value={quantite || ""}
-                  onChange={(e) => setQuantite(Number(e.target.value))}
-                  className="app-field font-mono"
-                />
-                {conditionnement && quantite > 0 && (
-                  <span className="mt-1 block text-xs font-medium t-success">
-                    = {quantiteEnMots(quantiteBase, uniteAchat)} en stock
-                  </span>
-                )}
-              </div>
-              <div>
-                <label
-                  htmlFor="achat-prix"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  {conditionnement
-                    ? `Prix d'achat par ${conditionnement.nom} (${symboleDeSaisie()})`
-                    : `Prix d'achat unitaire (${symboleDeSaisie()})`}
-                </label>
-                <input
-                  id="achat-prix"
-                  type="number"
-                  required
-                  min="1"
-                  step="any"
-                  placeholder="0"
-                  value={prixAchatUnit || ""}
-                  onChange={(e) => setPrixAchatUnit(Number(e.target.value))}
-                  className="app-field font-mono"
-                />
-                <Equivalents montant={prixAchatUnit} className="mt-1" saisie />
-                {conditionnement && prixAchatUnit > 0 && (
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
-                    Soit {formatCurrency(prixParUnite)} par {libelleUnite(uniteAchat, 1)}
-                  </span>
-                )}
-                {quantite > 1 && totalSaisi > 0 && (
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
-                    Total {formatCurrency(totalSaisi)}
-                    <Equivalents montant={totalSaisi} />
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Le prix de vente et le seuil du produit qui va naître :
-                avant, ils étaient inventés (achat × 1,3 et 5 unités). */}
-            {creeUnProduit && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <PrixDeVenteDuProduit
-                  id="achat-prix-vente"
-                  saisie={uniteNouveau}
-                  prix={prixNouveau}
-                  onPrix={(p) => {
-                    setPrixVenteNouveau(p.vente);
-                    setReferenceNouveau(p.reference);
-                  }}
-                  mode={modePrixNouveau}
-                  onMode={setModePrixNouveau}
-                  tauxProduit={tauxNouveau}
-                  onTauxProduit={setTauxNouveau}
-                  tauxCategorie={
-                    categories.find((c) => c.id === detailsProduit.category_id)?.taux_marge ?? null
-                  }
-                  reglages={prixAuto}
-                />
-                <div>
-                  <label
-                    htmlFor="achat-seuil"
-                    className="mb-1.5 block text-sm font-medium text-foreground"
-                  >
-                    Seuil d&apos;alerte{uniteAchat ? ` (${libelleUnite(uniteAchat, 2)})` : ""}
-                  </label>
-                  <input
-                    id="achat-seuil"
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={seuilNouveau || ""}
-                    placeholder="0"
-                    onChange={(e) => setSeuilNouveau(Number(e.target.value))}
-                    className="app-field font-mono"
-                  />
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    En dessous, le produit passe en alerte de stock.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {ecartDePrix && (
-              <div className="rounded-xl border border-border p-3 sm:col-span-2">
-                <p className="text-sm font-medium text-foreground">
-                  Ce prix d&apos;achat diffère de celui enregistré sur la fiche
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  La fiche de « {ecartDePrix.nom} » porte {formatCurrency(ecartDePrix.ancienAchat)}{" "}
-                  {conditionnement ? `par ${libelleUnite(uniteAchat, 1)} ` : ""}; cet achat revient
-                  à {formatCurrency(ecartDePrix.nouvelAchat)}. Sans rien faire, le stock est
-                  rechargé et la fiche garde son prix.
-                </p>
-                <label className="mt-3 flex cursor-pointer items-start gap-2">
-                  <input
-                    type="checkbox"
-                    checked={reporterPrix}
-                    onChange={(e) => setReporterPrix(e.target.checked)}
-                    className="mt-1"
-                  />
-                  <span className="min-w-0 text-sm text-foreground">
-                    Mettre la fiche à jour avec ce prix d&apos;achat
-                    {ecartDePrix.nouveauVente !== null && (
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        Son prix de vente passerait de {formatCurrency(ecartDePrix.ancienVente)} à{" "}
-                        {formatCurrency(ecartDePrix.nouveauVente)} —{" "}
-                        {formaterTaux(ecartDePrix.taux)} sur le prix d&apos;achat.
-                      </span>
-                    )}
-                    {ecartDePrix.nouveauVente === null && (
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        Son prix de vente ne bougera pas : il est fixé à la main.
-                      </span>
-                    )}
-                  </span>
-                </label>
-              </div>
-            )}
-
-            <SelecteurFournisseur
-              fournisseurs={fournisseurs}
-              valeur={supplierId}
-              onChange={(id, nom) => {
-                setSupplierId(id);
-                setFournisseur(nom);
-              }}
-              onCreer={onAddFournisseur}
-              onCompleter={onUpdateFournisseur}
-            />
-          </div>
-
-          {/* Le règlement, en bas du formulaire : on choisit d'abord
-              ce qu'on achète, et seulement ensuite comment on le paie. */}
-          <div className="space-y-3 border-t border-border pt-4">
-            <p className="text-sm font-medium text-foreground" id="ach-reglement">
-              Règlement
-            </p>
-            <div className="flex flex-wrap gap-2" role="group" aria-labelledby="ach-reglement">
-              {(
-                [
-                  ["comptant", "Payé comptant"],
-                  ["credit", "À crédit"],
-                ] as const
-              ).map(([valeur, libelle]) => (
-                <button
-                  key={valeur}
-                  type="button"
-                  onClick={() => setReglement(valeur)}
-                  aria-pressed={reglement === valeur}
-                  className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                    reglement === valeur
-                      ? "border-success-border bg-success-soft t-success"
-                      : "border-border text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {libelle}
-                </button>
-              ))}
-            </div>
-
-            {reglement === "credit" && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="ach-regle"
-                    className="mb-1.5 block text-sm font-medium text-foreground"
-                  >
-                    Versé maintenant
-                  </label>
-                  {/* Pas d'attributs `min`/`max` : ils feraient parler le
+                {reglement === "credit" && (
+                  <div className="grid min-w-0 gap-3 pt-2 [&>*]:min-w-0 [&_input]:min-w-0">
+                    <div>
+                      <label
+                        htmlFor="ach-regle"
+                        className="mb-1.5 block text-sm font-medium text-foreground"
+                      >
+                        Versé maintenant
+                      </label>
+                      {/* Pas d'attributs `min`/`max` : ils feraient parler le
                       navigateur à notre place, dans sa langue, et dans une
                       bulle qui empêche le formulaire de partir — donc qui
                       empêche notre propre message de s'afficher. */}
-                  <input
-                    id="ach-regle"
-                    type="number"
-                    step="any"
-                    inputMode="decimal"
-                    className="app-field font-mono"
-                    value={montantRegle}
-                    onChange={(e) => setMontantRegle(Number(e.target.value))}
-                    aria-invalid={messageRegle !== null}
-                    aria-describedby="ach-regle-aide"
-                  />
-                  <p
-                    id="ach-regle-aide"
-                    className={`mt-1 text-[11px] ${
-                      messageRegle ? "t-danger" : "text-muted-foreground"
-                    }`}
-                  >
-                    {messageRegle ?? "Laissez zéro si rien n'est versé aujourd'hui."}
-                  </p>
-                </div>
-                <div>
-                  <label
-                    htmlFor="ach-echeance"
-                    className="mb-1.5 block text-sm font-medium text-foreground"
-                  >
-                    Échéance
-                  </label>
-                  <input
-                    id="ach-echeance"
-                    type="date"
-                    className="app-field"
-                    value={echeance}
-                    onChange={(e) => setEcheance(e.target.value)}
-                  />
-                </div>
+                      <input
+                        id="ach-regle"
+                        type="number"
+                        step="any"
+                        inputMode="decimal"
+                        className="app-field font-mono"
+                        value={montantRegle}
+                        onChange={(e) => setMontantRegle(Number(e.target.value))}
+                        aria-invalid={messageRegle !== null}
+                        aria-describedby="ach-regle-aide"
+                      />
+                      <p
+                        id="ach-regle-aide"
+                        className={`mt-1 text-[11px] ${
+                          messageRegle ? "t-danger" : "text-muted-foreground"
+                        }`}
+                      >
+                        {messageRegle ?? "Laissez zéro si rien n'est versé aujourd'hui."}
+                      </p>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="ach-echeance"
+                        className="mb-1.5 block text-sm font-medium text-foreground"
+                      >
+                        Échéance
+                      </label>
+                      <input
+                        id="ach-echeance"
+                        type="date"
+                        className="app-field"
+                        value={echeance}
+                        onChange={(e) => setEcheance(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-
-          {erreurAchat && (
-            <p
-              role="alert"
-              className="rounded-xl border border-danger-border bg-danger-soft px-3.5 py-3 text-sm t-danger"
-            >
-              {erreurAchat}
-            </p>
-          )}
-
-          <div className="app-statbar grid-cols-2">
-            <StatCol label="Total de l'achat" value={formatCurrency(quantite * prixAchatUnit)} />
-            <StatCol
-              label={reglement === "comptant" ? "Sort de la caisse" : "Restera dû"}
-              value={formatCurrency(
-                reglement === "comptant"
-                  ? quantite * prixAchatUnit
-                  : Math.max(0, quantite * prixAchatUnit - montantRegle),
-              )}
-            />
-          </div>
-
-          {/* ── La suite de la fiche du produit qui va naître ──
-              Elle n'apparaît QUE dans ce cas : recharger un produit qui
-              existe ne doit pas proposer une fiche vide, qui écraserait
-              sa catégorie et son code-barres par du blanc. */}
-          {creeUnProduit && (
-            <div className="border-t border-border pt-4">
-              <p className="mb-1 text-sm font-medium text-foreground">Fiche du nouveau produit</p>
-              <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
-                Référence, code-barres, catégorie, TVA, photos : la même fiche que dans l&apos;écran
-                Produits. Tout est facultatif et modifiable ensuite.
-              </p>
-              <DetailsProduit
-                valeurs={detailsProduit}
-                onChange={setDetailsProduit}
-                categories={categories}
-                onCreerCategorie={onCreerCategorie}
-                images={[]}
-                storeId={storeId}
-                productId={null}
-                codeBarresLot={
-                  contenuNouveau
-                    ? {
-                        nom: uniteNouveau.unite.trim(),
-                        valeur: uniteNouveau.codeBarresLot,
-                        onChange: (code) => setUniteNouveau((u) => ({ ...u, codeBarresLot: code })),
-                      }
-                    : undefined
-                }
-                photosEnAttente={onAddProductImage ? photosProduit : undefined}
-                onPhotosEnAttenteChange={onAddProductImage ? setPhotosProduit : undefined}
-                onAddImage={async () => ({ error: "Envoi indisponible." })}
-                onDeleteImage={async () => ({ error: "Suppression indisponible." })}
-              />
             </div>
-          )}
+          </fieldset>
         </form>
       </Modal>
 

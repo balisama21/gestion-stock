@@ -1,6 +1,6 @@
 import * as Popover from "@radix-ui/react-popover";
 import React, { useMemo, useState } from "react";
-import { ChevronDown, Plus, Search, CalendarDays, Edit3 } from "lucide-react";
+import { ChevronDown, Plus, Search, Edit3 } from "lucide-react";
 import type { Product, Sale } from "../../types";
 import { formatCurrency, quantiteEnMots } from "../../utils/formulas";
 import { prixVenteDe, trouverParCode } from "../../lib/conditionnements";
@@ -8,35 +8,6 @@ import { versProduitAChoisir } from "../shared/SelecteurProduit";
 import { BoutonScan } from "../shared/BoutonScan";
 import { VignetteProduit } from "../shared/VignetteProduit";
 import { Equivalents } from "../../lib/contexteDevises";
-
-export function DateVente({
-  date,
-  aujourdHui,
-  modifier,
-}: {
-  date: string;
-  aujourdHui: string;
-  modifier: (date: string) => void;
-}) {
-  return (
-    <label className="relative flex min-h-9 items-center gap-1 text-xs font-medium text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
-      <CalendarDays size={15} />
-      {date === aujourdHui ? "Aujourd’hui" : date.split("-").reverse().join("/")}
-      <input
-        type="date"
-        aria-label="Date de vente"
-        form="sale-add-form"
-        required
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-        value={date}
-        onChange={(e) => modifier(e.target.value || aujourdHui)}
-        onClick={(e) => {
-          if (e.nativeEvent.isTrusted) e.currentTarget.showPicker?.();
-        }}
-      />
-    </label>
-  );
-}
 
 function focusPrix(input: HTMLInputElement | null) {
   input?.focus();

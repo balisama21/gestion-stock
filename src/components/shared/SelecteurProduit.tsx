@@ -76,6 +76,8 @@ interface SelecteurProduitProps {
   placeholder?: string;
   aide?: React.ReactNode;
   compact?: boolean;
+  flottant?: boolean;
+  renduSelection?: React.ReactNode;
 }
 
 /**
@@ -97,6 +99,8 @@ export const SelecteurProduit: React.FC<SelecteurProduitProps> = ({
   placeholder = "Chercher un produit, une référence…",
   aide,
   compact,
+  flottant,
+  renduSelection,
 }) => {
   const options = useMemo<OptionDeSelecteur[]>(
     () =>
@@ -130,6 +134,8 @@ export const SelecteurProduit: React.FC<SelecteurProduitProps> = ({
       placeholder={placeholder}
       aide={aide}
       compact={compact}
+      flottant={flottant}
+      renduSelection={renduSelection}
       messageVide="Aucun produit ne correspond."
     />
   );
