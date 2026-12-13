@@ -212,6 +212,7 @@ export interface DashboardV2PageProps {
    * formulaire de creation : voir l'ecart n. 3 de l'audit.
    */
   onNavigateTab?: (onglet: string) => void;
+  onDetailTresorerie?: () => void;
   /**
    * Ouvre le bon de commande — la liste à réapprovisionner, prête à
    * imprimer ou à télécharger.
@@ -271,6 +272,7 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
   onTerminerTache,
   onRafraichir,
   onNavigateTab,
+  onDetailTresorerie,
   onTelechargerLaListe,
   reglagesAlertes = REGLAGES_PAR_DEFAUT,
   peutVendre = true,
@@ -830,6 +832,13 @@ export const DashboardV2Page: React.FC<DashboardV2PageProps> = ({
         journee={
           avecJournee ? (
             <CarteMaJournee
+              key={storeId}
+              tresorerie={
+                voit("tresorerie") && droits.champVisible("capital", "montant")
+                  ? capital.tresorerieGlobaleActuelle
+                  : undefined
+              }
+              onDetailTresorerie={onDetailTresorerie ?? vers("capital")}
               jour={jourJournee}
               aujourdhui={aujourdhui}
               onChoisirJour={setJourJournee}

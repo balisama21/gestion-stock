@@ -108,7 +108,7 @@ describe("les blocs vides se cachent", () => {
     expect(screen.queryByText(/encaissé/)).toBeNull();
     expect(screen.queryByText(/achats|dépenses/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Encaisser/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Entrées et sorties/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Historique par période" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Nouvelle vente/ }));
     expect(nouvelleVente).toHaveBeenCalledOnce();
   });
@@ -128,6 +128,13 @@ describe("Ma journée : entrées et sorties", () => {
         {...p}
       />,
     );
+
+  it("ouvre l’historique par période depuis le raccourci", () => {
+    const ouvrir = vi.fn();
+    carte({ onFluxArgent: ouvrir });
+    fireEvent.click(screen.getByRole("button", { name: "Historique par période" }));
+    expect(ouvrir).toHaveBeenCalledOnce();
+  });
 
   it("tout est payé : seulement le montant vendu", () => {
     carte();
@@ -224,12 +231,15 @@ describe("le sélecteur de jour de « Ma journée »", () => {
       />,
     );
 
-  it("aujourd'hui : on remonte d'un jour, mais pas de jour suivant", () => {
+  it("aujourd'hui : seul le calendrier permet de changer de jour", () => {
     const choisir = vi.fn();
-    carte(AUJ, choisir);
+    const { container } = carte(AUJ, choisir);
     expect(screen.getByText("Aujourd'hui")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Jour suivant" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Jour précédent" }));
+    expect(screen.queryByRole("button", { name: "Jour précédent" })).toBeNull();
+    fireEvent.change(container.querySelector('input[type="date"]')!, {
+      target: { value: "2026-11-28" },
+    });
     expect(choisir).toHaveBeenCalledWith("2026-11-28");
   });
 
