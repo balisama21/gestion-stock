@@ -7,7 +7,9 @@ import type { ReglagesDocuments } from "../../features/documents/lib/reglages";
 import { capturer } from "../../lib/documentExport";
 import { messageDErreurExport, reprendreApresDeploiement } from "../../lib/chunkRecovery";
 import type { DocumentCommercial } from "./documents";
-import { construireLaPiece, type SourcesDeLaPiece } from "./construireLaPiece";
+import { construireLaPiece, sourcesPourCopie, typeDeLaSortie, type SourcesDeLaPiece } from "./construireLaPiece";
+import { lireCopieFigee, type PieceFigee } from "../../features/documents/lib/copieFigee";
+import { logoDeLaCopie } from "../../features/documents/lib/logoFige";
 
 /**
  * TÉLÉCHARGER LES PDF DE LA SÉLECTION, EN UN SEUL FICHIER.
@@ -39,9 +41,10 @@ export const ExportPdfGroupe: React.FC<{
   documents: DocumentCommercial[];
   sources: SourcesDeLaPiece;
   reglages: ReglagesDocuments;
+  lireCopie?: (d: DocumentCommercial, type: string) => Promise<unknown | null>;
   nomDeFichier: string;
   onFermer: () => void;
-}> = ({ documents, sources, reglages, nomDeFichier, onFermer }) => {
+}> = ({ documents, sources, reglages, lireCopie, nomDeFichier, onFermer }) => {
   const [rang, setRang] = useState(0);
   const [erreur, setErreur] = useState<string | null>(null);
   const [fini, setFini] = useState(false);
@@ -59,14 +62,37 @@ export const ExportPdfGroupe: React.FC<{
 
   const aFaire = documents.filter((d) => d.entite !== "devis" || d.devis);
   const courant = aFaire[rang] ?? null;
-  const piece = courant ? construireLaPiece(courant, sources) : null;
+  const [copie, setCopie] = useState<{ cle: string; figee: PieceFigee | null } | null>(null);
+  const lire = Boolean(lireCopie && courant?.entite === "vente" &&
+    typeDeLaSortie(courant, "facture") === "facture");
+  const attendCopie = lire && copie?.cle !== courant?.cle;
+  const figee = lire && !attendCopie ? copie?.figee ?? null : null;
+  const piece = courant && !attendCopie
+    ? construireLaPiece(courant, sourcesPourCopie(sources, figee), "facture", figee)
+    : null;
+
+  useEffect(() => {
+    if (!lire || !lireCopie || !courant) return;
+    let actif = true;
+    const d = courant;
+    void (async () => {
+      const brut = await lireCopie(d, "facture").catch(() => null);
+      const relue = brut ? lireCopieFigee(brut, reglages, "facture") : null;
+      const logoUrl = relue ? await logoDeLaCopie(relue.logo).catch(() => undefined) : undefined;
+      const figee = relue && logoUrl !== undefined
+        ? { ...relue, boutique: { ...relue.boutique, logoUrl } }
+        : relue;
+      if (actif) setCopie({ cle: d.cle, figee });
+    })();
+    return () => { actif = false; };
+  }, [lire, lireCopie, courant, reglages]);
 
   /* Une pièce qu'on ne sait pas construire est SAUTÉE, pas fatale :
      un export de trente factures ne doit pas échouer entièrement
      parce que l'une d'elles a perdu ses lignes. */
   useEffect(() => {
-    if (courant && !piece) setRang((r) => r + 1);
-  }, [courant, piece]);
+    if (courant && !attendCopie && !piece) setRang((r) => r + 1);
+  }, [courant, attendCopie, piece]);
 
   useEffect(() => {
     if (rang < aFaire.length || fini) return;
@@ -176,7 +202,7 @@ export const ExportPdfGroupe: React.FC<{
           <DocumentPreview
             key={courant?.cle}
             document={piece}
-            reglages={reglages}
+            reglages={figee?.reglages ?? reglages}
             format="a4"
             sansActions
             onPret={(feuilles) => void photographier(feuilles)}

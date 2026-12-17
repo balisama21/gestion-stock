@@ -517,6 +517,7 @@ export const FacturationPage: React.FC<FacturationPageProps> = ({
           documents={zip}
           sources={sources}
           reglages={reglagesDocuments}
+          lireCopie={(d, type) => facturation.lireCopie(d.entite, d.entiteId, type)}
           nomDeFichier={nomDeLExport("documents", facturation.aujourdhui)}
           onFermer={() => setZip(null)}
         />

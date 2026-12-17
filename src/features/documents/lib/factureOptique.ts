@@ -54,3 +54,14 @@ export function clientPourFactureCadree(
     matricule: typeof matricule === "string" ? propre(matricule) : "",
   };
 }
+
+export type ClientFactureCadree = ReturnType<typeof clientPourFactureCadree>;
+
+/** Seuls les champs imprimés du bloc encadré sont conservés, pas la fiche client. */
+export function lireClientFactureCadree(v: unknown): ClientFactureCadree | undefined {
+  if (!v || typeof v !== "object") return;
+  const { nom, entreprise, societe, matricule } = v as Record<string, unknown>;
+  if (typeof nom !== "string" || typeof entreprise !== "boolean" ||
+      typeof societe !== "string" || typeof matricule !== "string") return;
+  return { nom, entreprise, societe: entreprise ? societe : "", matricule: entreprise ? matricule : "" };
+}
