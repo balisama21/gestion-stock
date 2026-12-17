@@ -50,6 +50,7 @@ export interface ReglagesType {
   /** « FAC- », ou « FAC-{AAAA}- ». Voir `numeroDuDocument`. */
   prefixe?: string;
   modele?: ModeleDocument;
+  factureCadree?: boolean;
   couleur?: string;
   /** Facture seulement. */
   echeance?: Echeance;
@@ -252,6 +253,7 @@ function lireUnType(brut: unknown): ReglagesType | null {
     prefixe: texte(r.prefixe),
     modele:
       modele && (MODELES as string[]).includes(modele) ? (modele as ModeleDocument) : undefined,
+    factureCadree: typeof r.factureCadree === "boolean" ? r.factureCadree : undefined,
     couleur: couleur && COULEUR_VALIDE.test(couleur) ? couleur : undefined,
     echeance:
       echeance && (ECHEANCES as string[]).includes(echeance) ? (echeance as Echeance) : undefined,

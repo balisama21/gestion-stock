@@ -14,6 +14,7 @@ import {
 import { variablesDeCouleur, type ModeleDocument, type ReglagesDocuments } from "./lib/reglages";
 import { resoudreType } from "./lib/resolveur";
 import { Bandeau } from "./templates/Bandeau";
+import { FactureCadree, type ImagesOptique } from "./templates/FactureCadree";
 import { Classique } from "./templates/Classique";
 import { Compact } from "./templates/Compact";
 import { Epure } from "./templates/Epure";
@@ -177,6 +178,10 @@ interface DocumentPreviewProps {
   reglages: ReglagesDocuments;
   /** Feuille A4 ou rouleau de caisse. Par défaut, la feuille. */
   format?: FormatDocument;
+  /** Mode encadré à la demande, sans changer les réglages pour ce tirage. */
+  cadreFacture?: boolean;
+  /** Ressources injectées dans la seule maquette locale, hors production. */
+  imagesOptiqueApercu?: ImagesOptique;
   /** Force un modèle le temps d'une impression, sans toucher au réglage. */
   modele?: ModeleDocument;
   /**
@@ -246,6 +251,8 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   document: docSource,
   reglages,
   format = "a4",
+  cadreFacture,
+  imagesOptiqueApercu,
   modele,
   dispositionId,
   sansActions,
@@ -271,8 +278,13 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
     () => dansLaDevise(docAvecLogo, equivalentsEcran, conversion),
     [docAvecLogo, equivalentsEcran, conversion],
   );
+  const optiqueId = docSource.type === "facture" ? docSource.factureCadree?.optiqueBoutiqueId : undefined;
+  const cadree = !rouleau && docSource.type === "facture" && (cadreFacture ??
+    (!modele && dispositionId === undefined && (Boolean(optiqueId) || Boolean(reglages.types.facture?.factureCadree))));
+  const clePhoto = cadree && optiqueId && !imagesOptiqueApercu ? `${optiqueId}/habillage/facture-optique-v1/photo.png` : "";
+  const cleLogo = cadree && optiqueId && !imagesOptiqueApercu ? `${optiqueId}/habillage/facture-optique-v1/logo.png` : "";
   const libre =
-    rouleau || dispositionId === null
+    rouleau || cadree || dispositionId === null
       ? null
       : dispositionId !== undefined
         ? (reglages.libre.dispositions[dispositionId] ?? null)
@@ -299,6 +311,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
     [libre, rouleau, reglages.options.visa, reglages.cachets, doc.signatures, doc.type],
   );
   const clesImages = [
+    ...[clePhoto, cleLogo].filter(Boolean),
     ...cachetsDuDocument.map((c) => c.chemin),
     ...(libre ? imagesPosees(libre) : []),
     ...(visaBrut.cachet ? [visaBrut.cachet.chemin] : []),
@@ -337,6 +350,10 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   const colonne = dispoTicket ? colonneResolue(dispoTicket) : undefined;
   const nomModele = libre?.base ?? modele ?? regle.modele;
   const Modele = MODELES[nomModele] ?? Classique;
+  const imagesOptique = cadree && optiqueId
+    ? (imagesOptiqueApercu ?? { photo: images.urls[clePhoto], logo: images.urls[cleLogo] })
+    : undefined;
+  const Variante = cadree ? FactureCadree : Modele;
 
   const scene = useRef<HTMLDivElement>(null);
   const feuilles = useRef<(HTMLDivElement | null)[]>([]);
@@ -373,8 +390,8 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   // format change.
   const empreinte = useMemo(
     () =>
-      `${format}|${nomModele}|${doc.nomDeFichier}|${doc.lignes.length}|${doc.totaux.total}|${equivalents.map((e) => e.code).join(",")}|${conversion === undefined ? "" : (conversion?.code ?? "tenue")}|${visa ? "visa" : ""}|${logoPret ? "logo" : ""}|${libre ? JSON.stringify(libre) : ""}`,
-    [format, nomModele, doc, equivalents, libre, conversion, visa, logoPret],
+      `${format}|${nomModele}|${cadree}|${optiqueId ?? ""}|${Boolean(imagesOptique?.photo)}|${Boolean(imagesOptique?.logo)}|${JSON.stringify(doc.factureCadree?.client ?? null)}|${doc.nomDeFichier}|${doc.lignes.length}|${doc.totaux.total}|${equivalents.map((e) => e.code).join(",")}|${conversion === undefined ? "" : (conversion?.code ?? "tenue")}|${visa ? "visa" : ""}|${logoPret ? "logo" : ""}|${libre ? JSON.stringify(libre) : ""}`,
+    [format, nomModele, cadree, optiqueId, imagesOptique?.photo, imagesOptique?.logo, doc, equivalents, libre, conversion, visa, logoPret],
   );
 
   if (mesure.cle !== empreinte) setMesure({ cle: empreinte, pages: null });
@@ -641,7 +658,8 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                         key={rang}
                         ref={poser(rang)}
                       >
-                        <Modele
+                        <Variante
+                          optique={imagesOptique}
                           document={doc}
                           /* Le filet de sécurité, en plus de la remise à zéro
                      ci-dessus : un rang qui ne désigne plus rien est

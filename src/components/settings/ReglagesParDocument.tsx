@@ -275,6 +275,12 @@ export const ReglagesParDocument: React.FC<Props> = ({
           <>
             <SettingsBlock>
               <p className="mb-2 text-sm font-semibold text-foreground">Modèle</p>
+              {type === "facture" && (
+                <SettingsRow label="Facture encadrée" hint="Double bordure et identité de ta boutique. Le modèle choisi ci-dessous reste disponible pour les autres tirages.">
+                  <SettingsToggle checked={propre.factureCadree ?? false}
+                    onChange={(factureCadree) => changer({ factureCadree })} label="Facture encadrée" />
+                </SettingsRow>
+              )}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {MODELES_DOCUMENT.map((m) => {
                   const choisi = (propre.modele ?? resolu.modele) === m.cle;

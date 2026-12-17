@@ -72,12 +72,14 @@ export const SortieDocument: React.FC<SortieDocumentProps> = ({
   // défaut du sien. Le changer ici ne vaut que pour ce tirage.
   // « libre:<id> » pour une disposition libre, sinon le nom du modèle.
   const [modele, setModele] = useState<string>(() => {
+    if (doc.type === "facture" && (doc.factureCadree?.optiqueBoutiqueId || reglages.types.facture?.factureCadree)) return "cadree";
     const libre = dispositionDuType(reglages.libre, doc.type);
     return libre ? `libre:${libre.id}` : resoudreType(reglages, doc.type).modele;
   });
   const dispositions = Object.values(reglages.libre.dispositions).filter(
     (d) => d.type === doc.type,
   );
+  const cadree = modele === "cadree" && doc.type === "facture";
   const dispositionId = modele.startsWith("libre:") ? modele.slice(6) : null;
   const choix = FORMATS.filter((f) => formats.includes(f.cle));
   // La devise de ce tirage. Par défaut, celle de l'écran ; une proforma
@@ -173,6 +175,7 @@ export const SortieDocument: React.FC<SortieDocumentProps> = ({
                   valeur={modele}
                   onChange={setModele}
                   options={[
+                    ...(doc.type === "facture" ? [{ valeur: "cadree", nom: doc.factureCadree?.optiqueBoutiqueId ? "Facture optique" : "Facture encadrée" }] : []),
                     ...MODELES.map((m) => ({ valeur: m.cle, nom: m.nom })),
                     ...dispositions.map((d) => ({ valeur: `libre:${d.id}`, nom: d.nom })),
                   ]}
@@ -185,7 +188,7 @@ export const SortieDocument: React.FC<SortieDocumentProps> = ({
                 modele={
                   dispositionId
                     ? resoudreType(reglages, doc.type).modele
-                    : (modele as ModeleDocument)
+                    : cadree ? "classique" : (modele as ModeleDocument)
                 }
                 pieceFigee={pieceFigee}
                 onDisposition={(id) => setModele(`libre:${id}`)}
@@ -214,7 +217,8 @@ export const SortieDocument: React.FC<SortieDocumentProps> = ({
           document={doc}
           reglages={reglages}
           format={format}
-          modele={dispositionId ? undefined : (modele as ModeleDocument)}
+          cadreFacture={cadree}
+          modele={dispositionId || cadree ? undefined : (modele as ModeleDocument)}
           dispositionId={dispositionId}
           conversion={conversion}
           piedActions={pied}

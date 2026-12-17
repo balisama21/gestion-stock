@@ -239,6 +239,8 @@ export interface CapitalSummary {
 }
 
 export interface StoreSettings {
+  /** Présent uniquement sur une boutique Tantana éligible au modèle optique. */
+  boutiqueFactureOptiqueId?: string;
   storeName: string;
   subtitle: string;
   suppliers: string[];

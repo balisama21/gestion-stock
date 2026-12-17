@@ -95,7 +95,9 @@ export function figer(
 
   const figes: ReglagesDocuments = {
     ...reglages,
-    types: { [type]: versReglagesType(resolu) },
+    types: { [type]: { ...versReglagesType(resolu),
+      ...(type === "facture" && reglages.types.facture?.factureCadree ? { factureCadree: true } : {}),
+    } },
     pages: page ? { [type]: page } : {},
     libre: {
       dispositions: {
@@ -122,7 +124,8 @@ export function figer(
     identite: reglages.identite,
     type: resolu,
     page,
-    reglages: figes,
+    reglages: { ...figes, ...(type === "facture" && reglages.factureOptique?.boutiqueId === boutique?.boutiqueFactureOptiqueId
+      ? {} : { factureOptique: undefined }) },
     boutique: figee,
     ...(logo ? { logo } : {}),
   };
@@ -184,6 +187,7 @@ export function lireCopieFigee(
     return {
       reglages: {
         ...actuels,
+        factureOptique: undefined,
         identite: r.identite ? lireIdentite(r.identite) : actuels.identite,
         types,
         pages,

@@ -199,20 +199,24 @@ export const TableauLignes: React.FC<{
   lignes: LigneDocument[];
   colonnes: ColonneDocument[];
   devise: string;
-}> = ({ lignes, colonnes, devise }) => {
+  largeurs?: number[];
+  avantEnTete?: React.ReactNode;
+}> = ({ lignes, colonnes, devise, largeurs, avantEnTete }) => {
   const avecUnite = colonnes.some((c) => c.cle === "unite");
   const equivalents = useEquivalentsDuDocument();
   const conversion = useConversionDuDocument();
   return (
     <table>
+      {largeurs && <colgroup>{largeurs.map((l, i) => <col key={i} style={{ width: `${l}%` }} />)}</colgroup>}
       <thead>
+        {avantEnTete}
         {/* Un en-tête qui se casse en deux se lit mal, et c'est
             exactement ce qui arrivait aux PDF produits d'un téléphone. */}
         <tr style={{ whiteSpace: "nowrap" }}>
           {colonnes.map((c) => (
             <th
               key={c.cle}
-              style={{ textAlign: COLONNE[c.cle].align, width: COLONNE[c.cle].largeur }}
+              style={{ textAlign: COLONNE[c.cle].align, width: largeurs ? undefined : COLONNE[c.cle].largeur }}
             >
               {c.libelle}
             </th>
