@@ -229,6 +229,7 @@ interface VentesViewProps {
    * un seul endroit où le stock et le paiement sont vérifiés.
    */
   onAddSaleTicket: (panier: {
+    tentative?: string;
     date: string;
     vendeur: string;
     clientCredit?: string | null;
@@ -265,7 +266,7 @@ interface VentesViewProps {
    */
   onVenteEnregistree?: (ticketId: string | null, origine: string | null) => void;
   /** Rend l'erreur à la modale, qui reste alors ouverte. */
-  onEditSale?: (updatedSale: Sale) => Promise<{ error: string | null }>;
+  onEditSale?: (updatedSale: Sale, original: Sale) => Promise<{ error: string | null }>;
   /**
    * Fixer la part que la boutique garde sur une prestation.
    *
@@ -355,6 +356,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
   useFiltreInitial("ventes", (f) => {
     if (f === FILTRE_CREATION) setIsModalOpen(true);
   });
+  const [originalSale, setOriginalSale] = useState<Sale | null>(null);
   const [editingSale, setEditingSale] = useState<Sale | null>(null);
   const [erreurModification, setErreurModification] = useState<string | null>(null);
   const [modificationEnCours, setModificationEnCours] = useState(false);
@@ -362,18 +364,18 @@ export const VentesView: React.FC<VentesViewProps> = ({
 
   const ouvrirModification = (vente: Sale) => {
     setErreurModification(null);
+    setOriginalSale(vente);
     setEditingSale(vente);
   };
 
   /**
-   * Enregistrer une vente modifiée : la quantité et le client, rien
-   * d'autre — voir `preparerModificationVente`. La modale ne se ferme
+   * Enregistrer une vente modifiée : la quantité, le prix et le client — voir `preparerModificationVente`. La modale ne se ferme
    * qu'une fois la base d'accord ; un refus (stock insuffisant, total
    * sous le déjà payé) s'affiche dedans, la saisie intacte.
    */
   const enregistrerModification = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!onEditSale || !editingSale || modificationEnCours) return;
+    if (!onEditSale || !editingSale || !originalSale || modificationEnCours) return;
     const prepa = preparerModificationVente(editingSale, {
       quantite: editingSale.quantite,
       prixVenteUnit: editingSale.prixVenteUnit,
@@ -384,13 +386,19 @@ export const VentesView: React.FC<VentesViewProps> = ({
     }
     setModificationEnCours(true);
     setErreurModification(null);
-    const { error } = await onEditSale({
-      ...editingSale,
-      quantite: prepa.quantite,
-      prixVenteUnit: prepa.prixVenteUnit,
-      totalVente: prepa.totalVente,
-    });
-    setModificationEnCours(false);
+    let error: string | null;
+    try {
+      ({ error } = await onEditSale({
+        ...editingSale,
+        quantite: prepa.quantite,
+        prixVenteUnit: prepa.prixVenteUnit,
+        totalVente: prepa.totalVente,
+      }, originalSale));
+    } catch {
+      error = "Enregistrement non confirmé. Vérifiez la vente avant de réessayer.";
+    } finally {
+      setModificationEnCours(false);
+    }
     if (error) {
       setErreurModification(error);
       return;
@@ -743,6 +751,7 @@ export const VentesView: React.FC<VentesViewProps> = ({
     setPanier(apres);
   };
 
+  const tentativeTicket = useRef<{ contenu: string; cle: string } | null>(null);
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
@@ -757,26 +766,13 @@ export const VentesView: React.FC<VentesViewProps> = ({
       return;
     }
 
-    // Le stock est revérifié en base, produit par produit et sous verrou.
-    // Ce contrôle-ci sert à répondre tout de suite, pas à faire autorité.
-    for (const ligne of panier) {
-      const prod = produitDe(ligne.productId);
-      if (prod && sortieDuStock(prod.id) > prod.stockDisponible) {
-        setFormError(
-          `${messageStock(prod)} Le panier en demande ${quantiteEnMots(sortieDuStock(prod.id), prod.unite)}.`,
-        );
-        return;
-      }
-    }
-
     const paye = Number(montantPaye);
     if (paye < 0 || paye > totalPanier) {
       setFormError("Le montant payé doit être compris entre zéro et le total du panier.");
       return;
     }
 
-    setSaving(true);
-    const result = await onAddSaleTicket({
+    const ticket = {
       date,
       vendeur,
       clientCredit: clientCredit.trim() || null,
@@ -797,14 +793,41 @@ export const VentesView: React.FC<VentesViewProps> = ({
             }
           : { productId: l.productId, quantite: l.quantite, prixVenteUnit: l.prixVenteUnit };
       }),
-    });
-    setSaving(false);
+    };
+    const contenu = JSON.stringify(ticket);
+    const precedente = tentativeTicket.current;
+    // Un envoi déjà accepté a pu consommer le dernier article avant la perte de la réponse.
+    if (precedente?.contenu !== contenu) {
+      for (const ligne of panier) {
+        const prod = produitDe(ligne.productId);
+        if (prod && sortieDuStock(prod.id) > prod.stockDisponible) {
+          setFormError(messageStock(prod) + " Le panier en demande " + quantiteEnMots(sortieDuStock(prod.id), prod.unite) + ".");
+          return;
+        }
+      }
+      tentativeTicket.current = {
+        contenu,
+        cle: globalThis.crypto?.randomUUID?.() ?? ("ticket-" + Date.now() + "-" + Math.random()),
+      };
+    }
+    setSaving(true);
+    let result: Awaited<ReturnType<typeof onAddSaleTicket>>;
+    try {
+      result = await onAddSaleTicket({ ...ticket, tentative: tentativeTicket.current!.cle });
+    } catch {
+      setFormError("Vente non confirmée. Réessayez avec le même panier pour retrouver le ticket.");
+      return;
+    } finally {
+      setSaving(false);
+    }
+
 
     if (result.error || result.ventes.length === 0) {
       setFormError(result.error ?? "La vente n'a pas pu être enregistrée.");
       return;
     }
 
+    tentativeTicket.current = null;
     const origine = origineDuPanier;
     setIsModalOpen(false);
     setDate(dateDuJour());

@@ -3955,6 +3955,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      modifier_vente: {
+        Args: {
+          p_sale_id: string
+          p_new_quantite: number
+          p_prix: number
+          p_ancien_prix: number
+          p_ancienne_quantite: number
+          p_client_credit: string | null
+          p_client_id: string | null
+        }
+        Returns: Json
+      }
       update_sale_quantity: {
         Args: {
           p_client_credit: string;

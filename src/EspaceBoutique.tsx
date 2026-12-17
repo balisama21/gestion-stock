@@ -961,19 +961,28 @@ function AppInner() {
   // Préférences d'affichage des alertes (Paramètres → Notifications).
   const [notificationPrefs] = useNotificationPrefs();
 
+  const [displayReady, setDisplayReady] = useState(false);
   useEffect(() => {
-    const saved = window.localStorage.getItem("balsama-theme");
-    if (saved === "light" || saved === "dark") setTheme(saved);
-    setSidebarCollapsed(window.localStorage.getItem("balsama-sidebar") === "collapsed");
+    try {
+      const saved = window.localStorage.getItem("balsama-theme");
+      if (saved === "light" || saved === "dark") setTheme(saved);
+      setSidebarCollapsed(window.localStorage.getItem("balsama-sidebar") === "collapsed");
+    } catch {
+      // Les préférences restent disponibles en mémoire si le navigateur bloque le stockage.
+    }
+    setDisplayReady(true);
   }, []);
 
-  const toggleSidebar = () => {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      window.localStorage.setItem("balsama-sidebar", next ? "collapsed" : "expanded");
-      return next;
-    });
-  };
+  const toggleSidebar = () => setSidebarCollapsed((prev) => !prev);
+
+  useEffect(() => {
+    if (!displayReady) return;
+    try {
+      window.localStorage.setItem("balsama-sidebar", sidebarCollapsed ? "collapsed" : "expanded");
+    } catch {
+      // Stockage indisponible ou saturé.
+    }
+  }, [displayReady, sidebarCollapsed]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -987,8 +996,13 @@ function AppInner() {
       // visible le temps du chargement.
       root.style.backgroundColor = "#f7f8f5";
     }
-    window.localStorage.setItem("balsama-theme", theme);
-  }, [theme]);
+    if (!displayReady) return;
+    try {
+      window.localStorage.setItem("balsama-theme", theme);
+    } catch {
+      // Le thème choisi reste appliqué pour cette visite.
+    }
+  }, [theme, displayReady]);
 
   // Transform Database types → Local types for legacy components
   const products: Product[] = useMemo(
@@ -2077,6 +2091,7 @@ function AppInner() {
    * transaction — si une ligne échoue, aucune n'est écrite.
    */
   const handleAddSaleTicket = async (panier: {
+    tentative?: string;
     date: string;
     vendeur: string;
     clientCredit?: string | null;
@@ -2098,6 +2113,7 @@ function AppInner() {
     }[];
   }) => {
     const res = await storeData.addSaleTicket({
+      tentative: panier.tentative,
       date: panier.date,
       vendeur: panier.vendeur,
       client_credit: panier.clientCredit || null,
@@ -2199,20 +2215,22 @@ function AppInner() {
     }
   };
 
-  const handleEditSale = async (updatedSale: Sale): Promise<{ error: string | null }> => {
-    // PHASE 1 : le delta de quantité et sa validation (stock suffisant si la
-    // quantité augmente) sont désormais appliqués atomiquement côté base par
-    // la RPC update_sale_quantity (verrouillage FOR UPDATE sur le produit).
-    // montant_paye / solde_du / statut_credit restent exclusivement gérés par
-    // la table payments + le trigger SQL (voir addPaymentToSale / refundSale).
-    // L'erreur est rendue à la modale, qui reste ouverte avec la saisie.
-    //
-    // Le prix, s'il change, passe d'abord par `corriger_prix_vente` : seule
-    // cette fonction écrit le prix unitaire (total, marge et solde suivent).
+  const handleEditSale = async (updatedSale: Sale, original: Sale): Promise<{ error: string | null }> => {
     const avant = sales.find((v) => v.id === updatedSale.id);
-    if (avant && avant.prixVenteUnit !== updatedSale.prixVenteUnit) {
-      const prix = await storeData.corrigerPrixVente(updatedSale.id, updatedSale.prixVenteUnit);
-      if (prix.error) return { error: prix.error };
+    if (!avant || avant.prixVenteUnit !== original.prixVenteUnit || avant.quantite !== original.quantite ||
+        avant.clientId !== original.clientId || avant.clientCredit !== original.clientCredit) {
+      return { error: "Cette vente a changé. Fermez la fenêtre et rouvrez la vente." };
+    }
+    if (avant.prixVenteUnit !== updatedSale.prixVenteUnit) {
+      return storeData.modifierVente({
+        p_sale_id: updatedSale.id,
+        p_new_quantite: updatedSale.quantite,
+        p_prix: updatedSale.prixVenteUnit,
+        p_ancien_prix: avant.prixVenteUnit,
+        p_ancienne_quantite: avant.quantite,
+        p_client_credit: updatedSale.clientCredit || null,
+        p_client_id: updatedSale.clientId || null,
+      });
     }
     const res = await storeData.updateSale(updatedSale.id, {
       quantite: updatedSale.quantite,

@@ -48,12 +48,8 @@ export function erreurDeCommission(montant: number, total: number): string | nul
 /**
  * Ce que la modification d'une vente peut réellement changer.
  *
- * `update_sale_quantity` n'écrit que la quantité, le total qui en
- * découle et le client. La date, le vendeur, le prix unitaire et le
- * montant payé n'y entrent pas : la modale les proposait à la saisie,
- * puis les perdait sans un mot. Le montant payé passe par les
- * règlements (`add_payment`), jamais par une modification.
- *
+ * Le prix, la quantité et le client se corrigent ensemble. Les règlements
+ * gardent leur propre historique.
  * Le contrôle reprend celui de la base, pour répondre avant l'appel :
  * le total ne peut pas descendre sous ce qui a déjà été encaissé.
  */
