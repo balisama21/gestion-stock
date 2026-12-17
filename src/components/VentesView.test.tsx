@@ -202,6 +202,20 @@ describe("modifier une vente", () => {
     });
   });
 
+  it("conserve les valeurs initiales et permet de reprendre après une coupure", async () => {
+    const onEditSale = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ error: null });
+    afficher({ onEditSale });
+    ouvrirLaModification();
+    fireEvent.change(screen.getByLabelText(/Prix unitaire/), { target: { value: "25000" } });
+    fireEvent.change(screen.getByLabelText("Quantité"), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Enregistrer$/ }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/non confirmé/);
+    expect(onEditSale.mock.calls[0][0]).toMatchObject({ quantite: 4, prixVenteUnit: 25000, totalVente: 100000 });
+    expect(onEditSale.mock.calls[0][1]).toMatchObject({ quantite: 3, prixVenteUnit: 30000 });
+    fireEvent.click(screen.getByRole("button", { name: /^Enregistrer$/ }));
+    await waitFor(() => expect(onEditSale).toHaveBeenCalledTimes(2));
+  });
+
   it("envoie la nouvelle quantité et le total au prix d'origine", async () => {
     const { onEditSale } = afficher();
     ouvrirLaModification();
@@ -265,6 +279,26 @@ describe("le montant payé à la caisse", () => {
 });
 
 describe("la quantité se règle dans le panier", () => {
+  it("réutilise la référence après une coupure uniquement si le panier est identique", async () => {
+    const onAddSaleTicket = vi.fn().mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ ventes: [], error: "Réponse perdue" });
+    afficher({ onAddSaleTicket });
+    fireEvent.click(screen.getByRole("button", { name: /Nouvelle vente/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
+    const valider = () => fireEvent.click(screen.getByRole("button", { name: /Valider la vente/ }));
+    valider();
+    await screen.findByText(/Vente non confirmée/);
+    valider();
+    await screen.findByText("Réponse perdue");
+    const cle = onAddSaleTicket.mock.calls[0][0].tentative;
+    expect(cle).toBeTruthy();
+    expect(onAddSaleTicket.mock.calls[1][0].tentative).toBe(cle);
+    fireEvent.click(screen.getByRole("button", { name: /Une unité de plus/ }));
+    valider();
+    await waitFor(() => expect(onAddSaleTicket).toHaveBeenCalledTimes(3));
+    expect(onAddSaleTicket.mock.calls[2][0].tentative).not.toBe(cle);
+  });
+
   it("la caisse n'a plus de champ quantité : chaque ajout pose une unité", () => {
     afficher();
     fireEvent.click(screen.getByRole("button", { name: /Nouvelle vente/ }));

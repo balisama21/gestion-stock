@@ -305,7 +305,7 @@ export interface StoreData {
    * revient au stock : voir `effetDesAvoirsSurLaMarge`.
    */
   facturesRemisesEnStock: ReadonlySet<string>;
-  corrigerPrixVente: (id: string, prix: number) => Promise<{ error: string | null }>;
+  modifierVente: (args: ModificationVente) => Promise<{ error: string | null }>;
   addSalaire: (data: {
     employe: string;
     poste?: string | null;
@@ -395,6 +395,7 @@ export interface StoreData {
    * aucune n'est écrite.
    */
   addSaleTicket: (data: {
+    tentative?: string;
     date: string;
     vendeur: string;
     client_credit?: string | null;
@@ -1405,6 +1406,7 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
   // SALES — RPC atomiques (stock verrouillé côté base, jamais calculé en React)
   const addSaleTicket = useCallback(
     async (data: {
+      tentative?: string;
       date: string;
       vendeur: string;
       client_credit?: string | null;
@@ -1430,10 +1432,9 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
     }) => {
       if (!storeId || !userId) return { ventes: [], error: "Non autorisé" };
 
-      const idempotencyKey =
-        typeof crypto !== "undefined" && crypto.randomUUID
-          ? crypto.randomUUID()
-          : `ticket-${Date.now()}-${Math.random()}`;
+      const idempotencyKey = data.tentative
+        ? [storeId, userId, data.tentative].join(":")
+        : globalThis.crypto?.randomUUID?.() ?? ("ticket-" + Date.now() + "-" + Math.random());
 
       const { data: result, error } = await supabase.rpc("create_sale_ticket", {
         p_store_id: storeId,
@@ -1460,18 +1461,11 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
     [storeId, userId, fetchAll],
   );
 
-  /** Corrige le prix unitaire d'une vente (total, marge et solde suivent). */
-  const corrigerPrixVente = useCallback(
-    async (id: string, prix: number) => {
-      const { error } = await supabase.rpc(
-        "corriger_prix_vente" as never,
-        {
-          p_sale_id: id,
-          p_nouveau_prix: prix,
-        } as never,
-      );
+  const modifierVente = useCallback(
+    async (args: ModificationVente) => {
+      const { error } = await supabase.rpc("modifier_vente", args);
       if (!error) fetchAll();
-      return { error: error?.message ?? null };
+      return { error: error?.code === "PGRST202" ? "La mise à jour des prix est en attente d’installation." : error?.message ?? null };
     },
     [fetchAll],
   );
@@ -2627,7 +2621,7 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
     paiementsSalaire: scopeValide ? paiementsSalaire : LISTE_VIDE,
     livraisonsCommandes: scopeValide ? livraisonsCommandes : LIVRAISONS_VIDES,
     facturesRemisesEnStock: scopeValide ? facturesRemisesEnStock : FACTURES_VIDES,
-    corrigerPrixVente,
+    modifierVente,
     addSalaire,
     updateSalaire,
     deleteSalaire,
@@ -2714,3 +2708,5 @@ export function useStoreData(storeId: string | null, userId: string | null): Sto
     refresh: fetchAll,
   };
 }
+
+type ModificationVente = import("../lib/database.types").Database["public"]["Functions"]["modifier_vente"]["Args"];
