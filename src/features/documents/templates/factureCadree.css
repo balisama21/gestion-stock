@@ -14,6 +14,11 @@
 }
 .doc-feuille .cadre-facture--optique {
   --cadre: #80252b;
+  padding: 16.5mm 16mm 24mm;
+}
+.cadre-facture--optique .cadre-client {
+  min-height: 54mm;
+  box-sizing: border-box;
 }
 .cadre-facture::before,
 .cadre-facture::after {
@@ -316,3 +321,13 @@
 }
 .cadre-facture .cadre-pagination { align-self: end; }
 .cadre-facture--optique .cadre-logo { height: 26mm; }
+
+/* Sur la dernière page optique, le tableau absorbe le blanc restant au-dessus
+   des signatures. La passe de mesure garde les hauteurs naturelles. */
+.doc-feuille--optique-paginee .cadre-facture--optique .cadre-cloture {
+  flex: 1 0 auto;
+}
+.doc-feuille--optique-paginee .cadre-facture--optique .cadre-bas-tableau {
+  flex: 1 0 auto;
+  grid-template-rows: minmax(min-content, 1fr) auto auto;
+}

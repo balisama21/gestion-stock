@@ -102,6 +102,20 @@ describe("Facture encadrée", () => {
         ?.optiqueBoutiqueId,
     ).toBeUndefined();
   });
+  it("conserve l’en-tête optique dans les seules copies de la boutique configurée", () => {
+    const entete = {
+      activite: "Opticien démo",
+      lignes: ["  Téléphone  démo A  ", "Téléphone démo B"],
+      nif: "NIF-DEMO",
+      stat: "STAT-DEMO",
+    };
+    const r = lireReglagesDocuments({ factureOptique: { boutiqueId: id, version: "v1", entete } });
+    const copie = JSON.parse(JSON.stringify(figer(r, opticien, "facture", "2026-12-17")));
+    expect(lireCopieFigee(copie, REGLAGES_DOCUMENTS_PAR_DEFAUT, "facture")?.reglages.factureOptique?.entete)
+      .toEqual({ ...entete, lignes: ["Téléphone démo A", "Téléphone démo B"] });
+    expect(figer(r, opticien, "recu", "2026-12-17").reglages.factureOptique).toBeUndefined();
+    expect(figer(r, BOUTIQUE_NUE, "facture", "2026-12-17").reglages.factureOptique).toBeUndefined();
+  });
   it("restaure le modèle d’une facture émise et pas son choix sur un reçu", () => {
     const copie = JSON.parse(JSON.stringify(figer(regle, opticien, "facture", "2026-12-17")));
     const relecture = lireCopieFigee(copie, REGLAGES_DOCUMENTS_PAR_DEFAUT, "facture");
