@@ -3,7 +3,29 @@ import { lireValeurs } from "../../../lib/champsPersonnalises";
 import type { Database } from "../../../lib/database.types";
 
 type Client = Database["public"]["Tables"]["clients"]["Row"];
-export type FactureOptique = { boutiqueId: string; version: "v1" };
+export type EnteteFactureOptique = {
+  activite: string;
+  lignes: string[];
+  nif: string;
+  stat: string;
+};
+export type FactureOptique = {
+  boutiqueId: string;
+  version: "v1";
+  entete?: EnteteFactureOptique;
+};
+
+function lireEntete(v: unknown): EnteteFactureOptique | undefined {
+  if (!v || typeof v !== "object") return;
+  const r = v as Record<string, unknown>;
+  const ligne = (texte: unknown, max: number) =>
+    typeof texte === "string" ? texte.trim().replace(/\s+/g, " ").slice(0, max) : "";
+  const activite = ligne(r.activite, 80);
+  const lignes = Array.isArray(r.lignes) ? r.lignes.slice(0, 4).map((l) => ligne(l, 90)).filter(Boolean) : [];
+  const nif = ligne(r.nif, 40);
+  const stat = ligne(r.stat, 50);
+  return activite || lignes.length || nif || stat ? { activite, lignes, nif, stat } : undefined;
+}
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function lireFactureOptique(v: unknown): FactureOptique | undefined {
@@ -17,7 +39,8 @@ export function lireFactureOptique(v: unknown): FactureOptique | undefined {
     v.version !== "v1"
   )
     return;
-  return { boutiqueId: v.boutiqueId, version: v.version };
+  const entete = "entete" in v ? lireEntete(v.entete) : undefined;
+  return { boutiqueId: v.boutiqueId, version: v.version, ...(entete ? { entete } : {}) };
 }
 
 export function boutiqueFactureOptique(
