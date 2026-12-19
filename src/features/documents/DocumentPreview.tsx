@@ -138,7 +138,9 @@ function relever(feuille: HTMLElement): MesuresDuDocument | null {
    * qui en fait 1123, et un pixel de trop suffit à faire imprimer une
    * page blanche de plus.
    */
-  const GARDE = 2;
+  // Le tableau encadré optique additionne des rangs et filets fractionnaires.
+  // Une petite réserve absorbe leur arrondi cumulé sur une page chargée.
+  const GARDE = pad.classList.contains("cadre-facture--optique") ? 12 : 2;
 
   return {
     hauteurUtile: HAUTEUR_FEUILLE - marges - GARDE,
@@ -281,6 +283,22 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   const optiqueId = docSource.type === "facture" ? docSource.factureCadree?.optiqueBoutiqueId : undefined;
   const cadree = !rouleau && docSource.type === "facture" && (cadreFacture ??
     (!modele && dispositionId === undefined && (Boolean(optiqueId) || Boolean(reglages.types.facture?.factureCadree))));
+  // L’en-tête du papier optique n’est pas celui des tickets ou de la fiche boutique.
+  const enteteOptique = cadree && optiqueId && reglages.factureOptique?.boutiqueId === optiqueId
+    ? reglages.factureOptique.entete
+    : undefined;
+  const docA4 = enteteOptique
+    ? {
+        ...doc,
+        emetteur: {
+          ...doc.emetteur,
+          sousTitre: enteteOptique.activite || null,
+          lignes: enteteOptique.lignes,
+          nif: [enteteOptique.nif && `NIF : ${enteteOptique.nif}`, enteteOptique.stat && `STAT : ${enteteOptique.stat}`]
+            .filter(Boolean).join("\n") || null,
+        },
+      }
+    : doc;
   const clePhoto = cadree && optiqueId && !imagesOptiqueApercu ? `${optiqueId}/habillage/facture-optique-v1/photo.png` : "";
   const cleLogo = cadree && optiqueId && !imagesOptiqueApercu ? `${optiqueId}/habillage/facture-optique-v1/logo.png` : "";
   const libre =
@@ -390,8 +408,8 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   // format change.
   const empreinte = useMemo(
     () =>
-      `${format}|${nomModele}|${cadree}|${optiqueId ?? ""}|${Boolean(imagesOptique?.photo)}|${Boolean(imagesOptique?.logo)}|${JSON.stringify(doc.factureCadree?.client ?? null)}|${doc.nomDeFichier}|${doc.lignes.length}|${doc.totaux.total}|${equivalents.map((e) => e.code).join(",")}|${conversion === undefined ? "" : (conversion?.code ?? "tenue")}|${visa ? "visa" : ""}|${logoPret ? "logo" : ""}|${libre ? JSON.stringify(libre) : ""}`,
-    [format, nomModele, cadree, optiqueId, imagesOptique?.photo, imagesOptique?.logo, doc, equivalents, libre, conversion, visa, logoPret],
+      `${format}|${nomModele}|${cadree}|${optiqueId ?? ""}|${JSON.stringify(enteteOptique ?? null)}|${Boolean(imagesOptique?.photo)}|${Boolean(imagesOptique?.logo)}|${JSON.stringify(doc.factureCadree?.client ?? null)}|${doc.nomDeFichier}|${doc.lignes.length}|${doc.totaux.total}|${equivalents.map((e) => e.code).join(",")}|${conversion === undefined ? "" : (conversion?.code ?? "tenue")}|${visa ? "visa" : ""}|${logoPret ? "logo" : ""}|${libre ? JSON.stringify(libre) : ""}`,
+    [format, nomModele, cadree, optiqueId, enteteOptique, imagesOptique?.photo, imagesOptique?.logo, doc, equivalents, libre, conversion, visa, logoPret],
   );
 
   if (mesure.cle !== empreinte) setMesure({ cle: empreinte, pages: null });
@@ -654,13 +672,13 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                   ) : (
                     repartition.map((indices, rang) => (
                       <div
-                        className={`doc-feuille printable-receipt m-${nomModele}`}
+                        className={`doc-feuille printable-receipt m-${nomModele}${imagesOptique && !enMesure ? " doc-feuille--optique-paginee" : ""}`}
                         key={rang}
                         ref={poser(rang)}
                       >
                         <Variante
                           optique={imagesOptique}
-                          document={doc}
+                          document={docA4}
                           /* Le filet de sécurité, en plus de la remise à zéro
                      ci-dessus : un rang qui ne désigne plus rien est
                      ignoré, jamais passé tel quel au modèle. */
