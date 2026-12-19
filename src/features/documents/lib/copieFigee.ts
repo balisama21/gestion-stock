@@ -7,6 +7,7 @@ import { lireTypes, type ReglagesType, type TypeDocumentV3 } from "./typesDocume
 import { lireLogoCopie, type LogoCopie } from "./logoFige";
 import { visaDeLaBoutique } from "./cachets";
 import { typeAvecVisa } from "./visa";
+import { lireClientFactureCadree, type ClientFactureCadree } from "./factureOptique";
 
 /**
  * LA COPIE FIGÉE D'UNE PIÈCE ÉMISE
@@ -59,6 +60,7 @@ export interface CopieFigee {
   boutique: BoutiqueFigee;
   /** Absent : le logo n'a pas pu être figé, celui du moment sera repris. */
   logo?: LogoCopie;
+  clientCadre?: ClientFactureCadree;
 }
 
 const versReglagesType = (r: TypeResolu): ReglagesType => ({
@@ -80,6 +82,7 @@ export function figer(
   type: TypeDocumentV3,
   emisLe: string,
   logo?: LogoCopie,
+  clientCadre?: ClientFactureCadree,
 ): CopieFigee {
   const resolu = resoudreType(reglages, type);
   const libre = dispositionDuType(reglages.libre, type);
@@ -95,7 +98,9 @@ export function figer(
 
   const figes: ReglagesDocuments = {
     ...reglages,
-    types: { [type]: versReglagesType(resolu) },
+    types: { [type]: { ...versReglagesType(resolu),
+      ...(type === "facture" && reglages.types.facture?.factureCadree ? { factureCadree: true } : {}),
+    } },
     pages: page ? { [type]: page } : {},
     libre: {
       dispositions: {
@@ -116,15 +121,20 @@ export function figer(
     if (v !== undefined && v !== null) (figee as Record<string, unknown>)[champ] = v;
   }
 
+  const optique = type === "facture" && Boolean(reglages.factureOptique?.boutiqueId &&
+    reglages.factureOptique.boutiqueId === boutique?.boutiqueFactureOptiqueId);
+  const cadree = type === "facture" && (optique || Boolean(reglages.types.facture?.factureCadree));
+
   return {
     version: 2,
     emisLe,
     identite: reglages.identite,
     type: resolu,
     page,
-    reglages: figes,
+    reglages: { ...figes, ...(optique ? {} : { factureOptique: undefined }) },
     boutique: figee,
     ...(logo ? { logo } : {}),
+    ...(cadree && clientCadre ? { clientCadre } : {}),
   };
 }
 
@@ -132,6 +142,7 @@ export interface PieceFigee {
   reglages: ReglagesDocuments;
   boutique: BoutiqueFigee;
   logo?: LogoCopie;
+  clientCadre?: ClientFactureCadree;
 }
 
 function lireBoutique(brut: unknown): BoutiqueFigee {
@@ -168,6 +179,7 @@ export function lireCopieFigee(
       reglages: lireReglagesDocuments(r.reglages),
       boutique: lireBoutique(r.boutique),
       logo: lireLogoCopie(r.logo),
+      clientCadre: type === "facture" ? lireClientFactureCadree(r.clientCadre) : undefined,
     };
   }
 
@@ -184,6 +196,7 @@ export function lireCopieFigee(
     return {
       reglages: {
         ...actuels,
+        factureOptique: undefined,
         identite: r.identite ? lireIdentite(r.identite) : actuels.identite,
         types,
         pages,

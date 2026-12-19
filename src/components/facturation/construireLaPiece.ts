@@ -1,6 +1,8 @@
 import type { LocaleSetting, Product, StoreSettings } from "../../types";
 import type { Database } from "../../lib/database.types";
 import type { ReglagesDocuments } from "../../features/documents/lib/reglages";
+import type { PieceFigee } from "../../features/documents/lib/copieFigee";
+import type { TypeDocumentV3 } from "../../features/documents/lib/typesDocument";
 import type { Document } from "../../features/documents/lib/buildDocument";
 import {
   documentDAvoir,
@@ -51,17 +53,32 @@ export interface SourcesDeLaPiece {
  */
 export type SortieVoulue = "facture" | "recu";
 
+export function typeDeLaSortie(d: DocumentCommercial, sortie: SortieVoulue): TypeDocumentV3 {
+  if (sortie === "recu") return "recu";
+  // Après un reçu seul, la ligne de liste dit « reçu », pas l’aperçu demandé.
+  return d.entite === "vente" && d.type === "recu" ? "facture" : d.type;
+}
+
+export function sourcesPourCopie(s: SourcesDeLaPiece, fige: PieceFigee | null): SourcesDeLaPiece {
+  return !fige ? s : {
+    ...s,
+    reglages: fige.reglages,
+    boutique: { ...s.boutique, ...fige.boutique },
+  };
+}
+
 export function construireLaPiece(
   d: DocumentCommercial,
   s: SourcesDeLaPiece,
   sortie: SortieVoulue = "facture",
+  fige: PieceFigee | null = null,
 ): Document | null {
   const commun = { boutique: s.boutique, reglages: s.reglages, locale: s.locale };
 
   if (d.entite === "vente") {
     if (d.ventes.length === 0) return null;
     const identifiants = new Set(d.ventes.map((v) => v.id));
-    return documentDeVente({
+    const piece = documentDeVente({
       ...commun,
       type: sortie,
       ventes: d.ventes,
@@ -74,6 +91,9 @@ export function construireLaPiece(
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .map((p) => ({ methode: p.methode }) as never),
     });
+    return piece.factureCadree && fige?.clientCadre
+      ? { ...piece, factureCadree: { ...piece.factureCadree, client: fige.clientCadre } }
+      : piece;
   }
 
   if (d.entite === "devis" && d.devis) {

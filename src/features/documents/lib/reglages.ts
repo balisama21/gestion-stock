@@ -1,3 +1,4 @@
+import { lireFactureOptique, type FactureOptique } from "./factureOptique";
 import type { Echeance } from "./format";
 import { IDENTITE_PAR_DEFAUT, lireIdentite, type IdentiteBoutique } from "./identite";
 import { lireMisesEnPage, type MisesEnPage } from "./miseEnPage";
@@ -103,6 +104,7 @@ export interface ReglagesDocuments {
    * l'ordre dans lequel les interrupteurs se lisent.
    */
   actif: boolean | null;
+  factureOptique?: FactureOptique;
   modele: ModeleDocument;
   couleur: string;
   logo: ChoixLogo;
@@ -207,6 +209,7 @@ export function lireReglagesDocuments(brut: unknown): ReglagesDocuments {
     pages: lireMisesEnPage(r.pages, TYPES_DOCUMENT),
     libre: lireLibre(r.libre),
     cachets: lireCachets(r.cachets),
+    ...(lireFactureOptique(r.factureOptique) ? { factureOptique: lireFactureOptique(r.factureOptique) } : {}),
     modele: dans(r.modele, MODELES, d.modele),
     couleur: COULEUR_VALIDE.test(couleur) ? couleur : d.couleur,
     logo: dans(r.logo, LOGOS, d.logo),

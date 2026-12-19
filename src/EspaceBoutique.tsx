@@ -78,6 +78,7 @@ import { useStoreMembers } from "./hooks/useStoreMembers";
 import { useReglagesAlertesStock } from "./hooks/useReglagesAlertesStock";
 import { usePrealertesStock } from "./hooks/usePrealertesStock";
 import { useDocumentsV2 } from "./features/documents/drapeau";
+import { boutiqueFactureOptique } from "./features/documents/lib/factureOptique";
 import { lireReglagesDocuments } from "./features/documents/lib/reglages";
 import { ContexteReglagesDocuments } from "./features/documents/contexteReglages";
 import type { ChampBoutique, ModifsBoutique } from "./features/documents/lib/boutiqueSurLaFeuille";
@@ -1191,6 +1192,7 @@ function AppInner() {
 
   const storeSettings: StoreSettings = useMemo(
     () => ({
+      boutiqueFactureOptiqueId: boutiqueFactureOptique(workspace.activeStore ?? null, typeof window === "undefined" ? "" : window.location.hostname),
       storeName: workspace.activeStore?.name || marque.nom,
       subtitle: workspace.activeStore?.subtitle || marque.slogan,
       suppliers: workspace.activeStore?.suppliers || [],

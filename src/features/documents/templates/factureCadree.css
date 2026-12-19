@@ -1,0 +1,318 @@
+.doc-feuille .cadre-facture {
+  --cadre: var(--doc, #84202a);
+  position: relative;
+  padding: 13mm 12mm 11mm;
+  box-sizing: border-box;
+  min-height: 297mm;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  color: #171311;
+  font-family: Arial, sans-serif;
+  font-size: 11pt;
+  line-height: 1.24;
+}
+.doc-feuille .cadre-facture--optique {
+  --cadre: #80252b;
+}
+.cadre-facture::before,
+.cadre-facture::after {
+  content: "";
+  position: absolute;
+  border: 0.9mm solid var(--cadre);
+  inset: 5mm;
+  pointer-events: none;
+}
+.cadre-facture::after {
+  border-width: 0.48mm;
+  inset: 7mm;
+}
+.cadre-facture .cadre-entete {
+  display: grid;
+  grid-template-columns: 54% 46%;
+  gap: 2mm 0;
+  grid-template-areas: "client emetteur" "client reference";
+  padding-bottom: 3mm;
+}
+.cadre-facture--optique .cadre-entete {
+  grid-template-areas: "photo emetteur" "client emetteur" "client reference";
+}
+.cadre-facture .cadre-devanture {
+  grid-area: photo;
+  width: 80%;
+  height: 59mm;
+  margin: 0 auto 1mm;
+  object-fit: cover;
+  border: 0.5mm solid var(--cadre);
+  border-radius: 0.55mm;
+}
+.cadre-facture .cadre-emetteur {
+  grid-area: emetteur;
+  padding-left: 3mm;
+  overflow-wrap: anywhere;
+}
+.cadre-facture .cadre-logo {
+  display: block;
+  width: auto;
+  height: 16mm;
+  max-width: 97%;
+  object-fit: contain;
+  margin: 0 auto 2mm;
+}
+.cadre-facture--optique .cadre-logo {
+  height: 22mm;
+  margin-top: 6mm;
+}
+.cadre-facture .cadre-nom {
+  color: var(--cadre);
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: 20pt;
+  text-align: center;
+  overflow-wrap: anywhere;
+  margin-bottom: 2mm;
+}
+.cadre-facture .cadre-activite {
+  color: var(--cadre);
+  font-size: 13pt;
+  margin: 2mm 0 3mm;
+  text-align: center;
+  font-style: italic;
+}
+.cadre-facture .cadre-fiscal {
+  white-space: pre-line;
+  margin-top: 1mm;
+}
+.cadre-facture .cadre-client {
+  grid-area: client;
+  align-self: start;
+  padding: 2mm 4mm;
+  margin-right: 1.5mm;
+  border: 0.23mm solid var(--cadre);
+  border-radius: 6mm;
+}
+.cadre-facture .cadre-client div {
+  padding: 1mm 0;
+  overflow-wrap: anywhere;
+}
+.cadre-facture .cadre-client [data-entreprise] {
+  padding: 0;
+}
+.cadre-facture .cadre-reference {
+  grid-area: reference;
+  padding: 1.5mm 0 0 3mm;
+  align-self: end;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.cadre-facture .cadre-reference small {
+  display: block;
+  margin-top: 1mm;
+  font-weight: 400;
+}
+
+/* Un seul trait par jonction, y compris lorsque le PDF rasterise la feuille. */
+.doc-feuille .cadre-facture {
+  --cadre-filet: 1px solid var(--cadre);
+}
+.cadre-facture .cadre-table {
+  min-width: 0;
+}
+.doc-feuille .cadre-facture .cadre-table table {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.doc-feuille .cadre-facture .cadre-table th,
+.doc-feuille .cadre-facture .cadre-table td {
+  border: 0;
+  border-right: var(--cadre-filet);
+  border-bottom: var(--cadre-filet);
+  padding: 1.25mm 1.45mm;
+  overflow-wrap: anywhere;
+}
+.doc-feuille .cadre-facture .cadre-table tr > :first-child {
+  border-left: var(--cadre-filet);
+}
+.doc-feuille .cadre-facture .cadre-table thead > tr:first-child > * {
+  border-top: var(--cadre-filet);
+}
+.doc-feuille .cadre-facture .cadre-table thead .cadre-conditions-optique > .cadre-angle-vide {
+  border: 0;
+}
+.doc-feuille .cadre-facture .cadre-table .cadre-conditions-optique > td:nth-child(2) {
+  border-left: var(--cadre-filet);
+}
+.doc-feuille .cadre-facture .cadre-table .cadre-conditions-optique + tr > :first-child {
+  border-top: var(--cadre-filet);
+}
+.doc-feuille .cadre-facture .cadre-table .cadre-conditions-optique td {
+  padding: 0.7mm 1mm;
+  font-size: 9pt;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: middle;
+}
+.doc-feuille .cadre-facture .cadre-table thead th {
+  font-size: 9pt;
+  color: var(--cadre);
+  white-space: normal;
+  background: #fff;
+  font-weight: 700;
+}
+.doc-feuille .cadre-facture--optique .cadre-table thead th {
+  text-align: center !important;
+  text-transform: uppercase;
+  white-space: pre-line;
+}
+.doc-feuille .cadre-facture--optique .cadre-table thead th:not(:first-child) {
+  color: #173c5d;
+}
+.doc-feuille .cadre-facture .cadre-cloture {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0;
+}
+.cadre-facture .cadre-bas-tableau {
+  display: grid;
+  grid-template-columns: var(--cadre-colonnes);
+}
+.cadre-facture .cadre-reperes-optiques,
+.cadre-facture .cadre-quantite-vide,
+.cadre-facture .cadre-colonne-pointillee,
+.cadre-facture .cadre-mesures-etiquettes,
+.cadre-facture .cadre-optique {
+  border-right: var(--cadre-filet);
+  min-width: 0;
+}
+.cadre-facture .cadre-quantite-vide,
+.cadre-facture .cadre-mesures-etiquettes {
+  border-left: var(--cadre-filet);
+}
+.cadre-facture .cadre-reperes-optiques {
+  padding: 0.8mm 1.5mm 0.5mm;
+  font-size: 9pt;
+  line-height: 1.12;
+  display: flex;
+  flex-direction: column;
+}
+.cadre-facture .cadre-indente { padding-left: 4mm; }
+.cadre-facture .cadre-a-droite { text-align: right; }
+
+.cadre-facture .cadre-colonne-pointillee {
+  grid-row: 1 / 3;
+  display: grid;
+  grid-template-rows: repeat(15, minmax(2.6mm, 1fr));
+  padding: 0.7mm 1.6mm;
+}
+.cadre-facture .cadre-colonne-pointillee:nth-of-type(3) { grid-column: 3; }
+.cadre-facture .cadre-colonne-pointillee:nth-of-type(4) { grid-column: 4; }
+.cadre-facture .cadre-colonne-pointillee > span { border-bottom: 1px dotted #6a5656; }
+
+.cadre-facture .cadre-mesures-etiquettes,
+.cadre-facture .cadre-optique {
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: repeat(3, minmax(5.2mm, auto));
+  border-top: var(--cadre-filet);
+}
+.cadre-facture .cadre-mesures-etiquettes { grid-column: 1; }
+.cadre-facture .cadre-optique {
+  grid-column: 2;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cadre-facture .cadre-optique span,
+.cadre-facture .cadre-mesures-etiquettes span {
+  padding: 0.65mm 1mm;
+  font-size: 8.5pt;
+  font-weight: 700;
+}
+.cadre-facture .cadre-optique span { text-align: center; }
+.cadre-facture .cadre-optique span:not(:nth-child(4n)) { border-right: var(--cadre-filet); }
+.cadre-facture .cadre-optique span,
+.cadre-facture .cadre-mesures-etiquettes span:last-child { border-bottom: var(--cadre-filet); }
+
+.cadre-facture .cadre-totaux {
+  grid-column: var(--cadre-debut-totaux) / -1;
+  min-width: 0;
+  position: relative;
+}
+.cadre-facture .cadre-totaux::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -1px;
+  border-inline: var(--cadre-filet);
+  pointer-events: none;
+}
+.cadre-facture--optique .cadre-totaux {
+  border-top: var(--cadre-filet);
+}
+.doc-feuille .cadre-facture .cadre-totaux .doc-totaux {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.doc-feuille .cadre-facture .cadre-totaux .l,
+.cadre-facture .cadre-jusqua {
+  display: grid;
+  grid-template-columns: var(--cadre-largeur-libelle) minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: var(--cadre-filet);
+  border-radius: 0;
+  background: #fff;
+}
+.cadre-facture .cadre-totaux .l > span,
+.cadre-facture .cadre-jusqua > span {
+  padding: 1.15mm 1.6mm;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cadre-facture .cadre-totaux .l > span:nth-child(2),
+.cadre-facture .cadre-jusqua > span:nth-child(2) {
+  border-left: var(--cadre-filet);
+  text-align: right;
+}
+.doc-feuille .cadre-facture .cadre-totaux .l.grand,
+.doc-feuille .cadre-facture .cadre-totaux .l.grand .doc-num {
+  color: var(--cadre);
+}
+.cadre-facture--optique .cadre-totaux .grand > span:first-child {
+  text-transform: uppercase;
+  font-size: 14pt;
+}
+.cadre-facture .cadre-lettres { margin-top: 4mm; font-size: 9.5pt; }
+.cadre-facture .cadre-lettres-premiere {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 1mm;
+}
+.cadre-facture .cadre-pointilles {
+  min-height: 4.5mm;
+  border-bottom: 1px dotted currentColor;
+  overflow-wrap: anywhere;
+}
+.doc-feuille .cadre-facture .cadre-lettres + .doc-signatures { margin-top: 0 !important; }
+.doc-feuille .cadre-facture .cadre-lettres + .doc-signatures .ligne {
+  padding-top: 3.2mm;
+  border-top: 0;
+  color: inherit;
+}
+.cadre-facture .doc-mentions,
+.cadre-facture .doc-paiement { margin-top: 2mm; }
+.doc-feuille .cadre-facture .cadre-cloture--avec-pied { flex: 1 0 auto; }
+.cadre-facture .cadre-cloture footer {
+  margin-top: 5mm;
+  font-size: 9pt;
+  color: #39413d;
+  overflow-wrap: anywhere;
+}
+.cadre-facture .cadre-pagination { align-self: end; }
+.cadre-facture--optique .cadre-logo { height: 26mm; }

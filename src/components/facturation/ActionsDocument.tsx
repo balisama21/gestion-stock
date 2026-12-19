@@ -16,12 +16,13 @@ import { SortieDocument } from "../../features/documents/SortieDocument";
 import type { ReglagesDocuments } from "../../features/documents/lib/reglages";
 import { figer, lireCopieFigee, type PieceFigee } from "../../features/documents/lib/copieFigee";
 import { logoDeLaCopie, type LogoCopie } from "../../features/documents/lib/logoFige";
-import type { TypeDocumentV3 } from "../../features/documents/lib/typesDocument";
 import { montant as formaterMontant } from "../../features/documents/lib/format";
 import type { DocumentCommercial } from "./documents";
 import {
   construireLaPiece,
   coordonneesDuTiers,
+  sourcesPourCopie,
+  typeDeLaSortie,
   type SortieVoulue,
   type SourcesDeLaPiece,
 } from "./construireLaPiece";
@@ -90,14 +91,9 @@ export const ActionsDocument: React.FC<ActionsDocumentProps> = ({
 
   const argent = (n: number) => formaterMontant(n, sources.boutique.currencySymbol);
 
-  const sourcesDeLaPiece = fige
-    ? {
-        ...sources,
-        reglages: fige.reglages,
-        boutique: { ...sources.boutique, ...fige.boutique },
-      }
-    : sources;
-  const piece = sortie ? construireLaPiece(d, sourcesDeLaPiece, sortie) : null;
+  const piece = sortie
+    ? construireLaPiece(d, sourcesPourCopie(sources, fige), sortie, fige)
+    : null;
   const estUneOffre = d.entite === "devis";
   const estUneVente = d.entite === "vente";
   const converti = d.statut === "converti";
@@ -116,7 +112,7 @@ export const ActionsDocument: React.FC<ActionsDocumentProps> = ({
    * réimpression relit la première.
    */
   const ouvrirLaPiece = async (voulue: SortieVoulue) => {
-    const type = (voulue === "recu" ? "recu" : d.type) as TypeDocumentV3;
+    const type = typeDeLaSortie(d, voulue);
     // Déjà émise : on la reconstruit telle qu'elle est partie.
     const brut = lireCopie ? await lireCopie(type).catch(() => null) : null;
     const relue = brut ? lireCopieFigee(brut, reglages, type) : null;
@@ -130,7 +126,10 @@ export const ActionsDocument: React.FC<ActionsDocumentProps> = ({
       const logo = preparerLogo
         ? await preparerLogo(sources.boutique.logoUrl).catch(() => undefined)
         : undefined;
-      onEmis(type, figer(reglages, sources.boutique, type, aujourdhui, logo));
+      const clientCadre = type === "facture"
+        ? construireLaPiece(d, sources, voulue)?.factureCadree?.client
+        : undefined;
+      onEmis(type, figer(reglages, sources.boutique, type, aujourdhui, logo, clientCadre));
     }
     setSortie(voulue);
   };

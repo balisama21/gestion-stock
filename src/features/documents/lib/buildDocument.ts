@@ -1,4 +1,5 @@
 import type { LocaleSetting, Product, Sale, StoreSettings } from "../../../types";
+import { clientPourFactureCadree } from "./factureOptique";
 import type { Database } from "../../../lib/database.types";
 import { getSaleLabel } from "../../../utils/formulas";
 import {
@@ -192,6 +193,7 @@ export interface Signatures {
 
 /** Ce qu'un modèle reçoit. Il n'a le droit de rien y ajouter. */
 export interface Document {
+  factureCadree?: { client: ReturnType<typeof clientPourFactureCadree>; date: string; optiqueBoutiqueId?: string };
   type: TypeDocument;
   /** « FACTURE », « REÇU »… tel qu'il s'imprime. */
   titre: string;
@@ -755,6 +757,12 @@ export function documentDeVente(source: SourceVente): Document {
 
   return {
     type: typeReglages === "commission" ? "commission" : type,
+    ...(typeReglages === "facture" ? { factureCadree: {
+      client: clientPourFactureCadree(client, premiere?.clientCredit),
+      date: dateVente ? dateCourte(dateVente, locale) : "",
+      optiqueBoutiqueId: reglages.factureOptique?.boutiqueId === boutique?.boutiqueFactureOptiqueId
+        ? boutique?.boutiqueFactureOptiqueId : undefined,
+    } } : {}),
     titre: regle.titre,
     numero,
     meta,
